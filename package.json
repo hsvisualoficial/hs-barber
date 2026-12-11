@@ -2,6 +2,12 @@
   "name": "bela360",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
+  "author": "inematds",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/inematds/bela360.git"
+  },
   "description": "Sistema de automação para negócios de beleza via WhatsApp",
   "scripts": {
     "dev": "pnpm -r --parallel dev",
