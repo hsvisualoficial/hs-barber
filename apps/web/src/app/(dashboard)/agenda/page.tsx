@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { cn } from '@/lib/utils';
 
 interface Appointment {
   id: string;
@@ -131,31 +132,83 @@ export default function AgendaPage() {
     }
   };
 
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'confirmed': return 'bg-green-100 text-green-800';
+      case 'cancelled': return 'bg-red-100 text-red-800';
+      default: return 'bg-yellow-100 text-yellow-800';
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case 'confirmed': return 'Confirmado';
+      case 'cancelled': return 'Cancelado';
+      default: return 'Pendente';
+    }
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 sm:space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Agenda</h1>
-          <p className="text-gray-600 capitalize">{formatDate(selectedDate)}</p>
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-800">Agenda</h1>
+          <p className="text-sm text-gray-600">{formatDate(selectedDate)}</p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <input
             type="date"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+            className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent w-full sm:w-auto"
           />
           <button
             onClick={() => setShowNewModal(true)}
-            className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+            className="w-full sm:w-auto px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
           >
-            + Novo Agendamento
+            + Novo
           </button>
         </div>
       </div>
 
-      {/* Calendar Grid */}
-      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+      {/* Mobile: List view */}
+      <div className="sm:hidden">
+        <div className="bg-white rounded-lg border border-gray-200">
+          <div className="p-4 border-b">
+            <h2 className="font-medium text-gray-800">Profissionais</h2>
+          </div>
+          {professionals.map((prof) => (
+            <div key={prof.id} className="border-b border-gray-100">
+              <div className="flex items-center p-4">
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold mr-3"
+                  style={{ backgroundColor: prof.color }}
+                >
+                  {prof.name[0]}
+                </div>
+                <div className="flex-1">
+                  <p className="font-medium">{prof.name}</p>
+                  <p className="text-xs text-gray-500">
+                    {timeSlots.slice(0, 3).map(t => getAppointmentForSlot(prof.id, t)).length} agendamentos hoje
+                  </p>
+                </div>
+                <button
+                  onClick={() => {/* expandir */}}
+                  className="text-purple-600"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Desktop: Calendar Grid */}
+      <div className="hidden sm:block bg-white rounded-lg border border-gray-200 overflow-hidden">
         {/* Header */}
         <div className="grid grid-cols-[80px_repeat(3,1fr)] border-b border-gray-200">
           <div className="p-4 bg-gray-50" />
@@ -193,13 +246,10 @@ export default function AgendaPage() {
                   >
                     {appointment && (
                       <div
-                        className={`p-2 rounded text-xs ${
-                          appointment.status === 'confirmed'
-                            ? 'bg-green-100 text-green-800'
-                            : appointment.status === 'cancelled'
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-yellow-100 text-yellow-800'
-                        }`}
+                        className={cn(
+                          'p-2 rounded text-xs',
+                          getStatusColor(appointment.status)
+                        )}
                       >
                         <p className="font-medium truncate">{appointment.clientName}</p>
                         <p className="truncate">{appointment.service}</p>
@@ -214,7 +264,7 @@ export default function AgendaPage() {
       </div>
 
       {/* Legend */}
-      <div className="flex items-center gap-6 text-sm">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-6 text-sm">
         <div className="flex items-center gap-2">
           <div className="w-4 h-4 bg-green-100 rounded" />
           <span className="text-gray-600">Confirmado</span>
@@ -231,10 +281,10 @@ export default function AgendaPage() {
 
       {/* New Appointment Modal */}
       {showNewModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h2 className="text-xl font-bold mb-4">Novo Agendamento</h2>
-            <form onSubmit={handleSubmitAppointment} className="space-y-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md">
+            <h2 className="text-lg sm:text-xl font-bold mb-4">Novo Agendamento</h2>
+            <form onSubmit={handleSubmitAppointment} className="space-y-3 sm:space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Cliente *
@@ -245,7 +295,7 @@ export default function AgendaPage() {
                   onChange={(e) => setFormData(prev => ({ ...prev, clientName: e.target.value }))}
                   placeholder="Nome do cliente..."
                   required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                 />
               </div>
               <div>
@@ -256,7 +306,7 @@ export default function AgendaPage() {
                   value={formData.service}
                   onChange={(e) => setFormData(prev => ({ ...prev, service: e.target.value }))}
                   required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                 >
                   <option value="">Selecione um servico</option>
                   {services.map((s) => (
@@ -272,7 +322,7 @@ export default function AgendaPage() {
                   value={formData.professionalId}
                   onChange={(e) => setFormData(prev => ({ ...prev, professionalId: e.target.value }))}
                   required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                 >
                   <option value="">Selecione um profissional</option>
                   {professionals.map((prof) => (
@@ -280,7 +330,7 @@ export default function AgendaPage() {
                   ))}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Data
@@ -289,7 +339,7 @@ export default function AgendaPage() {
                     type="date"
                     value={formData.date}
                     onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                   />
                 </div>
                 <div>
@@ -299,7 +349,7 @@ export default function AgendaPage() {
                   <select
                     value={formData.time}
                     onChange={(e) => setFormData(prev => ({ ...prev, time: e.target.value }))}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                   >
                     {timeSlots.map((t) => (
                       <option key={t} value={t}>{t}</option>
@@ -307,19 +357,19 @@ export default function AgendaPage() {
                   </select>
                 </div>
               </div>
-              <div className="flex gap-4 pt-4">
+              <div className="flex flex-col sm:flex-row gap-2 pt-4">
                 <button
                   type="button"
                   onClick={handleCloseModals}
                   disabled={saving}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+                  className="flex-1 w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50"
+                  className="flex-1 w-full px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50"
                 >
                   {saving ? 'Salvando...' : 'Agendar'}
                 </button>
@@ -331,18 +381,18 @@ export default function AgendaPage() {
 
       {/* Appointment Details Modal */}
       {showDetailsModal && selectedAppointment && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md">
             <div className="flex justify-between items-start mb-4">
-              <h2 className="text-xl font-bold">Detalhes do Agendamento</h2>
+              <h2 className="text-lg sm:text-xl font-bold">Detalhes do Agendamento</h2>
               <button onClick={handleCloseModals} className="text-gray-400 hover:text-gray-600">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div className="flex justify-between py-2 border-b">
                 <span className="text-gray-500">Cliente</span>
                 <span className="font-medium">{selectedAppointment.clientName}</span>
@@ -361,27 +411,23 @@ export default function AgendaPage() {
               </div>
               <div className="flex justify-between py-2 border-b">
                 <span className="text-gray-500">Status</span>
-                <span className={`px-2 py-1 rounded text-sm ${
-                  selectedAppointment.status === 'confirmed'
-                    ? 'bg-green-100 text-green-800'
-                    : 'bg-yellow-100 text-yellow-800'
-                }`}>
-                  {selectedAppointment.status === 'confirmed' ? 'Confirmado' : 'Pendente'}
+                <span className={cn('px-2 py-1 rounded text-sm', getStatusColor(selectedAppointment.status))}>
+                  {getStatusLabel(selectedAppointment.status)}
                 </span>
               </div>
             </div>
 
-            <div className="flex gap-3 mt-6">
+            <div className="flex flex-col sm:flex-row gap-2 mt-6">
               <button
                 onClick={handleCancelAppointment}
-                className="flex-1 px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50"
+                className="w-full sm:w-auto flex-1 px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50"
               >
                 Cancelar
               </button>
               {selectedAppointment.status !== 'confirmed' && (
                 <button
                   onClick={handleConfirmAppointment}
-                  className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+                  className="w-full sm:w-auto flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
                 >
                   Confirmar
                 </button>

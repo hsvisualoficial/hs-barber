@@ -164,7 +164,7 @@ export default function ServicosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-col sm:flex-row gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Servicos</h1>
           <p className="text-gray-600">{services.filter(s => s.active).length} servicos ativos</p>
@@ -182,64 +182,121 @@ export default function ServicosPage() {
           <ExportButton onExport={handleExport} loading={exporting} />
           <button
             onClick={() => setShowNewModal(true)}
-            className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+            className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors w-full sm:w-auto"
           >
             + Novo Servico
           </button>
         </div>
       </div>
 
-      {/* Services Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredServices.map((service) => (
-          <div
-            key={service.id}
-            className={`bg-white rounded-lg border p-6 ${
-              service.active ? 'border-gray-200' : 'border-gray-200 opacity-60'
-            }`}
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div>
-                <h3 className="font-semibold text-gray-800">{service.name}</h3>
-                <p className="text-sm text-gray-500">{formatDuration(service.duration)}</p>
+      {/* Services - Mobile List View */}
+      <div className="block sm:hidden">
+        <div className="space-y-3">
+          {filteredServices.map((service) => (
+            <div
+              key={service.id}
+              className={`bg-white rounded-lg border p-4 ${
+                service.active ? 'border-gray-200' : 'border-gray-200 opacity-60'
+              }`}
+            >
+              <div className="flex items-start justify-between mb-3">
+                <div className="flex-1">
+                  <h3 className="font-semibold text-gray-800 text-base">{service.name}</h3>
+                  <p className="text-xs text-gray-500">{formatDuration(service.duration)}</p>
+                </div>
+                <span className="text-lg font-bold text-purple-600">
+                  {formatCurrency(service.price)}
+                </span>
               </div>
-              <span className="text-lg font-bold text-purple-600">
-                {formatCurrency(service.price)}
-              </span>
-            </div>
 
-            <div className="mb-4">
-              <p className="text-xs text-gray-500 mb-2">Profissionais:</p>
-              <div className="flex flex-wrap gap-2">
-                {service.professionals.map((prof) => (
-                  <span
-                    key={prof}
-                    className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-full"
-                  >
-                    {prof}
-                  </span>
-                ))}
+              <div className="mb-3">
+                <p className="text-xs text-gray-500 mb-2">Profissionais:</p>
+                <div className="flex flex-wrap gap-1">
+                  {service.professionals.map((prof) => (
+                    <span
+                      key={prof}
+                      className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-full"
+                    >
+                      {prof}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+                <button
+                  onClick={() => handleToggleActive(service)}
+                  className={`text-xs font-medium cursor-pointer hover:underline ${
+                    service.active ? 'text-green-600' : 'text-gray-400'
+                  }`}
+                >
+                  {service.active ? 'Ativo' : 'Inativo'}
+                </button>
+                <button
+                  onClick={() => handleEdit(service)}
+                  className="text-purple-600 hover:text-purple-800 text-sm font-medium"
+                >
+                  Editar
+                </button>
               </div>
             </div>
+          ))}
+        </div>
+      </div>
 
-            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-              <button
-                onClick={() => handleToggleActive(service)}
-                className={`text-xs font-medium cursor-pointer hover:underline ${
-                  service.active ? 'text-green-600' : 'text-gray-400'
-                }`}
-              >
-                {service.active ? 'Ativo' : 'Inativo'}
-              </button>
-              <button
-                onClick={() => handleEdit(service)}
-                className="text-purple-600 hover:text-purple-800 text-sm font-medium"
-              >
-                Editar
-              </button>
+      {/* Services Grid - Desktop View */}
+      <div className="hidden sm:block">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredServices.map((service) => (
+            <div
+              key={service.id}
+              className={`bg-white rounded-lg border p-6 ${
+                service.active ? 'border-gray-200' : 'border-gray-200 opacity-60'
+              }`}
+            >
+              <div className="flex items-start justify-between mb-4">
+                <div>
+                  <h3 className="font-semibold text-gray-800">{service.name}</h3>
+                  <p className="text-sm text-gray-500">{formatDuration(service.duration)}</p>
+                </div>
+                <span className="text-lg font-bold text-purple-600">
+                  {formatCurrency(service.price)}
+                </span>
+              </div>
+
+              <div className="mb-4">
+                <p className="text-xs text-gray-500 mb-2">Profissionais:</p>
+                <div className="flex flex-wrap gap-2">
+                  {service.professionals.map((prof) => (
+                    <span
+                      key={prof}
+                      className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-full"
+                    >
+                      {prof}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                <button
+                  onClick={() => handleToggleActive(service)}
+                  className={`text-xs font-medium cursor-pointer hover:underline ${
+                    service.active ? 'text-green-600' : 'text-gray-400'
+                  }`}
+                >
+                  {service.active ? 'Ativo' : 'Inativo'}
+                </button>
+                <button
+                  onClick={() => handleEdit(service)}
+                  className="text-purple-600 hover:text-purple-800 text-sm font-medium"
+                >
+                  Editar
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
 
       {/* New Service Modal */}

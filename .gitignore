@@ -5,6 +5,7 @@
 # Dependencies
 node_modules/
 .pnpm-store/
+**/package-lock.json
 
 # Build outputs
 dist/
@@ -39,6 +40,7 @@ yarn-error.log*
 # Testing
 coverage/
 .nyc_output/
+test-results/
 
 # Prisma
 apps/api/prisma/*.db
