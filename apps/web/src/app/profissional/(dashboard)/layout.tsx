@@ -8,8 +8,6 @@ import {
   DollarSign,
   User,
   LogOut,
-  Menu,
-  X,
   TrendingUp,
   Star,
   Clock,
@@ -35,6 +33,12 @@ const navigation = [
   { name: 'Meu Perfil', href: '/profissional/perfil', icon: User },
 ];
 
+const mobileBottomItems = [
+  { name: 'Meu Painel', href: '/profissional/meu-painel', icon: TrendingUp },
+  { name: 'Agenda', href: '/profissional/agenda', icon: Calendar },
+  { name: 'Comissões', href: '/profissional/comissoes', icon: DollarSign },
+];
+
 export default function ProfessionalLayout({
   children,
 }: {
@@ -42,7 +46,6 @@ export default function ProfessionalLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [user, setUser] = useState<UserInfo | null>(null);
 
   useEffect(() => {
@@ -79,22 +82,15 @@ export default function ProfessionalLayout({
     router.push('/profissional');
   };
 
+  const currentNav = navigation.find(
+    (item) => pathname === item.href || pathname.startsWith(item.href + '/')
+  );
+  const currentTitle = currentNav?.name || 'Meu Painel';
+
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Mobile sidebar overlay */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-
-      {/* Sidebar */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-indigo-700 transform transition-transform duration-300 lg:translate-x-0 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
-      >
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:block fixed inset-y-0 left-0 z-50 w-64 bg-indigo-700">
         <div className="flex flex-col h-full">
           {/* Logo */}
           <div className="flex items-center justify-between h-16 px-6 bg-indigo-800">
@@ -104,12 +100,6 @@ export default function ProfessionalLayout({
               </div>
               <span className="text-lg font-bold text-white">Profissional</span>
             </div>
-            <button
-              onClick={() => setSidebarOpen(false)}
-              className="lg:hidden text-white"
-            >
-              <X className="w-6 h-6" />
-            </button>
           </div>
 
           {/* User info */}
@@ -126,7 +116,6 @@ export default function ProfessionalLayout({
                 <Link
                   key={item.name}
                   href={item.href}
-                  onClick={() => setSidebarOpen(false)}
                   className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                     isActive
                       ? 'bg-indigo-800 text-white'
@@ -154,19 +143,16 @@ export default function ProfessionalLayout({
       </aside>
 
       {/* Main content */}
-      <div className="lg:pl-64">
+      <div className="lg:pl-64 min-h-screen flex flex-col">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 bg-white border-b border-gray-200">
-          <div className="flex items-center justify-between h-16 px-4 lg:px-8">
-            <button
-              onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 text-gray-600 hover:text-gray-800"
-            >
-              <Menu className="w-6 h-6" />
-            </button>
+        <header className="sticky top-0 z-30 bg-white border-b border-gray-200 shrink-0">
+          <div className="flex items-center justify-between h-14 lg:h-16 px-4 lg:px-8">
+            <h2 className="lg:hidden text-base font-semibold text-gray-800 truncate">
+              {currentTitle}
+            </h2>
 
             <div className="flex items-center gap-4">
-              <span className="text-sm text-gray-600">
+              <span className="text-xs lg:text-sm text-gray-600 truncate">
                 {new Date().toLocaleDateString('pt-BR', {
                   weekday: 'long',
                   day: 'numeric',
@@ -178,8 +164,49 @@ export default function ProfessionalLayout({
         </header>
 
         {/* Page content */}
-        <main className="p-4 lg:p-8">{children}</main>
+        <main className="flex-1 p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:p-8 lg:pb-8">
+          {children}
+        </main>
       </div>
+
+      {/* Mobile Bottom Navigation */}
+      <nav
+        aria-label="Navegação do profissional"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-gray-200"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      >
+        <div className="grid grid-cols-4">
+          {mobileBottomItems.map((item) => {
+            const isActive =
+              pathname === item.href || pathname.startsWith(item.href + '/');
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex flex-col items-center justify-center min-h-[56px] py-1.5 px-1 text-[11px] font-medium transition-colors ${
+                  isActive ? 'text-indigo-600' : 'text-gray-500'
+                }`}
+              >
+                <item.icon
+                  className={`w-6 h-6 mb-0.5 ${
+                    isActive ? 'text-indigo-600' : 'text-gray-400'
+                  }`}
+                />
+                <span className="truncate max-w-full">{item.name}</span>
+              </Link>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex flex-col items-center justify-center min-h-[56px] py-1.5 px-1 text-[11px] font-medium text-gray-500 hover:text-gray-700 transition-colors"
+          >
+            <LogOut className="w-6 h-6 mb-0.5 text-gray-400" />
+            <span className="truncate max-w-full">Sair</span>
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }
