@@ -5,14 +5,12 @@ import { getWhatsAppService, getSystemWhatsAppService, SYSTEM_INSTANCE_NAME } fr
 import { messageQueue } from './whatsapp.queue';
 import { parseWebhookMessage } from './whatsapp.utils';
 import { AppError } from '../../common/errors';
+import { webhookHeaders } from './whatsapp.webhook';
+import { appointmentScope, requireProfessional, requireService } from '../../common/tenant';
+import type { ParsedMessage } from './whatsapp.types';
 
 // Validation schemas
-const connectInstanceSchema = z.object({
-  businessId: z.string().cuid(),
-});
-
 const sendMessageSchema = z.object({
-  businessId: z.string().cuid(),
   phone: z.string().min(10),
   message: z.string().min(1).max(4096),
 });
@@ -21,14 +19,8 @@ export class WhatsAppController {
   /**
    * Setup system WhatsApp instance (for OTP and system messages)
    */
-  async setupSystemInstance(req: Request, res: Response, next: NextFunction) {
+  async setupSystemInstance(_req: Request, res: Response, next: NextFunction) {
     try {
-      // Simple API key check for setup endpoint
-      const apiKey = req.headers['x-api-key'] || req.query.apiKey;
-      if (apiKey !== env.EVOLUTION_API_KEY) {
-        throw new AppError('API key invalida', 401);
-      }
-
       const systemWhatsApp = getSystemWhatsAppService();
 
       // Create instance if not exists
@@ -38,6 +30,7 @@ export class WhatsAppController {
       const webhookUrl = `${env.API_URL || 'http://localhost:3001'}/api/whatsapp/webhook`;
       await systemWhatsApp.configureWebhook({
         url: webhookUrl,
+        headers: webhookHeaders(null, SYSTEM_INSTANCE_NAME),
         events: ['connection.update', 'qrcode.updated'],
       });
 
@@ -109,7 +102,7 @@ export class WhatsAppController {
    */
   async connectInstance(req: Request, res: Response, next: NextFunction) {
     try {
-      const { businessId } = connectInstanceSchema.parse(req.body);
+      const { businessId } = req.user!;
 
       const business = await prisma.business.findUnique({
         where: { id: businessId },
@@ -120,15 +113,17 @@ export class WhatsAppController {
       }
 
       const instanceName = `bela360_${business.slug}`;
+      if (instanceName === SYSTEM_INSTANCE_NAME) throw new AppError('Instância não encontrada', 404);
       const whatsapp = getWhatsAppService(instanceName);
 
       // Create instance if not exists
       await whatsapp.createInstance();
 
       // Configure webhook
-      const webhookUrl = `${process.env.API_URL}/api/whatsapp/webhook`;
+      const webhookUrl = `${env.API_URL}/api/whatsapp/webhook`;
       await whatsapp.configureWebhook({
         url: webhookUrl,
+        headers: webhookHeaders(businessId, instanceName),
         events: [
           'messages.upsert',
           'messages.update',
@@ -167,13 +162,16 @@ export class WhatsAppController {
    */
   async getStatus(req: Request, res: Response, next: NextFunction) {
     try {
-      const { businessId } = req.params;
+      const { businessId } = req.user!;
+      if (req.params.businessId !== businessId) {
+        throw new AppError('Estabelecimento não encontrado', 404);
+      }
 
       const business = await prisma.business.findUnique({
         where: { id: businessId },
       });
 
-      if (!business || !business.whatsappInstanceId) {
+      if (!business || !business.whatsappInstanceId || business.whatsappInstanceId === SYSTEM_INSTANCE_NAME) {
         throw new AppError('WhatsApp not configured for this business', 404);
       }
 
@@ -198,13 +196,16 @@ export class WhatsAppController {
    */
   async getQRCode(req: Request, res: Response, next: NextFunction) {
     try {
-      const { businessId } = req.params;
+      const { businessId } = req.user!;
+      if (req.params.businessId !== businessId) {
+        throw new AppError('Estabelecimento não encontrado', 404);
+      }
 
       const business = await prisma.business.findUnique({
         where: { id: businessId },
       });
 
-      if (!business || !business.whatsappInstanceId) {
+      if (!business || !business.whatsappInstanceId || business.whatsappInstanceId === SYSTEM_INSTANCE_NAME) {
         throw new AppError('WhatsApp not configured for this business', 404);
       }
 
@@ -225,13 +226,14 @@ export class WhatsAppController {
    */
   async sendMessage(req: Request, res: Response, next: NextFunction) {
     try {
-      const { businessId, phone, message } = sendMessageSchema.parse(req.body);
+      const { businessId } = req.user!;
+      const { phone, message } = sendMessageSchema.parse(req.body);
 
       const business = await prisma.business.findUnique({
         where: { id: businessId },
       });
 
-      if (!business || !business.whatsappInstanceId) {
+      if (!business || !business.whatsappInstanceId || business.whatsappInstanceId === SYSTEM_INSTANCE_NAME) {
         throw new AppError('WhatsApp not configured for this business', 404);
       }
 
@@ -269,13 +271,16 @@ export class WhatsAppController {
    */
   async disconnect(req: Request, res: Response, next: NextFunction) {
     try {
-      const { businessId } = req.params;
+      const { businessId } = req.user!;
+      if (req.params.businessId !== businessId) {
+        throw new AppError('Estabelecimento não encontrado', 404);
+      }
 
       const business = await prisma.business.findUnique({
         where: { id: businessId },
       });
 
-      if (!business || !business.whatsappInstanceId) {
+      if (!business || !business.whatsappInstanceId || business.whatsappInstanceId === SYSTEM_INSTANCE_NAME) {
         throw new AppError('WhatsApp not configured for this business', 404);
       }
 
@@ -308,14 +313,13 @@ export class WhatsAppController {
 
       logger.debug({ event, instance }, 'Webhook received');
 
-      // Find business by instance
-      const business = await prisma.business.findFirst({
-        where: { whatsappInstanceId: instance },
+      const business = await prisma.business.findUnique({
+        where: { id: req.user!.businessId, whatsappInstanceId: instance },
       });
 
       if (!business) {
         logger.warn({ instance }, 'Business not found for webhook instance');
-        return res.sendStatus(200);
+        return res.sendStatus(404);
       }
 
       switch (event) {
@@ -341,6 +345,7 @@ export class WhatsAppController {
 
       res.sendStatus(200);
     } catch (error) {
+      if (error instanceof AppError && error.statusCode === 404) return res.sendStatus(404);
       logger.error({ error }, 'Webhook error');
       res.sendStatus(200); // Always return 200 to Evolution API
     }
@@ -377,14 +382,42 @@ export class WhatsAppController {
    */
   private async handleMessageReceived(businessId: string, data: any) {
     const messages = Array.isArray(data) ? data : [data];
+    const received: ParsedMessage[] = [];
 
+    // Validate the entire batch before creating a client, storing or queuing a message.
     for (const msg of messages) {
       // Skip messages sent by us
       if (msg.key?.fromMe) continue;
 
       const parsed = parseWebhookMessage(msg);
       if (!parsed) continue;
+      if (typeof parsed.messageId !== 'string' || !parsed.messageId) {
+        throw new AppError('Mensagem não encontrada', 404);
+      }
+      const button = parsed.buttonResponse?.buttonId ?? '';
+      const row = parsed.listResponse?.rowId ?? '';
+      const action = /^(confirm|cancel|reschedule)_(.+)$/.exec(button);
+      if (action && action[2] !== 'booking') {
+        const appointment = await prisma.appointment.findUnique({
+          where: {
+            id: action[2],
+            ...appointmentScope(businessId),
+            client: { businessId, phone: parsed.phoneNumber },
+          },
+          select: { id: true },
+        });
+        if (!appointment) throw new AppError('Agendamento não encontrado', 404);
+      }
+      if (button.startsWith('professional_')) {
+        await requireProfessional(businessId, button.slice('professional_'.length));
+      }
+      if (/^(book_)?service_/.test(row)) {
+        await requireService(businessId, row.replace(/^(book_)?service_/, ''));
+      }
+      received.push(parsed);
+    }
 
+    for (const parsed of received) {
       // Find or create client
       let client = await prisma.client.findFirst({
         where: {
@@ -436,6 +469,12 @@ export class WhatsAppController {
    */
   private async handleMessageUpdate(businessId: string, data: any) {
     const updates = Array.isArray(data) ? data : [data];
+
+    for (const { key } of updates) {
+      if (typeof key?.id !== 'string' || !key.id || !await prisma.message.findUnique({
+        where: { whatsappMessageId: key.id, businessId }, select: { id: true },
+      })) throw new AppError('Mensagem não encontrada', 404);
+    }
 
     for (const update of updates) {
       const { key, update: statusUpdate } = update;

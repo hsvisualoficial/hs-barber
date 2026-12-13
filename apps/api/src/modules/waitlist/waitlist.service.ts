@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { prisma, logger } from '../../config';
 import { AppError } from '../../common/errors';
+import { requireReferences } from '../../common/tenant';
 import { WaitlistStatus, DayPeriod } from '@prisma/client';
 
 // Validation schemas
@@ -12,12 +13,23 @@ const createWaitlistSchema = z.object({
   desiredPeriod: z.nativeEnum(DayPeriod).optional(),
 });
 
+// Também protege cadastros antigos que podem ter referências de outra barbearia.
+export function waitlistScope(businessId: string) {
+  return {
+    businessId,
+    client: { businessId },
+    service: { businessId },
+    OR: [{ professionalId: null }, { professional: { businessId } }],
+  };
+}
+
 export class WaitlistService {
   /**
    * Add client to waitlist
    */
   async add(businessId: string, data: z.infer<typeof createWaitlistSchema>) {
     const validated = createWaitlistSchema.parse(data);
+    await requireReferences(businessId, validated);
 
     // Check if client is already in waitlist for same date/service
     const existing = await prisma.waitlist.findFirst({
@@ -37,6 +49,7 @@ export class WaitlistService {
     // Check client's active waitlist count (max 3)
     const activeCount = await prisma.waitlist.count({
       where: {
+        businessId,
         clientId: validated.clientId,
         status: WaitlistStatus.WAITING,
       },
@@ -67,7 +80,7 @@ export class WaitlistService {
    * Get waitlist for a business
    */
   async getAll(businessId: string, filters?: { date?: Date; status?: WaitlistStatus }) {
-    const where: any = { businessId };
+    const where: any = waitlistScope(businessId);
 
     if (filters?.date) {
       where.desiredDate = filters.date;
@@ -92,7 +105,7 @@ export class WaitlistService {
    */
   async getById(businessId: string, id: string) {
     const entry = await prisma.waitlist.findFirst({
-      where: { id, businessId },
+      where: { id, ...waitlistScope(businessId) },
       include: {
         client: { select: { id: true, name: true, phone: true } },
         service: { select: { id: true, name: true, duration: true } },
@@ -112,7 +125,7 @@ export class WaitlistService {
    */
   async remove(businessId: string, id: string) {
     const entry = await prisma.waitlist.findFirst({
-      where: { id, businessId },
+      where: { id, ...waitlistScope(businessId) },
     });
 
     if (!entry) {
@@ -120,7 +133,7 @@ export class WaitlistService {
     }
 
     await prisma.waitlist.update({
-      where: { id },
+      where: { id, businessId },
       data: { status: WaitlistStatus.CANCELLED },
     });
 
@@ -156,6 +169,7 @@ export class WaitlistService {
           { desiredPeriod: DayPeriod.ANY },
         ],
         AND: [
+          waitlistScope(businessId),
           {
             OR: [
               { professionalId: professionalId },
@@ -181,7 +195,7 @@ export class WaitlistService {
 
     // Mark as notified
     await prisma.waitlist.update({
-      where: { id: firstEntry.id },
+      where: { id: firstEntry.id, businessId },
       data: {
         status: WaitlistStatus.NOTIFIED,
         notifiedAt: new Date(),
@@ -202,15 +216,18 @@ export class WaitlistService {
    */
   async convert(businessId: string, id: string, appointmentId: string) {
     const entry = await prisma.waitlist.findFirst({
-      where: { id, businessId },
+      where: { id, ...waitlistScope(businessId) },
     });
 
     if (!entry) {
       throw new AppError('Entrada não encontrada na lista de espera', 404);
     }
 
+    if (!appointmentId) throw new AppError('Agendamento não encontrado', 404);
+    await requireReferences(businessId, { appointmentId });
+
     await prisma.waitlist.update({
-      where: { id },
+      where: { id, businessId },
       data: {
         status: WaitlistStatus.CONVERTED,
         convertedAppointmentId: appointmentId,
@@ -298,7 +315,7 @@ export class WaitlistService {
     // Find next waiting entry for same date/period
     const nextEntry = await prisma.waitlist.findFirst({
       where: {
-        businessId,
+        AND: waitlistScope(businessId),
         desiredDate: expiredEntry.desiredDate,
         status: WaitlistStatus.WAITING,
         id: { not: expiredEntryId },
@@ -317,7 +334,7 @@ export class WaitlistService {
     if (!nextEntry) return null;
 
     await prisma.waitlist.update({
-      where: { id: nextEntry.id },
+      where: { id: nextEntry.id, businessId },
       data: {
         status: WaitlistStatus.NOTIFIED,
         notifiedAt: new Date(),

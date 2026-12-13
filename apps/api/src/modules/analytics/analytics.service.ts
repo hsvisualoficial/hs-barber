@@ -1,4 +1,5 @@
 import { prisma, logger } from '../../config';
+import { appointmentScope } from '../../common/tenant';
 import { sendQueue } from '../whatsapp/whatsapp.queue';
 
 interface DashboardStats {
@@ -51,7 +52,7 @@ export class AnalyticsService {
     // Today's stats
     const todayAppointments = await prisma.appointment.findMany({
       where: {
-        businessId,
+        ...appointmentScope(businessId),
         startTime: { gte: todayStart, lte: todayEnd },
       },
       include: { service: true },
@@ -70,7 +71,7 @@ export class AnalyticsService {
     // Week stats
     const weekAppointments = await prisma.appointment.findMany({
       where: {
-        businessId,
+        ...appointmentScope(businessId),
         startTime: { gte: weekStart },
         status: 'COMPLETED',
       },
@@ -93,7 +94,7 @@ export class AnalyticsService {
     // Month stats
     const monthAppointments = await prisma.appointment.findMany({
       where: {
-        businessId,
+        ...appointmentScope(businessId),
         startTime: { gte: monthStart },
         status: 'COMPLETED',
       },
@@ -131,14 +132,14 @@ export class AnalyticsService {
     const [totalAppointments, confirmedAppointments] = await Promise.all([
       prisma.appointment.count({
         where: {
-          businessId,
+          ...appointmentScope(businessId),
           startTime: { gte: last30DaysStart },
           status: { in: ['CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'] },
         },
       }),
       prisma.appointment.count({
         where: {
-          businessId,
+          ...appointmentScope(businessId),
           startTime: { gte: last30DaysStart },
           status: { in: ['CONFIRMED', 'COMPLETED'] },
         },
@@ -152,7 +153,7 @@ export class AnalyticsService {
     // Average ticket
     const completedAppointments = await prisma.appointment.findMany({
       where: {
-        businessId,
+        ...appointmentScope(businessId),
         startTime: { gte: monthStart },
         status: 'COMPLETED',
       },
@@ -182,7 +183,7 @@ export class AnalyticsService {
   ): Promise<{ daily: Array<{ date: string; revenue: number; count: number }> }> {
     const appointments = await prisma.appointment.findMany({
       where: {
-        businessId,
+        ...appointmentScope(businessId),
         startTime: { gte: range.startDate, lte: range.endDate },
         status: 'COMPLETED',
       },
@@ -216,7 +217,7 @@ export class AnalyticsService {
   async getServiceReport(businessId: string, range: DateRange): Promise<any[]> {
     const appointments = await prisma.appointment.findMany({
       where: {
-        businessId,
+        ...appointmentScope(businessId),
         startTime: { gte: range.startDate, lte: range.endDate },
         status: 'COMPLETED',
       },
@@ -251,7 +252,7 @@ export class AnalyticsService {
   async getProfessionalReport(businessId: string, range: DateRange): Promise<any[]> {
     const appointments = await prisma.appointment.findMany({
       where: {
-        businessId,
+        ...appointmentScope(businessId),
         startTime: { gte: range.startDate, lte: range.endDate },
         status: 'COMPLETED',
       },
@@ -326,6 +327,7 @@ export class AnalyticsService {
         lastVisitAt: { gte: thirtyDaysAgo },
         appointments: {
           some: {
+            ...appointmentScope(businessId),
             startTime: { gte: sixtyDaysAgo, lt: thirtyDaysAgo },
             status: 'COMPLETED',
           },
@@ -338,6 +340,7 @@ export class AnalyticsService {
         businessId,
         appointments: {
           some: {
+            ...appointmentScope(businessId),
             startTime: { gte: sixtyDaysAgo, lt: thirtyDaysAgo },
             status: 'COMPLETED',
           },
@@ -369,7 +372,7 @@ export class AnalyticsService {
 
     const appointments = await prisma.appointment.findMany({
       where: {
-        businessId,
+        ...appointmentScope(businessId),
         startTime: { gte: startOfDay, lte: endOfDay },
       },
       include: { service: true },
@@ -388,6 +391,7 @@ export class AnalyticsService {
         totalAppointments: { gt: 1 },
         appointments: {
           some: {
+            ...appointmentScope(businessId),
             startTime: { gte: startOfDay, lte: endOfDay },
           },
         },

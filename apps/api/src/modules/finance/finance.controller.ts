@@ -32,7 +32,7 @@ export class FinanceController {
       const filters: any = {};
       if (startDate) filters.startDate = new Date(startDate as string);
       if (endDate) filters.endDate = new Date(endDate as string);
-      if (professionalId) filters.professionalId = professionalId as string;
+      if (professionalId !== undefined) filters.professionalId = professionalId;
       if (method) filters.method = method as PaymentMethod;
 
       const payments = await financeService.getPayments(businessId, filters);
@@ -265,7 +265,7 @@ export class FinanceController {
       const { professionalId, status, startDate, endDate } = req.query;
 
       const filters: any = {};
-      if (professionalId) filters.professionalId = professionalId as string;
+      if (professionalId !== undefined) filters.professionalId = professionalId;
       if (status) filters.status = status as CommissionPayoutStatus;
       if (startDate) filters.startDate = new Date(startDate as string);
       if (endDate) filters.endDate = new Date(endDate as string);

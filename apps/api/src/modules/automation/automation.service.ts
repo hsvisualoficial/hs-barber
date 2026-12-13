@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { prisma, logger } from '../../config';
 import { AppError } from '../../common/errors';
+import { appointmentScope, requireReferences } from '../../common/tenant';
 import { AutomationType, AutomationLogStatus } from '@prisma/client';
 
 // Validation schemas
@@ -16,16 +17,20 @@ const createAutomationSchema = z.object({
 
 const updateAutomationSchema = createAutomationSchema.partial();
 
+function automationScope(businessId: string) {
+  return { businessId, OR: [{ serviceId: null }, { service: { businessId } }] };
+}
+
 export class AutomationService {
   /**
    * Get all automations for a business
    */
   async getAll(businessId: string) {
     return prisma.automation.findMany({
-      where: { businessId },
+      where: automationScope(businessId),
       include: {
         service: { select: { id: true, name: true } },
-        _count: { select: { logs: true } },
+        _count: { select: { logs: { where: { client: { businessId } } } } },
       },
       orderBy: { type: 'asc' },
     });
@@ -36,10 +41,11 @@ export class AutomationService {
    */
   async getById(businessId: string, id: string) {
     const automation = await prisma.automation.findFirst({
-      where: { id, businessId },
+      where: { id, ...automationScope(businessId) },
       include: {
         service: { select: { id: true, name: true } },
         logs: {
+          where: { client: { businessId } },
           take: 50,
           orderBy: { createdAt: 'desc' },
           include: {
@@ -61,6 +67,7 @@ export class AutomationService {
    */
   async upsert(businessId: string, data: z.infer<typeof createAutomationSchema>) {
     const validated = createAutomationSchema.parse(data);
+    await requireReferences(businessId, validated);
 
     // Check if automation already exists for this type+service combination
     const existing = await prisma.automation.findFirst({
@@ -73,7 +80,7 @@ export class AutomationService {
 
     if (existing) {
       return prisma.automation.update({
-        where: { id: existing.id },
+        where: { id: existing.id, businessId },
         data: validated,
       });
     }
@@ -91,9 +98,10 @@ export class AutomationService {
    */
   async update(businessId: string, id: string, data: z.infer<typeof updateAutomationSchema>) {
     const validated = updateAutomationSchema.parse(data);
+    await requireReferences(businessId, validated);
 
     const automation = await prisma.automation.findFirst({
-      where: { id, businessId },
+      where: { id, ...automationScope(businessId) },
     });
 
     if (!automation) {
@@ -101,7 +109,7 @@ export class AutomationService {
     }
 
     return prisma.automation.update({
-      where: { id },
+      where: { id, businessId },
       data: validated,
     });
   }
@@ -111,7 +119,7 @@ export class AutomationService {
    */
   async toggle(businessId: string, id: string) {
     const automation = await prisma.automation.findFirst({
-      where: { id, businessId },
+      where: { id, ...automationScope(businessId) },
     });
 
     if (!automation) {
@@ -119,7 +127,7 @@ export class AutomationService {
     }
 
     return prisma.automation.update({
-      where: { id },
+      where: { id, businessId },
       data: { isActive: !automation.isActive },
     });
   }
@@ -128,30 +136,31 @@ export class AutomationService {
    * Delete automation
    */
   async delete(businessId: string, id: string) {
+    // A exclusão em cascata inclui todos os logs, mesmo um vínculo histórico incorreto.
+    const where = { id, ...automationScope(businessId), logs: { every: { client: { businessId } } } };
     const automation = await prisma.automation.findFirst({
-      where: { id, businessId },
+      where,
     });
 
     if (!automation) {
       throw new AppError('Automação não encontrada', 404);
     }
 
-    return prisma.automation.delete({ where: { id } });
+    return prisma.automation.delete({ where });
   }
 
   /**
    * Schedule post-appointment automation
    */
-  async schedulePostAppointment(appointmentId: string) {
+  async schedulePostAppointment(businessId: string, appointmentId: string) {
     const appointment = await prisma.appointment.findUnique({
-      where: { id: appointmentId },
+      where: { id: appointmentId, ...appointmentScope(businessId) },
       include: {
-        client: true,
-        service: true,
         business: {
           include: {
             automations: {
               where: {
+                ...automationScope(businessId),
                 type: AutomationType.POST_APPOINTMENT,
                 isActive: true,
               },
@@ -186,16 +195,15 @@ export class AutomationService {
   /**
    * Schedule return reminder for a client after service
    */
-  async scheduleReturnReminder(appointmentId: string) {
+  async scheduleReturnReminder(businessId: string, appointmentId: string) {
     const appointment = await prisma.appointment.findUnique({
-      where: { id: appointmentId },
+      where: { id: appointmentId, ...appointmentScope(businessId) },
       include: {
-        client: true,
-        service: true,
         business: {
           include: {
             automations: {
               where: {
+                ...automationScope(businessId),
                 type: AutomationType.RETURN_REMINDER,
                 isActive: true,
               },
@@ -264,8 +272,8 @@ export class AutomationService {
         scheduledFor: { lte: new Date() },
       },
       include: {
-        automation: true,
-        client: true,
+        automation: { include: { service: { select: { businessId: true } } } },
+        client: { select: { businessId: true, name: true, phone: true, lastVisitAt: true } },
       },
       take: limit,
       orderBy: { scheduledFor: 'asc' },
@@ -275,9 +283,9 @@ export class AutomationService {
   /**
    * Mark automation log as sent
    */
-  async markAsSent(logId: string) {
+  async markAsSent(businessId: string, logId: string) {
     return prisma.automationLog.update({
-      where: { id: logId },
+      where: { id: logId, automation: { businessId } },
       data: {
         status: AutomationLogStatus.SENT,
         sentAt: new Date(),
@@ -288,9 +296,9 @@ export class AutomationService {
   /**
    * Mark automation log as failed
    */
-  async markAsFailed(logId: string, reason: string) {
+  async markAsFailed(businessId: string, logId: string, reason: string) {
     return prisma.automationLog.update({
-      where: { id: logId },
+      where: { id: logId, automation: { businessId } },
       data: {
         status: AutomationLogStatus.FAILED,
         failedReason: reason,
@@ -303,24 +311,22 @@ export class AutomationService {
    */
   async getStats(businessId: string) {
     const automations = await prisma.automation.findMany({
-      where: { businessId },
-      include: {
-        _count: {
-          select: { logs: true },
-        },
-      },
+      where: automationScope(businessId),
+      select: { isActive: true },
     });
 
     const totalSent = await prisma.automationLog.count({
       where: {
-        automation: { businessId },
+        automation: automationScope(businessId),
+        client: { businessId },
         status: AutomationLogStatus.SENT,
       },
     });
 
     const totalConverted = await prisma.automationLog.count({
       where: {
-        automation: { businessId },
+        automation: automationScope(businessId),
+        client: { businessId },
         convertedToAppointment: true,
       },
     });
@@ -340,7 +346,7 @@ export class AutomationService {
   async scheduleBirthdayMessages(businessId: string) {
     const automation = await prisma.automation.findFirst({
       where: {
-        businessId,
+        ...automationScope(businessId),
         type: AutomationType.BIRTHDAY,
         isActive: true,
       },
@@ -416,7 +422,7 @@ export class AutomationService {
   async scheduleReactivationMessages(businessId: string) {
     const automation = await prisma.automation.findFirst({
       where: {
-        businessId,
+        ...automationScope(businessId),
         type: AutomationType.REACTIVATION,
         isActive: true,
       },
@@ -464,6 +470,7 @@ export class AutomationService {
       // Check if client has future appointment
       const futureAppointment = await prisma.appointment.findFirst({
         where: {
+          businessId,
           clientId: client.id,
           startTime: { gt: new Date() },
           status: { in: ['PENDING', 'CONFIRMED'] },

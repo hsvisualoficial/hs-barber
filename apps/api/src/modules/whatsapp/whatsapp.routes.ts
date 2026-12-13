@@ -1,16 +1,27 @@
-import { Router } from 'express';
+import { RequestHandler, Router } from 'express';
+import { env } from '../../config';
+import { AppError } from '../../common/errors';
 import { whatsappController } from './whatsapp.controller';
 import { authMiddleware } from '../../common/middleware/auth.middleware';
+import { authenticateWebhook } from './whatsapp.webhook';
 
 const router: Router = Router();
 
-// Webhook endpoint (no auth required - called by Evolution API)
-router.post('/webhook', (req, res, next) => whatsappController.handleWebhook(req, res, next));
+// System API key middleware
+const systemApiKeyMiddleware: RequestHandler = (req, _res, next) => {
+  const apiKey = req.headers['x-api-key'];
+  if (!apiKey || apiKey !== env.EVOLUTION_API_KEY) {
+    throw new AppError('API key inválida', 401);
+  }
+  next();
+};
 
-// System instance setup (no auth - for initial setup only, protected by API key check)
-router.post('/system/setup', (req, res, next) => whatsappController.setupSystemInstance(req, res, next));
-router.get('/system/status', (req, res, next) => whatsappController.getSystemStatus(req, res, next));
-router.get('/system/qrcode', (req, res, next) => whatsappController.getSystemQRCode(req, res, next));
+router.post('/webhook', authenticateWebhook, (req, res, next) => whatsappController.handleWebhook(req, res, next));
+
+// System endpoints - require API key, not JWT
+router.post('/system/setup', systemApiKeyMiddleware, (req, res, next) => whatsappController.setupSystemInstance(req, res, next));
+router.get('/system/status', systemApiKeyMiddleware, (req, res, next) => whatsappController.getSystemStatus(req, res, next));
+router.get('/system/qrcode', systemApiKeyMiddleware, (req, res, next) => whatsappController.getSystemQRCode(req, res, next));
 
 // Protected endpoints
 router.use(authMiddleware);

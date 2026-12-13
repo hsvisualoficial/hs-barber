@@ -6,7 +6,7 @@ declare global {
       user?: {
         userId: string;
         businessId: string;
-        role: UserRole;
+        role: UserRole | 'WEBHOOK';
       };
     }
   }

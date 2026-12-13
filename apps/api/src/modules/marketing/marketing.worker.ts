@@ -1,6 +1,6 @@
 import { Queue, Worker, Job } from 'bullmq';
 import { bullmqConnection, logger, prisma } from '../../config';
-import { marketingService } from './marketing.service';
+import { campaignScope, marketingService } from './marketing.service';
 import { suggestionsService } from './suggestions.service';
 import { getWhatsAppService } from '../whatsapp/whatsapp.service';
 import { CampaignStatus } from '@prisma/client';
@@ -120,7 +120,7 @@ const messageWorker = new Worker<CampaignMessageJob>(
     try {
       // Get recipient with client info
       const recipient = await prisma.campaignRecipient.findUnique({
-        where: { id: recipientId },
+        where: { id: recipientId, campaignId, campaign: { businessId }, client: { businessId } },
         include: {
           client: { select: { id: true, name: true, phone: true } },
           campaign: { select: { id: true, message: true, status: true } },
@@ -156,7 +156,7 @@ const messageWorker = new Worker<CampaignMessageJob>(
       });
 
       if (!business || !business.whatsappInstanceId || !business.whatsappConnected) {
-        await marketingService.updateRecipientStatus(recipientId, false, 'WhatsApp not configured');
+        await marketingService.updateRecipientStatus(businessId, campaignId, recipientId, false, 'WhatsApp not configured');
         return { success: false, reason: 'WhatsApp not configured' };
       }
 
@@ -179,7 +179,7 @@ const messageWorker = new Worker<CampaignMessageJob>(
       });
 
       // Mark as sent
-      await marketingService.updateRecipientStatus(recipientId, true);
+      await marketingService.updateRecipientStatus(businessId, campaignId, recipientId, true);
 
       logger.info(
         { recipientId, clientId: recipient.clientId, campaignId },
@@ -192,6 +192,8 @@ const messageWorker = new Worker<CampaignMessageJob>(
 
       // Mark as failed
       await marketingService.updateRecipientStatus(
+        businessId,
+        campaignId,
         recipientId,
         false,
         error instanceof Error ? error.message : 'Unknown error'
@@ -215,18 +217,22 @@ const messageWorker = new Worker<CampaignMessageJob>(
  */
 export async function queueCampaignMessages(campaignId: string, businessId: string): Promise<void> {
   // Update campaign status to SENDING
-  await prisma.campaign.update({
-    where: { id: campaignId },
+  const started = await prisma.campaign.updateMany({
+    where: { id: campaignId, ...campaignScope(businessId) },
     data: {
       status: CampaignStatus.SENDING,
       startedAt: new Date(),
     },
   });
 
+  if (!started.count) return;
+
   // Get all recipients that haven't been sent
   const recipients = await prisma.campaignRecipient.findMany({
     where: {
       campaignId,
+      campaign: { businessId },
+      client: { businessId },
       sentAt: null,
       failed: false,
     },

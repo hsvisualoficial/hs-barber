@@ -1,6 +1,7 @@
 import { Queue, Worker, Job } from 'bullmq';
 import { bullmqConnection, logger, prisma } from '../../config';
 import { automationService } from './automation.service';
+import { appointmentScope } from '../../common/tenant';
 import { getWhatsAppService } from '../whatsapp/whatsapp.service';
 import { AutomationType } from '@prisma/client';
 
@@ -112,7 +113,14 @@ const processWorker = new Worker<ProcessAutomationsJob>(
       let failed = 0;
 
       for (const log of pendingLogs) {
+        const { businessId } = log.automation;
         try {
+          if (log.client.businessId !== businessId ||
+              (log.automation.serviceId && log.automation.service?.businessId !== businessId)) {
+            await automationService.markAsFailed(businessId, log.id, 'Client or service not found');
+            failed++;
+            continue;
+          }
           // Get business WhatsApp instance ID
           const business = await prisma.business.findUnique({
             where: { id: log.automation.businessId },
@@ -125,7 +133,7 @@ const processWorker = new Worker<ProcessAutomationsJob>(
           });
 
           if (!business || !business.whatsappInstanceId || !business.whatsappConnected) {
-            await automationService.markAsFailed(log.id, 'Business or WhatsApp not configured');
+            await automationService.markAsFailed(businessId, log.id, 'Business or WhatsApp not configured');
             failed++;
             continue;
           }
@@ -138,12 +146,15 @@ const processWorker = new Worker<ProcessAutomationsJob>(
           // Add service-specific variables if available
           if (log.appointmentId) {
             const appointment = await prisma.appointment.findUnique({
-              where: { id: log.appointmentId },
+              where: { id: log.appointmentId, ...appointmentScope(businessId), clientId: log.clientId },
               include: { service: true },
             });
-            if (appointment?.service) {
-              variables.servico = appointment.service.name;
+            if (!appointment) {
+              await automationService.markAsFailed(businessId, log.id, 'Appointment not found');
+              failed++;
+              continue;
             }
+            variables.servico = appointment.service.name;
           }
 
           // Add days since last visit for reactivation
@@ -172,7 +183,7 @@ const processWorker = new Worker<ProcessAutomationsJob>(
           });
 
           // Mark as sent
-          await automationService.markAsSent(log.id);
+          await automationService.markAsSent(businessId, log.id);
           processed++;
 
           logger.info(
@@ -184,7 +195,7 @@ const processWorker = new Worker<ProcessAutomationsJob>(
           await new Promise(resolve => setTimeout(resolve, 1000));
         } catch (err) {
           logger.error({ logId: log.id, error: err }, 'Failed to send automation message');
-          await automationService.markAsFailed(log.id, err instanceof Error ? err.message : 'Unknown error');
+          await automationService.markAsFailed(businessId, log.id, err instanceof Error ? err.message : 'Unknown error');
           failed++;
         }
       }

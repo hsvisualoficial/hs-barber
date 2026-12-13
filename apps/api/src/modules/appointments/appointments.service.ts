@@ -1,6 +1,12 @@
 import { prisma, logger } from '../../config';
 import { AppointmentStatus } from '@prisma/client';
 import { AppError } from '../../common/errors';
+import {
+  appointmentScope,
+  requireProfessional,
+  requireReferences,
+  requireService,
+} from '../../common/tenant';
 import { reminderQueue, sendQueue } from '../whatsapp/whatsapp.queue';
 import { clientsService } from '../clients/clients.service';
 
@@ -14,6 +20,7 @@ interface CreateAppointmentDTO {
 }
 
 interface UpdateAppointmentDTO {
+  clientId?: string;
   professionalId?: string;
   serviceId?: string;
   startTime?: Date;
@@ -31,14 +38,11 @@ export class AppointmentsService {
    * Create new appointment
    */
   async create(data: CreateAppointmentDTO): Promise<any> {
-    // Get service for duration
-    const service = await prisma.service.findUnique({
-      where: { id: data.serviceId },
+    await requireReferences(data.businessId, {
+      clientId: data.clientId,
+      professionalId: data.professionalId,
     });
-
-    if (!service) {
-      throw new AppError('Serviço não encontrado', 404);
-    }
+    const service = await requireService(data.businessId, data.serviceId);
 
     // Calculate end time
     const endTime = new Date(data.startTime);
@@ -46,6 +50,7 @@ export class AppointmentsService {
 
     // Check for conflicts
     const conflict = await this.checkConflict(
+      data.businessId,
       data.professionalId,
       data.startTime,
       endTime
@@ -82,7 +87,7 @@ export class AppointmentsService {
     if (reminderTime > new Date()) {
       await reminderQueue.add(
         'send-reminder',
-        { appointmentId: appointment.id },
+        { appointmentId: appointment.id, businessId: data.businessId },
         {
           delay: reminderTime.getTime() - Date.now(),
           jobId: `reminder_${appointment.id}`,
@@ -116,7 +121,8 @@ export class AppointmentsService {
     page = 1,
     limit = 50
   ): Promise<{ appointments: any[]; total: number }> {
-    const where: any = { businessId };
+    await requireReferences(businessId, filters);
+    const where: any = appointmentScope(businessId);
 
     if (filters.startDate || filters.endDate) {
       where.startTime = {};
@@ -157,9 +163,9 @@ export class AppointmentsService {
   /**
    * Get appointment by ID
    */
-  async getById(id: string): Promise<any> {
+  async getById(id: string, businessId: string): Promise<any> {
     const appointment = await prisma.appointment.findUnique({
-      where: { id },
+      where: { id, ...appointmentScope(businessId) },
       include: {
         client: true,
         professional: true,
@@ -178,9 +184,9 @@ export class AppointmentsService {
   /**
    * Update appointment
    */
-  async update(id: string, data: UpdateAppointmentDTO): Promise<any> {
+  async update(id: string, businessId: string, data: UpdateAppointmentDTO): Promise<any> {
     const existing = await prisma.appointment.findUnique({
-      where: { id },
+      where: { id, ...appointmentScope(businessId) },
       include: { service: true },
     });
 
@@ -188,17 +194,20 @@ export class AppointmentsService {
       throw new AppError('Agendamento não encontrado', 404);
     }
 
-    // If changing time or professional, check for conflicts
+    await requireReferences(businessId, {
+      clientId: data.clientId,
+      professionalId: data.professionalId,
+    });
+    const service = data.serviceId
+      ? await requireService(businessId, data.serviceId)
+      : existing.service;
+    const startTime = data.startTime || existing.startTime;
+    const endTime = new Date(startTime);
+    endTime.setMinutes(endTime.getMinutes() + service.duration);
+
     if (data.startTime || data.professionalId) {
-      const service = data.serviceId
-        ? await prisma.service.findUnique({ where: { id: data.serviceId } })
-        : existing.service;
-
-      const startTime = data.startTime || existing.startTime;
-      const endTime = new Date(startTime);
-      endTime.setMinutes(endTime.getMinutes() + (service?.duration || existing.service.duration));
-
       const conflict = await this.checkConflict(
+        businessId,
         data.professionalId || existing.professionalId,
         startTime,
         endTime,
@@ -210,23 +219,14 @@ export class AppointmentsService {
       }
     }
 
-    let endTime = existing.endTime;
-    if (data.startTime || data.serviceId) {
-      const service = data.serviceId
-        ? await prisma.service.findUnique({ where: { id: data.serviceId } })
-        : existing.service;
-      const startTime = data.startTime || existing.startTime;
-      endTime = new Date(startTime);
-      endTime.setMinutes(endTime.getMinutes() + (service?.duration || 0));
-    }
-
     const appointment = await prisma.appointment.update({
-      where: { id },
+      where: { id, ...appointmentScope(businessId) },
       data: {
+        ...(data.clientId && { clientId: data.clientId }),
         ...(data.professionalId && { professionalId: data.professionalId }),
         ...(data.serviceId && { serviceId: data.serviceId }),
         ...(data.startTime && { startTime: data.startTime }),
-        endTime,
+        ...((data.startTime || data.serviceId) && { endTime }),
         ...(data.notes !== undefined && { notes: data.notes }),
         ...(data.status && { status: data.status }),
       },
@@ -246,9 +246,10 @@ export class AppointmentsService {
   /**
    * Confirm appointment
    */
-  async confirm(id: string): Promise<any> {
+  async confirm(id: string, businessId: string): Promise<any> {
+    await requireReferences(businessId, { appointmentId: id });
     const appointment = await prisma.appointment.update({
-      where: { id },
+      where: { id, ...appointmentScope(businessId) },
       data: {
         status: 'CONFIRMED',
         confirmedAt: new Date(),
@@ -278,9 +279,10 @@ export class AppointmentsService {
   /**
    * Cancel appointment
    */
-  async cancel(id: string, reason?: string): Promise<any> {
+  async cancel(id: string, businessId: string, reason?: string): Promise<any> {
+    await requireReferences(businessId, { appointmentId: id });
     const appointment = await prisma.appointment.update({
-      where: { id },
+      where: { id, ...appointmentScope(businessId) },
       data: {
         status: 'CANCELLED',
         cancellationReason: reason,
@@ -313,9 +315,10 @@ export class AppointmentsService {
   /**
    * Mark appointment as completed
    */
-  async complete(id: string): Promise<any> {
+  async complete(id: string, businessId: string): Promise<any> {
+    await requireReferences(businessId, { appointmentId: id });
     const appointment = await prisma.appointment.update({
-      where: { id },
+      where: { id, ...appointmentScope(businessId) },
       data: { status: 'COMPLETED' },
       include: {
         client: true,
@@ -324,7 +327,7 @@ export class AppointmentsService {
     });
 
     // Update client stats
-    await clientsService.updateStats(appointment.clientId);
+    await clientsService.updateStats(appointment.clientId, businessId);
 
     logger.info({ appointmentId: id }, 'Appointment completed');
 
@@ -334,9 +337,10 @@ export class AppointmentsService {
   /**
    * Mark as no-show
    */
-  async noShow(id: string): Promise<any> {
+  async noShow(id: string, businessId: string): Promise<any> {
+    await requireReferences(businessId, { appointmentId: id });
     const appointment = await prisma.appointment.update({
-      where: { id },
+      where: { id, ...appointmentScope(businessId) },
       data: { status: 'NO_SHOW' },
     });
 
@@ -354,14 +358,8 @@ export class AppointmentsService {
     date: Date,
     serviceId: string
   ): Promise<AvailabilitySlot[]> {
-    // Get service duration
-    const service = await prisma.service.findUnique({
-      where: { id: serviceId },
-    });
-
-    if (!service) {
-      throw new AppError('Serviço não encontrado', 404);
-    }
+    await requireProfessional(businessId, professionalId);
+    const service = await requireService(businessId, serviceId);
 
     // Get working hours for the day
     const dayOfWeek = [
@@ -395,6 +393,7 @@ export class AppointmentsService {
 
     const appointments = await prisma.appointment.findMany({
       where: {
+        businessId,
         professionalId,
         startTime: { gte: startOfDay, lte: endOfDay },
         status: { in: ['PENDING', 'CONFIRMED'] },
@@ -440,7 +439,7 @@ export class AppointmentsService {
 
       // Check if slot conflicts with existing appointments
       const hasConflict = appointments.some(
-        apt =>
+        (apt: { startTime: Date; endTime: Date }) =>
           (currentTime >= apt.startTime && currentTime < apt.endTime) ||
           (slotEnd > apt.startTime && slotEnd <= apt.endTime) ||
           (currentTime <= apt.startTime && slotEnd >= apt.endTime)
@@ -467,6 +466,7 @@ export class AppointmentsService {
    * Check for appointment conflicts
    */
   private async checkConflict(
+    businessId: string,
     professionalId: string,
     startTime: Date,
     endTime: Date,
@@ -474,6 +474,7 @@ export class AppointmentsService {
   ): Promise<boolean> {
     const conflict = await prisma.appointment.findFirst({
       where: {
+        businessId,
         professionalId,
         status: { in: ['PENDING', 'CONFIRMED'] },
         ...(excludeId && { id: { not: excludeId } }),

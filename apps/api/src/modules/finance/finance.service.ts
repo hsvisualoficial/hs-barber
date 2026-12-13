@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { Prisma, CommissionPayoutStatus } from '@prisma/client';
 import { prisma, logger } from '../../config';
 import { AppError } from '../../common/errors';
+import { appointmentScope, requireProfessional, requireReferences } from '../../common/tenant';
 import { PaymentMethod, PaymentStatus } from '@prisma/client';
 
 // Commission payout schemas
@@ -36,6 +37,37 @@ const commissionConfigSchema = z.object({
   fixedAmount: z.number().positive().optional(),
 });
 
+function paymentScope(businessId: string) {
+  return {
+    businessId,
+    professional: { businessId },
+    client: { businessId },
+    appointment: appointmentScope(businessId),
+    registeredBy: { businessId },
+    OR: [{ commissionPayoutId: null }, { commissionPayout: { businessId } }],
+  };
+}
+
+function payoutScope(businessId: string) {
+  return {
+    businessId,
+    professional: { businessId },
+    OR: [{ processedById: null }, { processedBy: { businessId } }],
+  };
+}
+
+function configScope(businessId: string) {
+  return {
+    businessId,
+    professional: { businessId },
+    OR: [{ serviceId: null }, { service: { businessId } }],
+  };
+}
+
+function registerScope(businessId: string) {
+  return { businessId, OR: [{ closedById: null }, { closedBy: { businessId } }] };
+}
+
 export class FinanceService {
   /**
    * Register payment for appointment
@@ -45,11 +77,12 @@ export class FinanceService {
 
     // Get appointment with service and professional
     const appointment = await prisma.appointment.findFirst({
-      where: { id: validated.appointmentId, businessId },
-      include: {
-        service: true,
-        professional: true,
-        client: true,
+      where: { id: validated.appointmentId, ...appointmentScope(businessId) },
+      select: {
+        serviceId: true,
+        professionalId: true,
+        clientId: true,
+        professional: { select: { commission: true } },
       },
     });
 
@@ -60,6 +93,7 @@ export class FinanceService {
     // Check if already paid
     const existingPayment = await prisma.payment.findFirst({
       where: {
+        businessId,
         appointmentId: validated.appointmentId,
         status: PaymentStatus.COMPLETED,
       },
@@ -112,7 +146,7 @@ export class FinanceService {
 
     // Update client stats
     await prisma.client.update({
-      where: { id: appointment.clientId },
+      where: { id: appointment.clientId, businessId },
       data: {
         totalSpent: { increment: finalAmount },
       },
@@ -148,6 +182,7 @@ export class FinanceService {
    */
   async setCommissionConfig(businessId: string, data: z.infer<typeof commissionConfigSchema>) {
     const validated = commissionConfigSchema.parse(data);
+    await requireReferences(businessId, validated);
 
     // Handle null serviceId for compound unique constraint
     const whereClause = validated.serviceId
@@ -178,7 +213,7 @@ export class FinanceService {
 
       if (existing) {
         return prisma.commissionConfig.update({
-          where: { id: existing.id },
+          where: { id: existing.id, businessId },
           data: {
             rate: validated.rate,
             fixedAmount: validated.fixedAmount,
@@ -217,7 +252,7 @@ export class FinanceService {
    */
   async getCommissionConfigs(businessId: string) {
     return prisma.commissionConfig.findMany({
-      where: { businessId },
+      where: configScope(businessId),
       include: {
         professional: { select: { id: true, name: true } },
         service: { select: { id: true, name: true } },
@@ -230,14 +265,14 @@ export class FinanceService {
    */
   async deleteCommissionConfig(businessId: string, id: string) {
     const config = await prisma.commissionConfig.findFirst({
-      where: { id, businessId },
+      where: { id, ...configScope(businessId) },
     });
 
     if (!config) {
       throw new AppError('Configuração de comissão não encontrada', 404);
     }
 
-    return prisma.commissionConfig.delete({ where: { id } });
+    return prisma.commissionConfig.delete({ where: { id, businessId } });
   }
 
   /**
@@ -249,7 +284,8 @@ export class FinanceService {
     professionalId?: string;
     method?: PaymentMethod;
   }) {
-    const where: any = { businessId };
+    if (filters?.professionalId !== undefined) await requireProfessional(businessId, filters.professionalId);
+    const where: any = paymentScope(businessId);
 
     if (filters?.startDate || filters?.endDate) {
       where.paidAt = {};
@@ -291,7 +327,7 @@ export class FinanceService {
 
     if (existing) {
       await prisma.cashRegister.update({
-        where: { id: existing.id },
+        where: { id: existing.id, businessId },
         data: {
           [methodField]: { increment: Number(payment.finalAmount) },
           totalRevenue: { increment: Number(payment.finalAmount) },
@@ -334,7 +370,7 @@ export class FinanceService {
     dateOnly.setHours(0, 0, 0, 0);
 
     let register = await prisma.cashRegister.findFirst({
-      where: { businessId, date: dateOnly },
+      where: { ...registerScope(businessId), date: dateOnly },
       include: {
         closedBy: { select: { id: true, name: true } },
       },
@@ -376,7 +412,7 @@ export class FinanceService {
     dateOnly.setHours(0, 0, 0, 0);
 
     const register = await prisma.cashRegister.findFirst({
-      where: { businessId, date: dateOnly },
+      where: { ...registerScope(businessId), date: dateOnly },
     });
 
     if (!register) {
@@ -388,7 +424,7 @@ export class FinanceService {
     }
 
     return prisma.cashRegister.update({
-      where: { id: register.id },
+      where: { id: register.id, businessId },
       data: {
         isClosed: true,
         closedAt: new Date(),
@@ -404,7 +440,7 @@ export class FinanceService {
   async getCashRegisterHistory(businessId: string, startDate: Date, endDate: Date) {
     return prisma.cashRegister.findMany({
       where: {
-        businessId,
+        ...registerScope(businessId),
         date: { gte: startDate, lte: endDate },
       },
       orderBy: { date: 'desc' },
@@ -415,9 +451,10 @@ export class FinanceService {
    * Get professional earnings
    */
   async getProfessionalEarnings(businessId: string, professionalId: string, startDate: Date, endDate: Date) {
+    await requireProfessional(businessId, professionalId);
     const payments = await prisma.payment.findMany({
       where: {
-        businessId,
+        ...paymentScope(businessId),
         professionalId,
         paidAt: { gte: startDate, lte: endDate },
         status: PaymentStatus.COMPLETED,
@@ -451,7 +488,7 @@ export class FinanceService {
     const [payments, _byService, byProfessional, byMethod] = await Promise.all([
       prisma.payment.aggregate({
         where: {
-          businessId,
+          ...paymentScope(businessId),
           paidAt: { gte: startDate, lte: endDate },
           status: PaymentStatus.COMPLETED,
         },
@@ -466,7 +503,7 @@ export class FinanceService {
       prisma.payment.groupBy({
         by: ['appointmentId'],
         where: {
-          businessId,
+          ...paymentScope(businessId),
           paidAt: { gte: startDate, lte: endDate },
           status: PaymentStatus.COMPLETED,
         },
@@ -475,7 +512,7 @@ export class FinanceService {
       prisma.payment.groupBy({
         by: ['professionalId'],
         where: {
-          businessId,
+          ...paymentScope(businessId),
           paidAt: { gte: startDate, lte: endDate },
           status: PaymentStatus.COMPLETED,
         },
@@ -488,7 +525,7 @@ export class FinanceService {
       prisma.payment.groupBy({
         by: ['method'],
         where: {
-          businessId,
+          ...paymentScope(businessId),
           paidAt: { gte: startDate, lte: endDate },
           status: PaymentStatus.COMPLETED,
         },
@@ -500,7 +537,7 @@ export class FinanceService {
     // Get professional names
     const professionalIds = byProfessional.map(p => p.professionalId);
     const professionals = await prisma.user.findMany({
-      where: { id: { in: professionalIds } },
+      where: { id: { in: professionalIds }, businessId },
       select: { id: true, name: true },
     });
 
@@ -534,7 +571,7 @@ export class FinanceService {
     const payments = await prisma.payment.groupBy({
       by: ['professionalId'],
       where: {
-        businessId,
+        ...paymentScope(businessId),
         status: PaymentStatus.COMPLETED,
         commissionPayoutId: null, // Not yet paid out
       },
@@ -544,7 +581,7 @@ export class FinanceService {
 
     const professionalIds = payments.map(p => p.professionalId);
     const professionals = await prisma.user.findMany({
-      where: { id: { in: professionalIds } },
+      where: { id: { in: professionalIds }, businessId },
       select: { id: true, name: true },
     });
 
@@ -559,9 +596,10 @@ export class FinanceService {
    * Get pending payments for a professional (not yet paid out)
    */
   async getPendingPaymentsForProfessional(businessId: string, professionalId: string) {
+    await requireProfessional(businessId, professionalId);
     return prisma.payment.findMany({
       where: {
-        businessId,
+        ...paymentScope(businessId),
         professionalId,
         status: PaymentStatus.COMPLETED,
         commissionPayoutId: null,
@@ -584,19 +622,23 @@ export class FinanceService {
    */
   async createCommissionPayout(businessId: string, _userId: string, data: z.infer<typeof createPayoutSchema>) {
     const validated = createPayoutSchema.parse(data);
+    await requireProfessional(businessId, validated.professionalId);
 
     // Verify all payments belong to this professional and business
     const payments = await prisma.payment.findMany({
       where: {
         id: { in: validated.paymentIds },
-        businessId,
-        professionalId: validated.professionalId,
-        status: PaymentStatus.COMPLETED,
-        commissionPayoutId: null,
+        ...paymentScope(businessId),
       },
     });
 
-    if (payments.length !== validated.paymentIds.length) {
+    if (payments.length !== new Set(validated.paymentIds).size) {
+      throw new AppError('Pagamento não encontrado', 404);
+    }
+    if (payments.length !== validated.paymentIds.length || payments.some(payment =>
+      payment.professionalId !== validated.professionalId ||
+      payment.status !== PaymentStatus.COMPLETED || payment.commissionPayoutId !== null
+    )) {
       throw new AppError('Um ou mais pagamentos não são válidos para este repasse', 400);
     }
 
@@ -626,10 +668,17 @@ export class FinanceService {
       });
 
       // Link payments to this payout
-      await tx.payment.updateMany({
-        where: { id: { in: validated.paymentIds } },
+      const linked = await tx.payment.updateMany({
+        where: {
+          businessId,
+          id: { in: validated.paymentIds },
+          professionalId: validated.professionalId,
+          status: PaymentStatus.COMPLETED,
+          commissionPayoutId: null,
+        },
         data: { commissionPayoutId: newPayout.id },
       });
+      if (linked.count !== payments.length) throw new AppError('Pagamento não encontrado', 404);
 
       return newPayout;
     });
@@ -645,7 +694,7 @@ export class FinanceService {
     const validated = data ? markPayoutPaidSchema.parse(data) : {};
 
     const payout = await prisma.commissionPayout.findFirst({
-      where: { id: payoutId, businessId },
+      where: { id: payoutId, ...payoutScope(businessId) },
     });
 
     if (!payout) {
@@ -661,7 +710,7 @@ export class FinanceService {
     }
 
     const updatedPayout = await prisma.commissionPayout.update({
-      where: { id: payoutId },
+      where: { id: payoutId, businessId },
       data: {
         status: CommissionPayoutStatus.PAID,
         paidAt: new Date(),
@@ -684,7 +733,7 @@ export class FinanceService {
    */
   async cancelCommissionPayout(businessId: string, payoutId: string) {
     const payout = await prisma.commissionPayout.findFirst({
-      where: { id: payoutId, businessId },
+      where: { id: payoutId, ...payoutScope(businessId) },
     });
 
     if (!payout) {
@@ -698,13 +747,13 @@ export class FinanceService {
     await prisma.$transaction(async (tx) => {
       // Unlink payments from this payout
       await tx.payment.updateMany({
-        where: { commissionPayoutId: payoutId },
+        where: { commissionPayoutId: payoutId, businessId },
         data: { commissionPayoutId: null },
       });
 
       // Cancel the payout
       await tx.commissionPayout.update({
-        where: { id: payoutId },
+        where: { id: payoutId, businessId },
         data: { status: CommissionPayoutStatus.CANCELLED },
       });
     });
@@ -722,7 +771,8 @@ export class FinanceService {
     startDate?: Date;
     endDate?: Date;
   }) {
-    const where: any = { businessId };
+    if (filters?.professionalId !== undefined) await requireProfessional(businessId, filters.professionalId);
+    const where: any = payoutScope(businessId);
 
     if (filters?.professionalId) where.professionalId = filters.professionalId;
     if (filters?.status) where.status = filters.status;
@@ -737,7 +787,7 @@ export class FinanceService {
       include: {
         professional: { select: { id: true, name: true } },
         processedBy: { select: { id: true, name: true } },
-        _count: { select: { payments: true } },
+        _count: { select: { payments: { where: paymentScope(businessId) } } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -748,11 +798,12 @@ export class FinanceService {
    */
   async getCommissionPayoutDetails(businessId: string, payoutId: string) {
     const payout = await prisma.commissionPayout.findFirst({
-      where: { id: payoutId, businessId },
+      where: { id: payoutId, ...payoutScope(businessId) },
       include: {
         professional: { select: { id: true, name: true } },
         processedBy: { select: { id: true, name: true } },
         payments: {
+          where: paymentScope(businessId),
           include: {
             client: { select: { id: true, name: true } },
             appointment: {
@@ -778,6 +829,7 @@ export class FinanceService {
    * Get commission summary for a professional
    */
   async getProfessionalCommissionSummary(businessId: string, professionalId: string, startDate?: Date, endDate?: Date) {
+    await requireProfessional(businessId, professionalId);
     const dateFilter: any = {};
     if (startDate) dateFilter.gte = startDate;
     if (endDate) dateFilter.lte = endDate;
@@ -785,7 +837,7 @@ export class FinanceService {
     // Get pending (unpaid) commissions
     const pendingPayments = await prisma.payment.aggregate({
       where: {
-        businessId,
+        ...paymentScope(businessId),
         professionalId,
         status: PaymentStatus.COMPLETED,
         commissionPayoutId: null,
@@ -798,7 +850,7 @@ export class FinanceService {
     // Get paid commissions
     const paidPayouts = await prisma.commissionPayout.aggregate({
       where: {
-        businessId,
+        ...payoutScope(businessId),
         professionalId,
         status: CommissionPayoutStatus.PAID,
         ...(Object.keys(dateFilter).length ? { paidAt: dateFilter } : {}),
@@ -810,7 +862,7 @@ export class FinanceService {
     // Get pending payouts (created but not yet paid)
     const pendingPayouts = await prisma.commissionPayout.aggregate({
       where: {
-        businessId,
+        ...payoutScope(businessId),
         professionalId,
         status: CommissionPayoutStatus.PENDING,
       },

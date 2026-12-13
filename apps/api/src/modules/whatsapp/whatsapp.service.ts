@@ -22,6 +22,7 @@ interface InstanceInfo {
 interface WebhookConfig {
   url: string;
   events: string[];
+  headers?: Record<string, string>;
 }
 
 export class WhatsAppService {
@@ -109,8 +110,9 @@ export class WhatsAppService {
         webhook: {
           enabled: true,
           url: config.url,
+          headers: config.headers,
           events: config.events,
-          webhookByEvents: true,
+          webhookByEvents: false,
         },
       });
 

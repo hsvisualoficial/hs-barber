@@ -1,18 +1,43 @@
 import { Router, Request, Response } from 'express';
+import type { Prisma } from '@prisma/client';
+import { AppError } from '../../common/errors';
+import { requireReferences } from '../../common/tenant';
 import { prisma } from '../../config';
 
 const router: Router = Router();
 
+function rewardScope(businessId: string): Prisma.LoyaltyRewardWhereInput {
+  return {
+    program: { businessId },
+    AND: [
+      { OR: [{ serviceId: null }, { service: { businessId } }] },
+      { OR: [{ productId: null }, { product: { businessId } }] },
+    ],
+  };
+}
+
+// Uma conta antiga com vínculo incorreto não pode ser reaproveitada nem recriada.
+function ownLoyaltyClient(businessId: string, clientId: string) {
+  return prisma.client.findUnique({
+    where: {
+      id: clientId,
+      businessId,
+      OR: [{ loyaltyPoints: null }, { loyaltyPoints: { businessId } }],
+    },
+    select: { id: true },
+  });
+}
+
 // Get loyalty program for business
 router.get('/program', async (req: Request, res: Response) => {
   try {
-    const businessId = (req as any).businessId;
+    const businessId = req.user!.businessId;
 
     const program = await prisma.loyaltyProgram.findUnique({
       where: { businessId },
       include: {
         rewards: {
-          where: { isActive: true },
+          where: { ...rewardScope(businessId), isActive: true },
           orderBy: { pointsCost: 'asc' },
         },
       },
@@ -31,27 +56,42 @@ router.get('/program', async (req: Request, res: Response) => {
 // Create or update loyalty program
 router.post('/program', async (req: Request, res: Response) => {
   try {
-    const businessId = (req as any).businessId;
+    const businessId = req.user!.businessId;
     const data = req.body;
+
+    // A configuração não aceita operações relacionais enviadas no corpo.
+    if (data.business != null || data.rewards != null) {
+      return res.status(404).json({ error: 'Vínculo não encontrado' });
+    }
+    if (data.id != null) {
+      const ownProgram = typeof data.id === 'string' && await prisma.loyaltyProgram.findUnique({
+        where: { id: data.id, businessId },
+        select: { id: true },
+      });
+      if (!ownProgram) {
+        return res.status(404).json({ error: 'Programa de fidelidade não encontrado' });
+      }
+    }
+
+    const config = {
+      isActive: data.isActive ?? undefined,
+      pointsPerReal: data.pointsPerReal ?? undefined,
+      useCashback: data.useCashback ?? undefined,
+      cashbackPercent: data.cashbackPercent ?? undefined,
+      silverThreshold: data.silverThreshold ?? undefined,
+      goldThreshold: data.goldThreshold ?? undefined,
+      diamondThreshold: data.diamondThreshold ?? undefined,
+      bronzeDiscount: data.bronzeDiscount ?? undefined,
+      silverDiscount: data.silverDiscount ?? undefined,
+      goldDiscount: data.goldDiscount ?? undefined,
+      diamondDiscount: data.diamondDiscount ?? undefined,
+      pointsExpirationMonths: data.pointsExpirationMonths ?? undefined,
+    };
 
     const program = await prisma.loyaltyProgram.upsert({
       where: { businessId },
-      create: {
-        businessId,
-        isActive: data.isActive ?? true,
-        pointsPerReal: data.pointsPerReal ?? 1,
-        useCashback: data.useCashback ?? false,
-        cashbackPercent: data.cashbackPercent ?? 5,
-        silverThreshold: data.silverThreshold ?? 100,
-        goldThreshold: data.goldThreshold ?? 500,
-        diamondThreshold: data.diamondThreshold ?? 1000,
-        bronzeDiscount: data.bronzeDiscount ?? 0,
-        silverDiscount: data.silverDiscount ?? 5,
-        goldDiscount: data.goldDiscount ?? 10,
-        diamondDiscount: data.diamondDiscount ?? 15,
-        pointsExpirationMonths: data.pointsExpirationMonths ?? 12,
-      },
-      update: data,
+      create: { businessId, ...config },
+      update: config,
     });
 
     res.json(program);
@@ -63,18 +103,22 @@ router.post('/program', async (req: Request, res: Response) => {
 // Get client loyalty points
 router.get('/clients/:clientId/points', async (req: Request, res: Response) => {
   try {
-    const businessId = (req as any).businessId;
+    const businessId = req.user!.businessId;
     const { clientId } = req.params;
 
+    if (!(await ownLoyaltyClient(businessId, clientId))) {
+      return res.status(404).json({ error: 'Cliente não encontrado' });
+    }
+
     let points = await prisma.loyaltyPoints.findUnique({
-      where: { clientId },
+      where: { clientId, businessId },
       include: {
         transactions: {
           orderBy: { createdAt: 'desc' },
           take: 20,
         },
         redemptions: {
-          where: { isUsed: false },
+          where: { isUsed: false, clientId, reward: rewardScope(businessId) },
           include: { reward: true },
         },
       },
@@ -96,9 +140,15 @@ router.get('/clients/:clientId/points', async (req: Request, res: Response) => {
 // Add points to client
 router.post('/clients/:clientId/points/add', async (req: Request, res: Response) => {
   try {
-    const businessId = (req as any).businessId;
+    const businessId = req.user!.businessId;
     const { clientId } = req.params;
     const { amount, appointmentId, description } = req.body;
+
+    if (!(await ownLoyaltyClient(businessId, clientId))) {
+      return res.status(404).json({ error: 'Cliente não encontrado' });
+    }
+
+    await requireReferences(businessId, { appointmentId: appointmentId ?? undefined });
 
     const program = await prisma.loyaltyProgram.findUnique({
       where: { businessId },
@@ -111,7 +161,7 @@ router.post('/clients/:clientId/points/add', async (req: Request, res: Response)
     const pointsToAdd = Math.floor(amount * Number(program.pointsPerReal));
 
     let loyaltyPoints = await prisma.loyaltyPoints.findUnique({
-      where: { clientId },
+      where: { clientId, businessId },
     });
 
     if (!loyaltyPoints) {
@@ -132,7 +182,7 @@ router.post('/clients/:clientId/points/add', async (req: Request, res: Response)
 
     await prisma.$transaction([
       prisma.loyaltyPoints.update({
-        where: { id: loyaltyPoints.id },
+        where: { id: loyaltyPoints.id, businessId, clientId },
         data: {
           currentPoints: newBalance,
           totalEarned: { increment: pointsToAdd },
@@ -154,6 +204,7 @@ router.post('/clients/:clientId/points/add', async (req: Request, res: Response)
 
     res.json({ pointsAdded: pointsToAdd, newBalance, newTier });
   } catch (error) {
+    if (error instanceof AppError) return res.status(error.statusCode).json({ error: error.message });
     res.status(500).json({ error: 'Erro ao adicionar pontos' });
   }
 });
@@ -161,13 +212,13 @@ router.post('/clients/:clientId/points/add', async (req: Request, res: Response)
 // Get rewards list
 router.get('/rewards', async (req: Request, res: Response) => {
   try {
-    const businessId = (req as any).businessId;
+    const businessId = req.user!.businessId;
 
     const program = await prisma.loyaltyProgram.findUnique({
       where: { businessId },
       include: {
         rewards: {
-          where: { isActive: true },
+          where: { ...rewardScope(businessId), isActive: true },
           orderBy: { pointsCost: 'asc' },
         },
       },
@@ -182,16 +233,21 @@ router.get('/rewards', async (req: Request, res: Response) => {
 // Create reward
 router.post('/rewards', async (req: Request, res: Response) => {
   try {
-    const businessId = (req as any).businessId;
+    const businessId = req.user!.businessId;
     const data = req.body;
 
     const program = await prisma.loyaltyProgram.findUnique({
       where: { businessId },
     });
 
-    if (!program) {
+    if (!program || (data.programId != null && data.programId !== program.id)) {
       return res.status(404).json({ error: 'Programa de fidelidade não encontrado' });
     }
+
+    await requireReferences(businessId, {
+      serviceId: data.serviceId ?? undefined,
+      productId: data.productId ?? undefined,
+    });
 
     const reward = await prisma.loyaltyReward.create({
       data: {
@@ -211,6 +267,7 @@ router.post('/rewards', async (req: Request, res: Response) => {
 
     res.json(reward);
   } catch (error) {
+    if (error instanceof AppError) return res.status(error.statusCode).json({ error: error.message });
     res.status(500).json({ error: 'Erro ao criar recompensa' });
   }
 });
@@ -218,10 +275,11 @@ router.post('/rewards', async (req: Request, res: Response) => {
 // Redeem reward
 router.post('/clients/:clientId/redeem/:rewardId', async (req: Request, res: Response) => {
   try {
+    const { businessId } = req.user!;
     const { clientId, rewardId } = req.params;
 
     const loyaltyPoints = await prisma.loyaltyPoints.findUnique({
-      where: { clientId },
+      where: { clientId, businessId, client: { businessId } },
     });
 
     if (!loyaltyPoints) {
@@ -229,7 +287,7 @@ router.post('/clients/:clientId/redeem/:rewardId', async (req: Request, res: Res
     }
 
     const reward = await prisma.loyaltyReward.findUnique({
-      where: { id: rewardId },
+      where: { ...rewardScope(businessId), id: rewardId },
     });
 
     if (!reward || !reward.isActive) {
@@ -248,7 +306,7 @@ router.post('/clients/:clientId/redeem/:rewardId', async (req: Request, res: Res
 
     await prisma.$transaction([
       prisma.loyaltyPoints.update({
-        where: { id: loyaltyPoints.id },
+        where: { id: loyaltyPoints.id, businessId, clientId },
         data: {
           currentPoints: newBalance,
           totalRedeemed: { increment: reward.pointsCost },
@@ -274,7 +332,7 @@ router.post('/clients/:clientId/redeem/:rewardId', async (req: Request, res: Res
         },
       }),
       prisma.loyaltyReward.update({
-        where: { id: reward.id },
+        where: { ...rewardScope(businessId), id: reward.id },
         data: { totalRedemptions: { increment: 1 } },
       }),
     ]);
@@ -288,22 +346,26 @@ router.post('/clients/:clientId/redeem/:rewardId', async (req: Request, res: Res
 // Dashboard stats
 router.get('/stats', async (req: Request, res: Response) => {
   try {
-    const businessId = (req as any).businessId;
+    const businessId = req.user!.businessId;
 
     const [program, totalPoints, tierDistribution, recentRedemptions] = await Promise.all([
       prisma.loyaltyProgram.findUnique({ where: { businessId } }),
       prisma.loyaltyPoints.aggregate({
-        where: { businessId },
+        where: { businessId, client: { businessId } },
         _sum: { currentPoints: true, totalEarned: true, totalRedeemed: true },
         _count: true,
       }),
       prisma.loyaltyPoints.groupBy({
         by: ['currentTier'],
-        where: { businessId },
+        where: { businessId, client: { businessId } },
         _count: true,
       }),
       prisma.loyaltyRedemption.findMany({
-        where: { loyaltyPoints: { businessId } },
+        where: {
+          loyaltyPoints: { businessId, client: { businessId } },
+          client: { businessId },
+          reward: rewardScope(businessId),
+        },
         orderBy: { createdAt: 'desc' },
         take: 10,
         include: { reward: true, client: true },

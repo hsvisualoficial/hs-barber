@@ -45,7 +45,7 @@ export class AuthService {
     // Find user by phone
     const user = await prisma.user.findFirst({
       where: { phone: normalizedPhone },
-      include: { business: true },
+      orderBy: { id: 'asc' },
     });
 
     if (!user) {
@@ -61,7 +61,7 @@ export class AuthService {
 
     // Save OTP to user
     await prisma.user.update({
-      where: { id: user.id },
+      where: { id: user.id, businessId: user.businessId },
       data: {
         otpCode: otp,
         otpExpiresAt: expiresAt,
@@ -85,7 +85,7 @@ export class AuthService {
     }
 
     // Also store OTP in Redis for backup verification
-    const otpKey = `otp:${normalizedPhone}`;
+    const otpKey = `otp:user:${user.id}`;
     await redis.setex(otpKey, this.OTP_EXPIRY_MINUTES * 60, otp);
 
     logger.info({ phone: normalizedPhone }, 'OTP sent successfully');
@@ -96,13 +96,18 @@ export class AuthService {
   /**
    * Verify OTP and return tokens
    */
-  async verifyOTP(phone: string, otp: string): Promise<AuthTokens> {
+  async verifyOTP(phone: string, otp: string) {
     const normalizedPhone = phone.replace(/\D/g, '');
 
     // Find user
     const user = await prisma.user.findFirst({
       where: { phone: normalizedPhone },
-      include: { business: true },
+      orderBy: { id: 'asc' },
+      include: {
+        business: {
+          select: { id: true, name: true, slug: true, type: true, whatsappConnected: true },
+        },
+      },
     });
 
     if (!user) {
@@ -114,7 +119,7 @@ export class AuthService {
       user.otpCode === otp && user.otpExpiresAt && user.otpExpiresAt > new Date();
 
     // Also check Redis backup
-    const redisOTP = await redis.get(`otp:${normalizedPhone}`);
+    const redisOTP = await redis.get(`otp:user:${user.id}`);
     const isValidRedisOTP = redisOTP === otp;
 
     if (!isValidOTP && !isValidRedisOTP) {
@@ -134,7 +139,7 @@ export class AuthService {
 
     // Clear OTP
     await prisma.user.update({
-      where: { id: user.id },
+      where: { id: user.id, businessId: user.businessId },
       data: {
         otpCode: null,
         otpExpiresAt: null,
@@ -143,7 +148,7 @@ export class AuthService {
     });
 
     // Clear Redis keys
-    await redis.del(`otp:${normalizedPhone}`);
+    await redis.del(`otp:user:${user.id}`);
     await redis.del(`otp:attempts:${normalizedPhone}`);
 
     // Generate tokens
@@ -162,7 +167,7 @@ export class AuthService {
 
     logger.info({ userId: user.id }, 'User logged in successfully');
 
-    return tokens;
+    return { tokens, user };
   }
 
   /**
@@ -171,6 +176,10 @@ export class AuthService {
   async refreshToken(refreshToken: string): Promise<AuthTokens> {
     try {
       const payload = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET) as TokenPayload;
+      if (typeof payload.userId !== 'string' || !payload.userId ||
+          typeof payload.businessId !== 'string' || !payload.businessId) {
+        throw new AppError('Token de atualização inválido', 401);
+      }
 
       // Check if refresh token is still valid in Redis
       const storedToken = await redis.get(`refresh:${payload.userId}`);
@@ -180,7 +189,7 @@ export class AuthService {
 
       // Get user to verify still active
       const user = await prisma.user.findUnique({
-        where: { id: payload.userId },
+        where: { id: payload.userId, businessId: payload.businessId },
       });
 
       if (!user || !user.isActive) {

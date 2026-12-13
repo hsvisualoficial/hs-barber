@@ -149,8 +149,9 @@ export interface AuthTokens {
 }
 
 export interface JWTPayload {
+  userId: string;
   businessId: string;
-  phone: string;
+  role: 'OWNER' | 'ADMIN' | 'PROFESSIONAL' | 'RECEPTIONIST';
   iat: number;
   exp: number;
 }

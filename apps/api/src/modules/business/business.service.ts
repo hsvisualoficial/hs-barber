@@ -1,6 +1,7 @@
 import { prisma, logger } from '../../config';
 import { BusinessType, UserRole, DayOfWeek } from '@prisma/client';
 import { AppError } from '../../common/errors';
+import { requireProfessional } from '../../common/tenant';
 
 interface CreateBusinessDTO {
   name: string;
@@ -311,10 +312,12 @@ export class BusinessService {
    */
   async updateProfessional(
     id: string,
-    data: Partial<CreateProfessionalDTO>
+    businessId: string,
+    data: Partial<Omit<CreateProfessionalDTO, 'businessId'>>
   ): Promise<any> {
+    await requireProfessional(businessId, id);
     const professional = await prisma.user.update({
-      where: { id },
+      where: { id, businessId },
       data: {
         ...(data.name && { name: data.name }),
         ...(data.phone && { phone: data.phone.replace(/\D/g, '') }),
@@ -331,9 +334,10 @@ export class BusinessService {
   /**
    * Remove professional (soft delete)
    */
-  async removeProfessional(id: string): Promise<void> {
+  async removeProfessional(id: string, businessId: string): Promise<void> {
+    await requireProfessional(businessId, id);
     await prisma.user.update({
-      where: { id },
+      where: { id, businessId },
       data: { isActive: false },
     });
   }
@@ -348,19 +352,30 @@ export class BusinessService {
         isActive: true,
         role: { in: ['PROFESSIONAL', 'ADMIN', 'OWNER'] },
       },
-      include: {
+      select: {
+        id: true,
+        businessId: true,
+        name: true,
+        phone: true,
+        email: true,
+        role: true,
+        color: true,
+        commission: true,
+        isActive: true,
         services: {
+          where: { service: { businessId } },
           include: {
             service: true,
           },
         },
         workingHours: {
-          where: { isActive: true },
+          where: { businessId, isActive: true },
         },
         _count: {
           select: {
             appointments: {
               where: {
+                businessId,
                 status: { in: ['PENDING', 'CONFIRMED'] },
               },
             },
@@ -376,6 +391,8 @@ export class BusinessService {
    * Set working hours
    */
   async setWorkingHours(data: SetWorkingHoursDTO): Promise<any[]> {
+    if (data.professionalId) await requireProfessional(data.businessId, data.professionalId);
+
     // Delete existing hours
     await prisma.workingHours.deleteMany({
       where: {
@@ -414,6 +431,8 @@ export class BusinessService {
    * Get working hours
    */
   async getWorkingHours(businessId: string, professionalId?: string): Promise<any[]> {
+    if (professionalId) await requireProfessional(businessId, professionalId);
+
     const hours = await prisma.workingHours.findMany({
       where: {
         businessId,

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { Queue } from 'bullmq';
 import { prisma, logger, bullmqConnection } from '../../config';
 import { AppError } from '../../common/errors';
+import { appointmentScope, requireReferences } from '../../common/tenant';
 import { CampaignStatus, ClientSegmentType } from '@prisma/client';
 
 // Campaign message queue - same as in marketing.worker.ts
@@ -38,12 +39,42 @@ const clientRatingSchema = z.object({
   comment: z.string().optional(),
 });
 
+function ratingScope(businessId: string) {
+  return {
+    businessId,
+    client: { businessId },
+    professional: { businessId },
+    appointment: appointmentScope(businessId),
+  };
+}
+
+export function campaignScope(businessId: string) {
+  return {
+    businessId,
+    recipients: { none: { client: { businessId: { not: businessId } } } },
+  };
+}
+
+async function validateTarget(businessId: string, filter: z.infer<typeof createCampaignSchema>['customFilter']) {
+  const services = [...new Set(filter?.services)];
+  const professionals = [...new Set(filter?.professionals)];
+  if (services.length) {
+    const count = await prisma.service.count({ where: { businessId, id: { in: services } } });
+    if (count !== services.length) throw new AppError('Serviço não encontrado', 404);
+  }
+  if (professionals.length) {
+    const count = await prisma.user.count({ where: { businessId, id: { in: professionals } } });
+    if (count !== professionals.length) throw new AppError('Profissional não encontrado', 404);
+  }
+}
+
 export class MarketingService {
   /**
    * Create a marketing campaign
    */
   async createCampaign(businessId: string, data: z.infer<typeof createCampaignSchema>) {
     const validated = createCampaignSchema.parse(data);
+    await validateTarget(businessId, validated.customFilter);
 
     // Get target clients based on segment
     const targetClients = await this.getSegmentClients(businessId, validated.segmentType, validated.customFilter);
@@ -174,7 +205,7 @@ export class MarketingService {
    * Get all campaigns
    */
   async getCampaigns(businessId: string, filters?: { status?: CampaignStatus }) {
-    const where: any = { businessId };
+    const where: any = campaignScope(businessId);
     if (filters?.status) where.status = filters.status;
 
     return prisma.campaign.findMany({
@@ -191,9 +222,10 @@ export class MarketingService {
    */
   async getCampaignById(businessId: string, id: string) {
     const campaign = await prisma.campaign.findFirst({
-      where: { id, businessId },
+      where: { id, ...campaignScope(businessId) },
       include: {
         recipients: {
+          where: { client: { businessId } },
           include: {
             client: { select: { id: true, name: true, phone: true } },
           },
@@ -213,7 +245,7 @@ export class MarketingService {
    */
   async updateCampaign(businessId: string, id: string, data: Partial<z.infer<typeof createCampaignSchema>>) {
     const campaign = await prisma.campaign.findFirst({
-      where: { id, businessId },
+      where: { id, ...campaignScope(businessId) },
     });
 
     if (!campaign) {
@@ -224,13 +256,14 @@ export class MarketingService {
       throw new AppError('Não é possível editar campanha já iniciada', 400);
     }
 
+    await validateTarget(businessId, createCampaignSchema.shape.customFilter.parse(data.customFilter));
     const updateData: any = {};
     if (data.name) updateData.name = data.name;
     if (data.message) updateData.message = data.message;
     if (data.scheduledFor) updateData.scheduledFor = new Date(data.scheduledFor);
 
     return prisma.campaign.update({
-      where: { id },
+      where: { id, businessId },
       data: updateData,
     });
   }
@@ -240,7 +273,7 @@ export class MarketingService {
    */
   async deleteCampaign(businessId: string, id: string) {
     const campaign = await prisma.campaign.findFirst({
-      where: { id, businessId },
+      where: { id, ...campaignScope(businessId) },
     });
 
     if (!campaign) {
@@ -253,10 +286,10 @@ export class MarketingService {
 
     // Delete recipients first
     await prisma.campaignRecipient.deleteMany({
-      where: { campaignId: id },
+      where: { campaignId: id, campaign: { businessId }, client: { businessId } },
     });
 
-    return prisma.campaign.delete({ where: { id } });
+    return prisma.campaign.delete({ where: { id, businessId } });
   }
 
   /**
@@ -264,7 +297,7 @@ export class MarketingService {
    */
   async startCampaign(businessId: string, id: string) {
     const campaign = await prisma.campaign.findFirst({
-      where: { id, businessId },
+      where: { id, ...campaignScope(businessId) },
     });
 
     if (!campaign) {
@@ -277,7 +310,7 @@ export class MarketingService {
 
     // Update campaign status to SENDING
     await prisma.campaign.update({
-      where: { id },
+      where: { id, businessId },
       data: {
         status: CampaignStatus.SENDING,
         startedAt: new Date(),
@@ -288,6 +321,8 @@ export class MarketingService {
     const recipients = await prisma.campaignRecipient.findMany({
       where: {
         campaignId: id,
+        campaign: { businessId },
+        client: { businessId },
         sentAt: null,
         failed: false,
       },
@@ -319,12 +354,14 @@ export class MarketingService {
    * Update recipient status after sending
    */
   async updateRecipientStatus(
+    businessId: string,
+    campaignId: string,
     recipientId: string,
     success: boolean,
     failedReason?: string
   ) {
     const recipient = await prisma.campaignRecipient.update({
-      where: { id: recipientId },
+      where: { id: recipientId, campaignId, campaign: { businessId }, client: { businessId } },
       data: {
         sentAt: success ? new Date() : undefined,
         failed: !success,
@@ -334,7 +371,7 @@ export class MarketingService {
 
     // Update campaign counters
     const campaign = await prisma.campaign.findUnique({
-      where: { id: recipient.campaignId },
+      where: { id: recipient.campaignId, businessId },
     });
 
     if (campaign) {
@@ -346,7 +383,7 @@ export class MarketingService {
       }
 
       await prisma.campaign.update({
-        where: { id: campaign.id },
+        where: { id: campaign.id, businessId },
         data: updateData,
       });
 
@@ -354,7 +391,7 @@ export class MarketingService {
       const totalProcessed = (campaign.sentCount || 0) + (campaign.failedCount || 0) + 1;
       if (totalProcessed >= campaign.totalRecipients) {
         await prisma.campaign.update({
-          where: { id: campaign.id },
+          where: { id: campaign.id, businessId },
           data: {
             status: CampaignStatus.COMPLETED,
             completedAt: new Date(),
@@ -371,14 +408,14 @@ export class MarketingService {
    */
   async getCampaignStats(businessId: string) {
     const [total, byStatus, recentCampaigns] = await Promise.all([
-      prisma.campaign.count({ where: { businessId } }),
+      prisma.campaign.count({ where: campaignScope(businessId) }),
       prisma.campaign.groupBy({
         by: ['status'],
-        where: { businessId },
+        where: campaignScope(businessId),
         _count: true,
       }),
       prisma.campaign.findMany({
-        where: { businessId },
+        where: campaignScope(businessId),
         orderBy: { createdAt: 'desc' },
         take: 5,
         select: {
@@ -411,18 +448,24 @@ export class MarketingService {
   async registerRating(businessId: string, data: z.infer<typeof clientRatingSchema>) {
     const validated = clientRatingSchema.parse(data);
 
-    // Verify client belongs to business
-    const client = await prisma.client.findFirst({
-      where: { id: validated.clientId, businessId },
+    // O atendimento e os dois participantes precisam pertencer à mesma barbearia.
+    const appointment = await prisma.appointment.findUnique({
+      where: {
+        id: validated.appointmentId,
+        clientId: validated.clientId,
+        professionalId: validated.professionalId,
+        ...appointmentScope(businessId),
+      },
+      select: { id: true },
     });
 
-    if (!client) {
-      throw new AppError('Cliente não encontrado', 404);
+    if (!appointment) {
+      throw new AppError('Agendamento não encontrado', 404);
     }
 
     // Check for existing rating for same appointment
     const existing = await prisma.clientRating.findUnique({
-      where: { appointmentId: validated.appointmentId },
+      where: { appointmentId: validated.appointmentId, businessId },
     });
 
     if (existing) {
@@ -455,8 +498,8 @@ export class MarketingService {
     startDate?: Date;
     endDate?: Date;
   }) {
-    const where: any = { businessId };
-
+    if (filters) await requireReferences(businessId, filters);
+    const where: any = ratingScope(businessId);
     if (filters?.clientId) where.clientId = filters.clientId;
     if (filters?.professionalId) where.professionalId = filters.professionalId;
     if (filters?.minRating || filters?.maxRating) {
@@ -493,18 +536,18 @@ export class MarketingService {
   async getRatingStats(businessId: string) {
     const [overall, distribution, byProfessional] = await Promise.all([
       prisma.clientRating.aggregate({
-        where: { businessId },
+        where: ratingScope(businessId),
         _avg: { rating: true },
         _count: true,
       }),
       prisma.clientRating.groupBy({
         by: ['rating'],
-        where: { businessId },
+        where: ratingScope(businessId),
         _count: true,
       }),
       prisma.clientRating.groupBy({
         by: ['professionalId'],
-        where: { businessId },
+        where: ratingScope(businessId),
         _avg: { rating: true },
         _count: true,
       }),
@@ -513,7 +556,7 @@ export class MarketingService {
     // Get professional names
     const professionalIds = byProfessional.map(p => p.professionalId);
     const professionals = await prisma.user.findMany({
-      where: { id: { in: professionalIds } },
+      where: { id: { in: professionalIds }, businessId },
       select: { id: true, name: true },
     });
 

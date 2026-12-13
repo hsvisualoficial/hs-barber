@@ -2,6 +2,7 @@ import { Queue, Worker, Job } from 'bullmq';
 import { bullmqConnection, logger, prisma } from '../../config';
 import { getWhatsAppService } from './whatsapp.service';
 import { analyzeIntent } from './whatsapp.chatbot';
+import { appointmentScope } from '../../common/tenant';
 import {
   getConversationState,
   setConversationState,
@@ -32,6 +33,7 @@ interface SendMessageJob {
 }
 
 interface SendReminderJob {
+  businessId: string;
   appointmentId: string;
 }
 
@@ -80,6 +82,7 @@ export const messageWorker = new Worker<ProcessMessageJob>(
   'whatsapp-messages',
   async (job: Job<ProcessMessageJob>) => {
     const { businessId, clientId, messageId, text, buttonResponse, listResponse } = job.data;
+    if (!businessId || !clientId || !messageId) throw new Error('Mensagem sem identificação');
 
     logger.info({ jobId: job.id, messageId }, 'Processing incoming message');
 
@@ -97,7 +100,7 @@ export const messageWorker = new Worker<ProcessMessageJob>(
       }
 
       const client = await prisma.client.findUnique({
-        where: { id: clientId },
+        where: { id: clientId, businessId },
       });
 
       if (!client) {
@@ -111,10 +114,11 @@ export const messageWorker = new Worker<ProcessMessageJob>(
       const intent = analyzeIntent(text, buttonResponse, listResponse);
 
       // Update message with detected intent
-      await prisma.message.updateMany({
-        where: { whatsappMessageId: messageId },
+      const matched = await prisma.message.updateMany({
+        where: { businessId, clientId, whatsappMessageId: messageId },
         data: { intent: intent.intent },
       });
+      if (!matched.count) return;
 
       // Get WhatsApp service
       const whatsapp = getWhatsAppService(business.whatsappInstanceId);
@@ -469,7 +473,11 @@ async function generateProfessionalSelection(
 ): Promise<MessageResponse> {
   // Get professionals who can do this service
   const serviceProfessionals = await prisma.serviceProfessional.findMany({
-    where: { serviceId },
+    where: {
+      serviceId,
+      service: { businessId: business.id },
+      professional: { businessId: business.id },
+    },
     include: { professional: true },
   });
 
@@ -667,11 +675,12 @@ async function handleCompleteBooking(
 // Handle confirm appointment from reminder
 async function handleConfirmAppointment(
   appointmentId: string,
-  _client: any
+  client: { id: string; businessId: string }
 ): Promise<MessageResponse> {
   try {
+    const where = { id: appointmentId, clientId: client.id, ...appointmentScope(client.businessId) };
     const appointment = await prisma.appointment.findUnique({
-      where: { id: appointmentId },
+      where,
       include: { service: true, professional: true },
     });
 
@@ -685,7 +694,7 @@ async function handleConfirmAppointment(
     }
 
     await prisma.appointment.update({
-      where: { id: appointmentId },
+      where,
       data: {
         status: 'CONFIRMED',
         confirmedAt: new Date(),
@@ -715,11 +724,12 @@ async function handleConfirmAppointment(
 // Handle cancel appointment from reminder
 async function handleCancelAppointment(
   appointmentId: string,
-  _client: any
+  client: { id: string; businessId: string }
 ): Promise<MessageResponse> {
   try {
+    const where = { id: appointmentId, clientId: client.id, ...appointmentScope(client.businessId) };
     const appointment = await prisma.appointment.findUnique({
-      where: { id: appointmentId },
+      where,
       include: { service: true, professional: true },
     });
 
@@ -733,7 +743,7 @@ async function handleCancelAppointment(
     }
 
     await prisma.appointment.update({
-      where: { id: appointmentId },
+      where,
       data: {
         status: 'CANCELLED',
         cancellationReason: 'Cancelado via WhatsApp pelo cliente',
@@ -808,13 +818,15 @@ export const sendWorker = new Worker<SendMessageJob>(
 export const reminderWorker = new Worker<SendReminderJob>(
   'whatsapp-reminders',
   async (job: Job<SendReminderJob>) => {
-    const { appointmentId } = job.data;
+    const { appointmentId, businessId } = job.data;
+    if (!businessId || !appointmentId) throw new Error('Lembrete sem identificação');
+    const where = { id: appointmentId, ...appointmentScope(businessId) };
 
     logger.info({ jobId: job.id, appointmentId }, 'Sending reminder');
 
     try {
       const appointment = await prisma.appointment.findUnique({
-        where: { id: appointmentId },
+        where,
         include: {
           business: true,
           client: true,
@@ -857,7 +869,7 @@ export const reminderWorker = new Worker<SendReminderJob>(
 
       // Update appointment
       await prisma.appointment.update({
-        where: { id: appointmentId },
+        where,
         data: { reminderSentAt: new Date() },
       });
 

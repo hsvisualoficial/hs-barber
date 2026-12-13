@@ -46,23 +46,7 @@ export class AuthController {
     try {
       const { phone, otp } = verifyOTPSchema.parse(req.body);
 
-      const tokens = await authService.verifyOTP(phone, otp);
-
-      // Get user info
-      const user = await prisma.user.findFirst({
-        where: { phone: phone.replace(/\D/g, '') },
-        include: {
-          business: {
-            select: {
-              id: true,
-              name: true,
-              slug: true,
-              type: true,
-              whatsappConnected: true,
-            },
-          },
-        },
-      });
+      const { tokens, user } = await authService.verifyOTP(phone, otp);
 
       res.json({
         success: true,
@@ -71,13 +55,13 @@ export class AuthController {
           refreshToken: tokens.refreshToken,
           expiresIn: tokens.expiresIn,
           user: {
-            id: user!.id,
-            name: user!.name,
-            phone: user!.phone,
-            email: user!.email,
-            role: user!.role,
+            id: user.id,
+            name: user.name,
+            phone: user.phone,
+            email: user.email,
+            role: user.role,
           },
-          business: user!.business,
+          business: user.business,
         },
       });
     } catch (error) {
@@ -131,10 +115,10 @@ export class AuthController {
    */
   async me(req: Request, res: Response, next: NextFunction) {
     try {
-      const userId = req.user?.userId;
+      const { userId, businessId } = req.user!;
 
       const user = await prisma.user.findUnique({
-        where: { id: userId },
+        where: { id: userId, businessId },
         include: {
           business: {
             select: {

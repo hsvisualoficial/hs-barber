@@ -204,7 +204,7 @@ export class TemplatesService {
     if (data.variables) updateData.variables = data.variables;
 
     return prisma.contentTemplate.update({
-      where: { id },
+      where: { id, businessId },
       data: updateData,
     });
   }
@@ -221,7 +221,7 @@ export class TemplatesService {
       throw new AppError('Template nao encontrado ou nao pode ser excluido', 404);
     }
 
-    return prisma.contentTemplate.delete({ where: { id } });
+    return prisma.contentTemplate.delete({ where: { id, businessId } });
   }
 
   /**

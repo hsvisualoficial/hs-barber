@@ -118,8 +118,9 @@ export interface AuthTokens {
     refreshToken: string;
 }
 export interface JWTPayload {
+    userId: string;
     businessId: string;
-    phone: string;
+    role: 'OWNER' | 'ADMIN' | 'PROFESSIONAL' | 'RECEPTIONIST';
     iat: number;
     exp: number;
 }

@@ -1,6 +1,6 @@
 import { Queue, Worker, Job } from 'bullmq';
 import { bullmqConnection, logger, prisma } from '../../config';
-import { waitlistService } from './waitlist.service';
+import { waitlistScope, waitlistService } from './waitlist.service';
 import { getWhatsAppService } from '../whatsapp/whatsapp.service';
 import { WaitlistStatus } from '@prisma/client';
 
@@ -62,10 +62,7 @@ const checkWorker = new Worker<WaitlistCheckJob>(
             status: WaitlistStatus.NOTIFIED,
             expiresAt: { lt: new Date() },
           },
-          include: {
-            client: { select: { id: true, name: true, phone: true } },
-            service: { select: { id: true, name: true } },
-          },
+          select: { id: true, businessId: true, desiredDate: true },
         });
 
         // Expire them
@@ -122,7 +119,7 @@ const notifyWorker = new Worker<WaitlistNotifyJob>(
     try {
       // Get entry details
       const entry = await prisma.waitlist.findFirst({
-        where: { id: entryId, businessId },
+        where: { id: entryId, ...waitlistScope(businessId) },
         include: {
           client: { select: { id: true, name: true, phone: true } },
           service: { select: { id: true, name: true } },

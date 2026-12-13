@@ -1,5 +1,6 @@
 import { prisma, logger } from '../../config';
 import { AppError } from '../../common/errors';
+import { requireProfessional, requireService } from '../../common/tenant';
 
 interface CreateServiceDTO {
   businessId: string;
@@ -20,10 +21,17 @@ interface UpdateServiceDTO {
 }
 
 export class ServicesService {
+  private async checkProfessionals(businessId: string, ids?: string[]) {
+    if (!ids?.length) return;
+    const count = await prisma.user.count({ where: { businessId, id: { in: ids } } });
+    if (count !== new Set(ids).size) throw new AppError('Profissional não encontrado', 404);
+  }
+
   /**
    * Create new service
    */
   async create(data: CreateServiceDTO): Promise<any> {
+    await this.checkProfessionals(data.businessId, data.professionalIds);
     // Check if service with same name exists
     const existing = await prisma.service.findFirst({
       where: {
@@ -56,6 +64,7 @@ export class ServicesService {
       },
       include: {
         professionals: {
+          where: { professional: { businessId: data.businessId } },
           include: {
             professional: {
               select: {
@@ -85,6 +94,7 @@ export class ServicesService {
       },
       include: {
         professionals: {
+          where: { professional: { businessId } },
           include: {
             professional: {
               select: {
@@ -99,6 +109,7 @@ export class ServicesService {
           select: {
             appointments: {
               where: {
+                businessId,
                 status: { in: ['PENDING', 'CONFIRMED', 'COMPLETED'] },
               },
             },
@@ -116,11 +127,12 @@ export class ServicesService {
   /**
    * Get service by ID
    */
-  async getById(id: string): Promise<any> {
+  async getById(id: string, businessId: string): Promise<any> {
     const service = await prisma.service.findUnique({
-      where: { id },
+      where: { id, businessId },
       include: {
         professionals: {
+          where: { professional: { businessId } },
           include: {
             professional: {
               select: {
@@ -145,63 +157,58 @@ export class ServicesService {
   /**
    * Update service
    */
-  async update(id: string, data: UpdateServiceDTO): Promise<any> {
+  async update(id: string, businessId: string, data: UpdateServiceDTO): Promise<any> {
+    await requireService(businessId, id);
+    await this.checkProfessionals(businessId, data.professionalIds);
+
     // Check if changing name and new name already exists
     if (data.name) {
-      const service = await prisma.service.findUnique({ where: { id } });
-      if (service) {
-        const existing = await prisma.service.findFirst({
-          where: {
-            businessId: service.businessId,
-            name: { equals: data.name, mode: 'insensitive' },
-            id: { not: id },
-          },
-        });
+      const existing = await prisma.service.findFirst({
+        where: {
+          businessId,
+          name: { equals: data.name, mode: 'insensitive' },
+          id: { not: id },
+        },
+      });
 
-        if (existing) {
-          throw new AppError('Já existe um serviço com este nome', 409);
-        }
+      if (existing) {
+        throw new AppError('Já existe um serviço com este nome', 409);
       }
     }
 
-    // If updating professionals, delete existing and recreate
-    if (data.professionalIds !== undefined) {
-      await prisma.serviceProfessional.deleteMany({
-        where: { serviceId: id },
-      });
-    }
-
-    const service = await prisma.service.update({
-      where: { id },
-      data: {
-        ...(data.name && { name: data.name }),
-        ...(data.description !== undefined && { description: data.description }),
-        ...(data.duration && { duration: data.duration }),
-        ...(data.price !== undefined && { price: String(data.price) }),
-        ...(data.isActive !== undefined && { isActive: data.isActive }),
-        ...(data.professionalIds && {
-          professionals: {
-            createMany: {
-              data: data.professionalIds.map(professionalId => ({
-                professionalId,
-              })),
+    const service = await prisma.$transaction(async tx => {
+      if (data.professionalIds) {
+        await tx.serviceProfessional.deleteMany({
+          where: { serviceId: id, service: { businessId }, professional: { businessId } },
+        });
+      }
+      return tx.service.update({
+        where: { id, businessId },
+        data: {
+          ...(data.name && { name: data.name }),
+          ...(data.description !== undefined && { description: data.description }),
+          ...(data.duration && { duration: data.duration }),
+          ...(data.price !== undefined && { price: String(data.price) }),
+          ...(data.isActive !== undefined && { isActive: data.isActive }),
+          ...(data.professionalIds && {
+            professionals: {
+              createMany: {
+                data: data.professionalIds.map(professionalId => ({ professionalId })),
+              },
             },
-          },
-        }),
-      },
-      include: {
-        professionals: {
-          include: {
-            professional: {
-              select: {
-                id: true,
-                name: true,
-                color: true,
+          }),
+        },
+        include: {
+          professionals: {
+            where: { professional: { businessId } },
+            include: {
+              professional: {
+                select: { id: true, name: true, color: true },
               },
             },
           },
         },
-      },
+      });
     });
 
     logger.info({ serviceId: id }, 'Service updated');
@@ -212,9 +219,10 @@ export class ServicesService {
   /**
    * Delete service (soft delete)
    */
-  async delete(id: string): Promise<void> {
+  async delete(id: string, businessId: string): Promise<void> {
+    await requireService(businessId, id);
     await prisma.service.update({
-      where: { id },
+      where: { id, businessId },
       data: { isActive: false },
     });
 
@@ -224,9 +232,11 @@ export class ServicesService {
   /**
    * Get services by professional
    */
-  async getByProfessional(professionalId: string): Promise<any[]> {
+  async getByProfessional(professionalId: string, businessId: string): Promise<any[]> {
+    await requireProfessional(businessId, professionalId);
     const services = await prisma.service.findMany({
       where: {
+        businessId,
         isActive: true,
         professionals: {
           some: {
@@ -258,20 +268,10 @@ export class ServicesService {
    */
   async assignProfessionals(
     serviceId: string,
+    businessId: string,
     professionalIds: string[]
   ): Promise<void> {
-    // Delete existing assignments
-    await prisma.serviceProfessional.deleteMany({
-      where: { serviceId },
-    });
-
-    // Create new assignments
-    await prisma.serviceProfessional.createMany({
-      data: professionalIds.map(professionalId => ({
-        serviceId,
-        professionalId,
-      })),
-    });
+    await this.update(serviceId, businessId, { professionalIds });
 
     logger.info({ serviceId, professionalIds }, 'Professionals assigned to service');
   }

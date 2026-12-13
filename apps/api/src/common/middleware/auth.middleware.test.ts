@@ -1,0 +1,135 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { authMiddleware } from './auth.middleware';
+import { AuthenticationError } from '../errors';
+import jwt from 'jsonwebtoken';
+import type { Response } from 'express';
+
+// Mock dependencies
+vi.mock('../../config', () => ({
+  env: {
+    JWT_SECRET: 'test-secret-key',
+  },
+}));
+
+describe('authMiddleware', () => {
+  let mockReq: any;
+  let mockRes: any;
+  let mockNext: any;
+
+  beforeEach(() => {
+    mockReq = {
+      headers: {},
+    };
+    mockRes = {};
+    mockNext = vi.fn();
+  });
+
+  it('should populate req.user when valid JWT is provided', () => {
+    const token = jwt.sign(
+      {
+        userId: 'user-123',
+        businessId: 'business-456',
+        role: 'ADMIN',
+        phone: '+123456789',
+      },
+      'test-secret-key'
+    );
+
+    mockReq.headers.authorization = `Bearer ${token}`;
+
+    authMiddleware(mockReq, mockRes, mockNext);
+
+    expect(mockReq.user).toEqual({
+      userId: 'user-123',
+      businessId: 'business-456',
+      role: 'ADMIN',
+    });
+    expect(mockNext).toHaveBeenCalledWith();
+  });
+
+  it('should throw error when no authorization header is provided', () => {
+    authMiddleware(mockReq, mockRes, mockNext);
+
+    expect(mockNext).toHaveBeenCalledWith(expect.any(AuthenticationError));
+    expect(mockNext.mock.calls[0][0].message).toBe('Token não fornecido');
+  });
+
+  it('should throw error when token is malformed', () => {
+    mockReq.headers.authorization = 'InvalidToken';
+
+    authMiddleware(mockReq, mockRes, mockNext);
+
+    expect(mockNext).toHaveBeenCalledWith(expect.any(AuthenticationError));
+    expect(mockNext.mock.calls[0][0].message).toBe('Token mal formatado');
+  });
+
+  it('should throw error when authorization scheme is not Bearer', () => {
+    mockReq.headers.authorization = 'Basic invalid-token';
+
+    authMiddleware(mockReq, mockRes, mockNext);
+
+    expect(mockNext).toHaveBeenCalledWith(expect.any(AuthenticationError));
+    expect(mockNext.mock.calls[0][0].message).toBe('Token mal formatado');
+  });
+
+  it('should throw error when token is invalid', () => {
+    mockReq.headers.authorization = 'Bearer invalid.jwt.token';
+
+    authMiddleware(mockReq, mockRes, mockNext);
+
+    expect(mockNext).toHaveBeenCalledWith(expect.any(AuthenticationError));
+    expect(mockNext.mock.calls[0][0].message).toBe('Token inválido');
+  });
+
+  it('should support multiple user roles', () => {
+    const token = jwt.sign(
+      {
+        userId: 'user-789',
+        businessId: 'business-abc',
+        role: 'PROFESSIONAL',
+        phone: '+987654321',
+      },
+      'test-secret-key'
+    );
+
+    mockReq.headers.authorization = `Bearer ${token}`;
+
+    authMiddleware(mockReq, mockRes, mockNext);
+
+    expect(mockReq.user.role).toBe('PROFESSIONAL');
+    expect(mockNext).toHaveBeenCalledWith();
+  });
+});
+
+describe('Multi-tenant isolation', () => {
+  it('should correctly separate users from different businesses', () => {
+    const businessAToken = jwt.sign(
+      { userId: 'user-A', businessId: 'business-A', role: 'ADMIN', phone: '+111' },
+      'test-secret-key'
+    );
+
+    const businessBToken = jwt.sign(
+      { userId: 'user-B', businessId: 'business-B', role: 'ADMIN', phone: '+222' },
+      'test-secret-key'
+    );
+
+    const reqA: any = { headers: { authorization: `Bearer ${businessAToken}` } };
+    const reqB: any = { headers: { authorization: `Bearer ${businessBToken}` } };
+
+    const mockNextA = vi.fn();
+    const mockNextB = vi.fn();
+
+    authMiddleware(reqA, {} as Response, mockNextA);
+    authMiddleware(reqB, {} as Response, mockNextB);
+
+    // Each user should only have access to their own business
+    expect(reqA.user.businessId).toBe('business-A');
+    expect(reqA.user.userId).toBe('user-A');
+
+    expect(reqB.user.businessId).toBe('business-B');
+    expect(reqB.user.userId).toBe('user-B');
+
+    // Users from different businesses should have different businessIds
+    expect(reqA.user.businessId).not.toBe(reqB.user.businessId);
+  });
+});

@@ -1,20 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../../config';
-import { AuthenticationError } from '../errors';
+import { AuthenticationError, NotFoundError } from '../errors';
 import type { JWTPayload } from '@bela360/shared';
-
-// Extend Express Request type
-declare global {
-  namespace Express {
-    interface Request {
-      business?: {
-        id: string;
-        phone: string;
-      };
-    }
-  }
-}
+import { UserRole } from '@prisma/client';
 
 export function authMiddleware(
   req: Request,
@@ -41,10 +30,25 @@ export function authMiddleware(
     }
 
     const decoded = jwt.verify(token, env.JWT_SECRET) as JWTPayload;
+    // Prisma omite filtros undefined. Nunca encaminhar um token sem escopo.
+    if (
+      typeof decoded.businessId !== 'string' || !decoded.businessId.trim() ||
+      typeof decoded.userId !== 'string' || !decoded.userId.trim() ||
+      !Object.values(UserRole).includes(decoded.role)
+    ) {
+      throw new AuthenticationError('Token inválido');
+    }
 
-    req.business = {
-      id: decoded.businessId,
-      phone: decoded.phone,
+    for (const supplied of [req.body?.businessId, req.query?.businessId]) {
+      if (supplied !== undefined && supplied !== decoded.businessId) {
+        throw new NotFoundError('Estabelecimento');
+      }
+    }
+
+    req.user = {
+      userId: decoded.userId,
+      businessId: decoded.businessId,
+      role: decoded.role,
     };
 
     next();

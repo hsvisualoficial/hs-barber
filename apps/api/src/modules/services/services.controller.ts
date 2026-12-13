@@ -60,7 +60,8 @@ export class ServicesController {
   async getById(req: Request, res: Response, next: NextFunction) {
     try {
       const { id } = req.params;
-      const service = await servicesService.getById(id);
+      const businessId = req.user!.businessId;
+      const service = await servicesService.getById(id, businessId);
 
       res.json({
         success: true,
@@ -77,8 +78,9 @@ export class ServicesController {
   async update(req: Request, res: Response, next: NextFunction) {
     try {
       const { id } = req.params;
+      const businessId = req.user!.businessId;
       const data = updateServiceSchema.parse(req.body);
-      const service = await servicesService.update(id, data);
+      const service = await servicesService.update(id, businessId, data);
 
       res.json({
         success: true,
@@ -95,7 +97,8 @@ export class ServicesController {
   async delete(req: Request, res: Response, next: NextFunction) {
     try {
       const { id } = req.params;
-      await servicesService.delete(id);
+      const businessId = req.user!.businessId;
+      await servicesService.delete(id, businessId);
 
       res.json({
         success: true,
@@ -112,7 +115,7 @@ export class ServicesController {
   async getByProfessional(req: Request, res: Response, next: NextFunction) {
     try {
       const { professionalId } = req.params;
-      const services = await servicesService.getByProfessional(professionalId);
+      const services = await servicesService.getByProfessional(professionalId, req.user!.businessId);
 
       res.json({
         success: true,

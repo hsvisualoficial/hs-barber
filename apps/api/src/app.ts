@@ -57,6 +57,7 @@ app.use(
 app.use(
   pinoHttp({
     logger,
+    redact: ['req.headers.authorization', 'req.headers["x-api-key"]'],
     autoLogging: {
       ignore: req => req.url === '/api/health',
     },

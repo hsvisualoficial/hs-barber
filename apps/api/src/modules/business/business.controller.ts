@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { businessService } from './business.service';
+import { AppError } from '../../common/errors';
 
 // Validation schemas
 const createBusinessSchema = z.object({
@@ -99,8 +100,11 @@ export class BusinessController {
    */
   async getById(req: Request, res: Response, next: NextFunction) {
     try {
-      const { id } = req.params;
-      const business = await businessService.getById(id);
+      const { businessId } = req.user!;
+      if (req.params.id !== businessId) {
+        throw new AppError('Estabelecimento não encontrado', 404);
+      }
+      const business = await businessService.getById(businessId);
 
       res.json({
         success: true,
@@ -191,7 +195,7 @@ export class BusinessController {
     try {
       const { id } = req.params;
       const data = createProfessionalSchema.partial().parse(req.body);
-      const professional = await businessService.updateProfessional(id, data);
+      const professional = await businessService.updateProfessional(id, req.user!.businessId, data);
 
       res.json({
         success: true,
@@ -208,7 +212,7 @@ export class BusinessController {
   async removeProfessional(req: Request, res: Response, next: NextFunction) {
     try {
       const { id } = req.params;
-      await businessService.removeProfessional(id);
+      await businessService.removeProfessional(id, req.user!.businessId);
 
       res.json({
         success: true,
@@ -225,11 +229,8 @@ export class BusinessController {
   async getWorkingHours(req: Request, res: Response, next: NextFunction) {
     try {
       const businessId = req.user!.businessId;
-      const { professionalId } = req.query;
-      const hours = await businessService.getWorkingHours(
-        businessId,
-        professionalId as string | undefined
-      );
+      const professionalId = z.string().min(1).optional().parse(req.query.professionalId);
+      const hours = await businessService.getWorkingHours(businessId, professionalId);
 
       res.json({
         success: true,

@@ -29,11 +29,13 @@ export async function getAvailableSlots(
 
   // Get service duration
   const service = await prisma.service.findUnique({
-    where: { id: serviceId },
+    where: { id: serviceId, businessId },
     select: { duration: true },
   });
 
-  if (!service) {
+  if (!service || !await prisma.user.findUnique({
+    where: { id: professionalId, businessId }, select: { id: true },
+  })) {
     return [];
   }
 
@@ -75,6 +77,7 @@ export async function getAvailableSlots(
 
   const existingAppointments = await prisma.appointment.findMany({
     where: {
+      businessId,
       professionalId,
       startTime: {
         gte: startOfDay,
@@ -208,13 +211,17 @@ export async function createAppointment(
   try {
     // Get service duration
     const service = await prisma.service.findUnique({
-      where: { id: serviceId },
+      where: { id: serviceId, businessId },
       select: { duration: true },
     });
 
     if (!service) {
       return { success: false, error: 'Serviço não encontrado' };
     }
+    const client = await prisma.client.findUnique({
+      where: { id: clientId, businessId }, select: { id: true },
+    });
+    if (!client) return { success: false, error: 'Cliente não encontrado' };
 
     const startTime = new Date(`${date}T${time}:00`);
     const endTime = new Date(startTime.getTime() + service.duration * 60 * 1000);

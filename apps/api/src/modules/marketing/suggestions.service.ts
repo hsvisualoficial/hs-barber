@@ -1,4 +1,5 @@
 import { prisma, logger } from '../../config';
+import { AppError } from '../../common/errors';
 import { AppointmentStatus } from '@prisma/client';
 
 interface IdleSlot {
@@ -129,6 +130,7 @@ export class MarketingSuggestionsService {
       // Count appointments for this service in last 30 days
       const count = await prisma.appointment.count({
         where: {
+          businessId,
           serviceId: service.id,
           startTime: { gte: thirtyDaysAgo },
           status: { not: AppointmentStatus.CANCELLED },
@@ -138,6 +140,7 @@ export class MarketingSuggestionsService {
       // Get last booking date
       const lastApt = await prisma.appointment.findFirst({
         where: {
+          businessId,
           serviceId: service.id,
           status: { not: AppointmentStatus.CANCELLED },
         },
@@ -317,34 +320,35 @@ export class MarketingSuggestionsService {
     });
   }
 
-  /**
-   * Mark suggestion as read
-   */
-  async markAsRead(businessId: string, id: string) {
-    return prisma.marketingSuggestion.updateMany({
+  private async setStatus(
+    businessId: string,
+    id: string,
+    data: { isRead?: boolean; isActioned?: boolean; dismissedAt?: Date }
+  ) {
+    const suggestion = await prisma.marketingSuggestion.findUnique({
       where: { id, businessId },
-      data: { isRead: true },
+      select: { id: true },
     });
+    if (!suggestion) throw new AppError('Sugestão não encontrada', 404);
+    return prisma.marketingSuggestion.update({ where: { id, businessId }, data });
+  }
+
+  async markAsRead(businessId: string, id: string) {
+    return this.setStatus(businessId, id, { isRead: true });
   }
 
   /**
    * Mark suggestion as actioned
    */
   async markAsActioned(businessId: string, id: string) {
-    return prisma.marketingSuggestion.updateMany({
-      where: { id, businessId },
-      data: { isActioned: true },
-    });
+    return this.setStatus(businessId, id, { isActioned: true });
   }
 
   /**
    * Dismiss suggestion
    */
   async dismiss(businessId: string, id: string) {
-    return prisma.marketingSuggestion.updateMany({
-      where: { id, businessId },
-      data: { dismissedAt: new Date() },
-    });
+    return this.setStatus(businessId, id, { dismissedAt: new Date() });
   }
 
   /**

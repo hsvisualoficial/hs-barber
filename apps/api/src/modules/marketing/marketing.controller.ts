@@ -156,10 +156,11 @@ export class MarketingController {
   async getRatings(req: Request, res: Response, next: NextFunction) {
     try {
       const businessId = req.user!.businessId;
-      const { clientId, minRating, maxRating, startDate, endDate } = req.query;
+      const { clientId, professionalId, minRating, maxRating, startDate, endDate } = req.query;
 
       const filters: any = {};
-      if (clientId) filters.clientId = clientId as string;
+      if (clientId !== undefined) filters.clientId = clientId;
+      if (professionalId !== undefined) filters.professionalId = professionalId;
       if (minRating) filters.minRating = Number(minRating);
       if (maxRating) filters.maxRating = Number(maxRating);
       if (startDate) filters.startDate = new Date(startDate as string);

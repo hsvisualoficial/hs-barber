@@ -1,19 +1,31 @@
 import { Router, Request, Response } from 'express';
+import { AppError } from '../../common/errors';
+import { appointmentScope, requireReferences } from '../../common/tenant';
 import { prisma } from '../../config';
 
 const router: Router = Router();
 
+function ratingScope(businessId: string, professionalId: string) {
+  return {
+    businessId,
+    professionalId,
+    client: { businessId },
+    appointment: appointmentScope(businessId),
+  };
+}
+
 // Get professional profile
 router.get('/profile', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).userId;
+    const { userId, businessId } = req.user!;
 
     let profile = await prisma.professionalProfile.findUnique({
-      where: { userId },
+      where: { userId, user: { businessId } },
       include: {
         badges: { orderBy: { earnedAt: 'desc' } },
         goals: {
           where: {
+            businessId,
             year: new Date().getFullYear(),
             month: new Date().getMonth() + 1,
           },
@@ -22,7 +34,7 @@ router.get('/profile', async (req: Request, res: Response) => {
     });
 
     if (!profile) {
-      const user = await prisma.user.findUnique({ where: { id: userId } });
+      const user = await prisma.user.findUnique({ where: { id: userId, businessId } });
       if (!user) {
         return res.status(404).json({ error: 'Usuário não encontrado' });
       }
@@ -56,11 +68,21 @@ router.get('/profile', async (req: Request, res: Response) => {
 // Update professional profile
 router.put('/profile', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).userId;
+    const userId = req.user!.userId;
+    const businessId = req.user!.businessId;
     const data = req.body;
 
-    const profile = await prisma.professionalProfile.update({
-      where: { userId },
+    const profile = await prisma.professionalProfile.findUnique({
+      where: { userId, user: { businessId } },
+      select: { userId: true },
+    });
+
+    if (!profile) {
+      return res.status(404).json({ error: 'Perfil não encontrado' });
+    }
+
+    const updatedProfile = await prisma.professionalProfile.update({
+      where: { userId, user: { businessId } },
       data: {
         bio: data.bio,
         specialties: data.specialties,
@@ -74,7 +96,7 @@ router.put('/profile', async (req: Request, res: Response) => {
       },
     });
 
-    res.json(profile);
+    res.json(updatedProfile);
   } catch (error) {
     res.status(500).json({ error: 'Erro ao atualizar perfil' });
   }
@@ -83,10 +105,11 @@ router.put('/profile', async (req: Request, res: Response) => {
 // Get public profile by slug
 router.get('/public/:slug', async (req: Request, res: Response) => {
   try {
+    const { businessId } = req.user!;
     const { slug } = req.params;
 
     const profile = await prisma.professionalProfile.findUnique({
-      where: { slug },
+      where: { slug, user: { businessId } },
       include: {
         user: {
           select: {
@@ -95,6 +118,7 @@ router.get('/public/:slug', async (req: Request, res: Response) => {
               select: { name: true, address: true, phone: true },
             },
             services: {
+              where: { service: { businessId } },
               include: {
                 service: { select: { id: true, name: true, duration: true, price: true } },
               },
@@ -110,7 +134,7 @@ router.get('/public/:slug', async (req: Request, res: Response) => {
     }
 
     const ratings = await prisma.clientRating.findMany({
-      where: { professionalId: profile.userId },
+      where: ratingScope(businessId, profile.userId),
       orderBy: { createdAt: 'desc' },
       take: 10,
       select: {
@@ -131,8 +155,8 @@ router.get('/public/:slug', async (req: Request, res: Response) => {
 // Get professional dashboard stats
 router.get('/dashboard', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).userId;
-    const businessId = (req as any).businessId;
+    const userId = req.user!.userId;
+    const businessId = req.user!.businessId;
 
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -141,6 +165,7 @@ router.get('/dashboard', async (req: Request, res: Response) => {
     const [appointments, payments, ratings, ranking, goals] = await Promise.all([
       prisma.appointment.findMany({
         where: {
+          ...appointmentScope(businessId),
           professionalId: userId,
           startTime: { gte: startOfMonth, lte: endOfMonth },
           status: 'COMPLETED',
@@ -148,6 +173,9 @@ router.get('/dashboard', async (req: Request, res: Response) => {
       }),
       prisma.payment.aggregate({
         where: {
+          businessId,
+          appointment: appointmentScope(businessId),
+          client: { businessId },
           professionalId: userId,
           paidAt: { gte: startOfMonth, lte: endOfMonth },
         },
@@ -155,7 +183,7 @@ router.get('/dashboard', async (req: Request, res: Response) => {
         _count: true,
       }),
       prisma.clientRating.aggregate({
-        where: { professionalId: userId },
+        where: ratingScope(businessId, userId),
         _avg: { rating: true },
         _count: true,
       }),
@@ -169,18 +197,20 @@ router.get('/dashboard', async (req: Request, res: Response) => {
       }),
       prisma.professionalGoal.findMany({
         where: {
-          profile: { userId },
+          businessId,
+          profile: { userId, user: { businessId } },
           month: now.getMonth() + 1,
           year: now.getFullYear(),
         },
       }),
     ]);
 
-    const uniqueClients = new Set(appointments.map(a => a.clientId)).size;
+    const uniqueClients = new Set(appointments.map((a) => a.clientId)).size;
 
     const clientAppointments = await prisma.appointment.groupBy({
       by: ['clientId'],
       where: {
+        ...appointmentScope(businessId),
         professionalId: userId,
         status: 'COMPLETED',
       },
@@ -190,7 +220,7 @@ router.get('/dashboard', async (req: Request, res: Response) => {
     });
 
     const loyalClients = await prisma.client.findMany({
-      where: { id: { in: clientAppointments.map(c => c.clientId) } },
+      where: { businessId, id: { in: clientAppointments.map((c) => c.clientId) } },
       select: { id: true, name: true, phone: true },
     });
 
@@ -207,9 +237,9 @@ router.get('/dashboard', async (req: Request, res: Response) => {
       },
       ranking,
       goals,
-      loyalClients: loyalClients.map(c => ({
+      loyalClients: loyalClients.map((c) => ({
         ...c,
-        visits: clientAppointments.find(ca => ca.clientId === c.id)?._count || 0,
+        visits: clientAppointments.find((ca) => ca.clientId === c.id)?._count || 0,
       })),
     });
   } catch (error) {
@@ -220,14 +250,16 @@ router.get('/dashboard', async (req: Request, res: Response) => {
 // Get goals
 router.get('/goals', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).userId;
+    const userId = req.user!.userId;
+    const businessId = req.user!.businessId;
     const { month, year } = req.query;
 
     const m = month ? parseInt(month as string) : new Date().getMonth() + 1;
     const y = year ? parseInt(year as string) : new Date().getFullYear();
 
     const profile = await prisma.professionalProfile.findUnique({
-      where: { userId },
+      where: { userId, user: { businessId } },
+      select: { id: true },
     });
 
     if (!profile) {
@@ -236,6 +268,7 @@ router.get('/goals', async (req: Request, res: Response) => {
 
     const goals = await prisma.professionalGoal.findMany({
       where: {
+        businessId,
         profileId: profile.id,
         month: m,
         year: y,
@@ -251,12 +284,13 @@ router.get('/goals', async (req: Request, res: Response) => {
 // Set goal (owner only)
 router.post('/goals/:userId', async (req: Request, res: Response) => {
   try {
-    const businessId = (req as any).businessId;
+    const businessId = req.user!.businessId;
     const { userId: targetUserId } = req.params;
     const data = req.body;
 
     const profile = await prisma.professionalProfile.findUnique({
-      where: { userId: targetUserId },
+      where: { userId: targetUserId, user: { businessId } },
+      select: { id: true },
     });
 
     if (!profile) {
@@ -265,6 +299,7 @@ router.post('/goals/:userId', async (req: Request, res: Response) => {
 
     const goal = await prisma.professionalGoal.upsert({
       where: {
+        businessId,
         profileId_type_month_year: {
           profileId: profile.id,
           type: data.type,
@@ -296,7 +331,7 @@ router.post('/goals/:userId', async (req: Request, res: Response) => {
 // Get team ranking
 router.get('/ranking', async (req: Request, res: Response) => {
   try {
-    const businessId = (req as any).businessId;
+    const businessId = req.user!.businessId;
     const { month, year } = req.query;
 
     const m = month ? parseInt(month as string) : new Date().getMonth() + 1;
@@ -305,6 +340,7 @@ router.get('/ranking', async (req: Request, res: Response) => {
     const rankings = await prisma.professionalRanking.findMany({
       where: {
         businessId,
+        user: { businessId },
         month: m,
         year: y,
       },
@@ -323,7 +359,7 @@ router.get('/ranking', async (req: Request, res: Response) => {
 // Calculate and update rankings (cron job)
 router.post('/ranking/calculate', async (req: Request, res: Response) => {
   try {
-    const businessId = (req as any).businessId;
+    const businessId = req.user!.businessId;
     const { month, year } = req.body;
 
     const startOfMonth = new Date(year, month - 1, 1);
@@ -338,6 +374,7 @@ router.post('/ranking/calculate', async (req: Request, res: Response) => {
         const [appointments, payments, ratings, newClients] = await Promise.all([
           prisma.appointment.count({
             where: {
+              ...appointmentScope(businessId),
               professionalId: prof.id,
               startTime: { gte: startOfMonth, lte: endOfMonth },
               status: 'COMPLETED',
@@ -345,6 +382,9 @@ router.post('/ranking/calculate', async (req: Request, res: Response) => {
           }),
           prisma.payment.aggregate({
             where: {
+              businessId,
+              appointment: appointmentScope(businessId),
+              client: { businessId },
               professionalId: prof.id,
               paidAt: { gte: startOfMonth, lte: endOfMonth },
             },
@@ -352,7 +392,7 @@ router.post('/ranking/calculate', async (req: Request, res: Response) => {
           }),
           prisma.clientRating.aggregate({
             where: {
-              professionalId: prof.id,
+              ...ratingScope(businessId, prof.id),
               createdAt: { gte: startOfMonth, lte: endOfMonth },
             },
             _avg: { rating: true },
@@ -360,9 +400,11 @@ router.post('/ranking/calculate', async (req: Request, res: Response) => {
           prisma.appointment.groupBy({
             by: ['clientId'],
             where: {
+              ...appointmentScope(businessId),
               professionalId: prof.id,
               startTime: { gte: startOfMonth, lte: endOfMonth },
               client: {
+                businessId,
                 createdAt: { gte: startOfMonth, lte: endOfMonth },
               },
             },
@@ -423,10 +465,10 @@ router.post('/ranking/calculate', async (req: Request, res: Response) => {
 // Get badges
 router.get('/badges', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).userId;
+    const { userId, businessId } = req.user!;
 
     const profile = await prisma.professionalProfile.findUnique({
-      where: { userId },
+      where: { userId, user: { businessId } },
       include: { badges: { orderBy: { earnedAt: 'desc' } } },
     });
 
@@ -439,11 +481,13 @@ router.get('/badges', async (req: Request, res: Response) => {
 // Award badge (system or owner)
 router.post('/badges/:userId', async (req: Request, res: Response) => {
   try {
+    const { businessId } = req.user!;
     const { userId: targetUserId } = req.params;
     const data = req.body;
 
     const profile = await prisma.professionalProfile.findUnique({
-      where: { userId: targetUserId },
+      where: { userId: targetUserId, user: { businessId } },
+      select: { id: true },
     });
 
     if (!profile) {
@@ -471,20 +515,23 @@ router.post('/badges/:userId', async (req: Request, res: Response) => {
 // Respond to rating
 router.post('/ratings/:ratingId/respond', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).userId;
+    const userId = req.user!.userId;
+    const businessId = req.user!.businessId;
     const { ratingId } = req.params;
     const { response } = req.body;
 
+    const where = { id: ratingId, ...ratingScope(businessId, userId) };
     const rating = await prisma.clientRating.findUnique({
-      where: { id: ratingId },
+      where,
+      select: { id: true },
     });
 
-    if (!rating || rating.professionalId !== userId) {
+    if (!rating) {
       return res.status(404).json({ error: 'Avaliação não encontrada' });
     }
 
     const updated = await prisma.clientRating.update({
-      where: { id: ratingId },
+      where,
       data: {
         response,
         respondedAt: new Date(),
@@ -500,11 +547,13 @@ router.post('/ratings/:ratingId/respond', async (req: Request, res: Response) =>
 // Track referral
 router.post('/referral/:referralCode', async (req: Request, res: Response) => {
   try {
+    const { businessId } = req.user!;
     const { referralCode } = req.params;
-    const { clientId: _clientId } = req.body;
+    const { clientId } = req.body;
 
+    await requireReferences(businessId, { clientId: clientId ?? undefined });
     const profile = await prisma.professionalProfile.findUnique({
-      where: { referralCode },
+      where: { referralCode, user: { businessId } },
     });
 
     if (!profile) {
@@ -512,7 +561,7 @@ router.post('/referral/:referralCode', async (req: Request, res: Response) => {
     }
 
     await prisma.professionalProfile.update({
-      where: { id: profile.id },
+      where: { id: profile.id, user: { businessId } },
       data: {
         clientsReferred: { increment: 1 },
       },
@@ -520,6 +569,7 @@ router.post('/referral/:referralCode', async (req: Request, res: Response) => {
 
     res.json({ success: true, professionalId: profile.userId });
   } catch (error) {
+    if (error instanceof AppError) return res.status(error.statusCode).json({ error: error.message });
     res.status(500).json({ error: 'Erro ao registrar indicação' });
   }
 });
@@ -529,10 +579,10 @@ router.post('/referral/:referralCode', async (req: Request, res: Response) => {
 // Get marketing links and info
 router.get('/marketing', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).userId;
+    const { userId, businessId } = req.user!;
 
     const profile = await prisma.professionalProfile.findUnique({
-      where: { userId },
+      where: { userId, user: { businessId } },
       include: {
         user: {
           select: {
@@ -581,8 +631,8 @@ router.get('/marketing', async (req: Request, res: Response) => {
 // Get clients acquired by this professional
 router.get('/marketing/clients', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).userId;
-    const businessId = (req as any).businessId;
+    const userId = req.user!.userId;
+    const businessId = req.user!.businessId;
     const { period } = req.query;
 
     // Calculate date range
@@ -606,7 +656,7 @@ router.get('/marketing/clients', async (req: Request, res: Response) => {
     // Find clients whose first appointment was with this professional
     const firstAppointments = await prisma.appointment.findMany({
       where: {
-        businessId,
+        ...appointmentScope(businessId),
         professionalId: userId,
         status: 'COMPLETED',
         startTime: { gte: startDate },
@@ -637,6 +687,7 @@ router.get('/marketing/clients', async (req: Request, res: Response) => {
         // Check if this was the client's first appointment overall
         const firstApt = await prisma.appointment.findFirst({
           where: {
+            ...appointmentScope(businessId),
             clientId: apt.clientId,
             status: 'COMPLETED',
           },
@@ -674,15 +725,15 @@ router.get('/marketing/clients', async (req: Request, res: Response) => {
 // Get marketing stats overview
 router.get('/marketing/stats', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).userId;
-    const businessId = (req as any).businessId;
+    const userId = req.user!.userId;
+    const businessId = req.user!.businessId;
 
     const now = new Date();
     const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
     const profile = await prisma.professionalProfile.findUnique({
-      where: { userId },
+      where: { userId, user: { businessId } },
     });
 
     if (!profile) {
@@ -693,7 +744,7 @@ router.get('/marketing/stats', async (req: Request, res: Response) => {
     const [thisMonthClients, lastMonthClients, totalClients] = await Promise.all([
       prisma.appointment.findMany({
         where: {
-          businessId,
+          ...appointmentScope(businessId),
           professionalId: userId,
           status: 'COMPLETED',
           startTime: { gte: thisMonth },
@@ -703,7 +754,7 @@ router.get('/marketing/stats', async (req: Request, res: Response) => {
       }),
       prisma.appointment.findMany({
         where: {
-          businessId,
+          ...appointmentScope(businessId),
           professionalId: userId,
           status: 'COMPLETED',
           startTime: { gte: lastMonth, lt: thisMonth },
@@ -713,7 +764,7 @@ router.get('/marketing/stats', async (req: Request, res: Response) => {
       }),
       prisma.appointment.findMany({
         where: {
-          businessId,
+          ...appointmentScope(businessId),
           professionalId: userId,
           status: 'COMPLETED',
         },
@@ -728,7 +779,7 @@ router.get('/marketing/stats', async (req: Request, res: Response) => {
         businessId,
         totalAppointments: { gte: 2 },
         appointments: {
-          some: { professionalId: userId },
+          some: { ...appointmentScope(businessId), professionalId: userId },
         },
       },
     });
@@ -763,37 +814,35 @@ router.get('/marketing/stats', async (req: Request, res: Response) => {
   }
 });
 
-// Increment profile view (public endpoint) - updates totalClients as view proxy
-router.post('/public/:slug/view', async (_req: Request, res: Response) => {
-  // Profile views tracking removed - not in schema
-  // Could be added via separate analytics service if needed
-  res.json({ success: true });
+// O esquema ainda não armazena visualizações de perfil.
+router.post('/public/:slug/view', async (req: Request, res: Response) => {
+  try {
+    const { businessId } = req.user!;
+    const profile = await prisma.professionalProfile.findUnique({
+      where: { slug: req.params.slug, user: { businessId }, isPublic: true },
+      select: { id: true },
+    });
+    if (!profile) {
+      return res.status(404).json({ error: 'Perfil não encontrado' });
+    }
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: 'Erro ao buscar perfil público' });
+  }
 });
 
 // Send promotional message to professional's clients
 router.post('/marketing/send', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).userId;
-    const businessId = (req as any).businessId;
+    const userId = req.user!.userId;
+    const businessId = req.user!.businessId;
     const { message, clientIds, templateId } = req.body;
 
-    // Get business WhatsApp config
-    const business = await prisma.business.findUnique({
-      where: { id: businessId },
-      select: { whatsappInstanceId: true, whatsappConnected: true },
-    });
-
-    if (!business?.whatsappInstanceId || !business.whatsappConnected) {
-      return res.status(400).json({ error: 'WhatsApp não configurado' });
-    }
-
-    // Get professional info
-    const professional = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { name: true },
-    });
-
     // Get clients
+    if (clientIds != null && (!Array.isArray(clientIds) ||
+      clientIds.some((id: unknown) => typeof id !== 'string' || !id))) {
+      return res.status(404).json({ error: 'Cliente não encontrado' });
+    }
     let targetClients;
     if (clientIds && clientIds.length > 0) {
       targetClients = await prisma.client.findMany({
@@ -803,13 +852,16 @@ router.post('/marketing/send', async (req: Request, res: Response) => {
         },
         select: { id: true, name: true, phone: true },
       });
+      if (targetClients.length !== new Set(clientIds).size) {
+        return res.status(404).json({ error: 'Cliente não encontrado' });
+      }
     } else {
       // Default: clients who had appointments with this professional
       targetClients = await prisma.client.findMany({
         where: {
           businessId,
           appointments: {
-            some: { professionalId: userId },
+            some: { ...appointmentScope(businessId), professionalId: userId },
           },
         },
         select: { id: true, name: true, phone: true },
@@ -819,19 +871,39 @@ router.post('/marketing/send', async (req: Request, res: Response) => {
 
     // Get message content from template if provided
     let finalMessage = message;
-    if (templateId) {
-      const template = await prisma.contentTemplate.findUnique({
-        where: { id: templateId },
-      });
-      if (template) {
-        finalMessage = template.content;
+    if (templateId != null) {
+      if (typeof templateId !== 'string') {
+        return res.status(404).json({ error: 'Modelo não encontrado' });
       }
+      const template = await prisma.contentTemplate.findUnique({
+        where: { id: templateId, OR: [{ businessId }, { businessId: null }] },
+        select: { content: true },
+      });
+      if (!template) {
+        return res.status(404).json({ error: 'Modelo não encontrado' });
+      }
+      finalMessage = template.content;
+    }
+
+    const business = await prisma.business.findUnique({
+      where: { id: businessId },
+      select: { whatsappInstanceId: true, whatsappConnected: true },
+    });
+    if (!business?.whatsappInstanceId || !business.whatsappConnected) {
+      return res.status(400).json({ error: 'WhatsApp não configurado' });
+    }
+    const professional = await prisma.user.findUnique({
+      where: { id: userId, businessId },
+      select: { name: true },
+    });
+    if (!professional) {
+      return res.status(404).json({ error: 'Profissional não encontrado' });
     }
 
     // Queue messages for sending (simplified - in production would use campaign system)
     const results = {
       queued: targetClients.length,
-      clients: targetClients.map(c => c.name),
+      clients: targetClients.map((c) => c.name),
       professionalName: professional?.name,
       messagePreview: finalMessage?.substring(0, 100) + '...',
     };

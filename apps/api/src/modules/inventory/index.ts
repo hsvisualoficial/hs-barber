@@ -1,12 +1,23 @@
 import { Router, Request, Response } from 'express';
+import type { Prisma } from '@prisma/client';
+import { AppError } from '../../common/errors';
+import { requireReferences } from '../../common/tenant';
 import { prisma } from '../../config';
 
 const router: Router = Router();
 
+function movementScope(businessId: string): Prisma.StockMovementWhereInput {
+  return {
+    businessId,
+    product: { businessId },
+    OR: [{ userId: null }, { user: { businessId } }],
+  };
+}
+
 // List all products
 router.get('/products', async (req: Request, res: Response) => {
   try {
-    const businessId = (req as any).businessId;
+    const businessId = req.user!.businessId;
     const { category, lowStock, search } = req.query;
 
     const where: any = { businessId };
@@ -38,17 +49,20 @@ router.get('/products', async (req: Request, res: Response) => {
 // Get single product
 router.get('/products/:id', async (req: Request, res: Response) => {
   try {
+    const { businessId } = req.user!;
     const { id } = req.params;
 
     const product = await prisma.product.findUnique({
-      where: { id },
+      where: { id, businessId },
       include: {
         movements: {
+          where: movementScope(businessId),
           orderBy: { createdAt: 'desc' },
           take: 20,
           include: { user: { select: { name: true } } },
         },
         serviceProducts: {
+          where: { service: { businessId } },
           include: { service: { select: { name: true } } },
         },
       },
@@ -67,7 +81,7 @@ router.get('/products/:id', async (req: Request, res: Response) => {
 // Create product
 router.post('/products', async (req: Request, res: Response) => {
   try {
-    const businessId = (req as any).businessId;
+    const businessId = req.user!.businessId;
     const data = req.body;
 
     const product = await prisma.product.create({
@@ -114,11 +128,14 @@ router.post('/products', async (req: Request, res: Response) => {
 // Update product
 router.put('/products/:id', async (req: Request, res: Response) => {
   try {
+    const { businessId } = req.user!;
     const { id } = req.params;
     const data = req.body;
 
+    await requireReferences(businessId, { productId: id });
+
     const product = await prisma.product.update({
-      where: { id },
+      where: { id, businessId },
       data: {
         name: data.name,
         brand: data.brand,
@@ -138,6 +155,7 @@ router.put('/products/:id', async (req: Request, res: Response) => {
 
     res.json(product);
   } catch (error) {
+    if (error instanceof AppError) return res.status(error.statusCode).json({ error: error.message });
     res.status(500).json({ error: 'Erro ao atualizar produto' });
   }
 });
@@ -145,18 +163,20 @@ router.put('/products/:id', async (req: Request, res: Response) => {
 // Stock movement
 router.post('/products/:id/movement', async (req: Request, res: Response) => {
   try {
-    const businessId = (req as any).businessId;
-    const userId = (req as any).userId;
+    const businessId = req.user!.businessId;
+    const userId = req.user!.userId;
     const { id } = req.params;
     const { type, quantity, unitCost, notes, appointmentId } = req.body;
 
     const product = await prisma.product.findUnique({
-      where: { id },
+      where: { id, businessId },
     });
 
     if (!product) {
       return res.status(404).json({ error: 'Produto não encontrado' });
     }
+
+    await requireReferences(businessId, { appointmentId: appointmentId ?? undefined });
 
     const isIncoming = ['PURCHASE', 'RETURN', 'ADJUSTMENT'].includes(type) && quantity > 0;
     const quantityChange = isIncoming ? Math.abs(quantity) : -Math.abs(quantity);
@@ -183,13 +203,14 @@ router.post('/products/:id/movement', async (req: Request, res: Response) => {
         },
       }),
       prisma.product.update({
-        where: { id },
+        where: { id, businessId },
         data: { currentStock: newStock },
       }),
     ]);
 
     res.json({ movement, product: updatedProduct });
   } catch (error) {
+    if (error instanceof AppError) return res.status(error.statusCode).json({ error: error.message });
     res.status(500).json({ error: 'Erro ao registrar movimentação' });
   }
 });
@@ -197,17 +218,25 @@ router.post('/products/:id/movement', async (req: Request, res: Response) => {
 // Link product to service
 router.post('/products/:productId/services/:serviceId', async (req: Request, res: Response) => {
   try {
+    const { businessId } = req.user!;
     const { productId, serviceId } = req.params;
     const { quantityUsed } = req.body;
 
+    await requireReferences(businessId, { productId, serviceId });
+
     const serviceProduct = await prisma.serviceProduct.upsert({
-      where: { serviceId_productId: { serviceId, productId } },
+      where: {
+        serviceId_productId: { serviceId, productId },
+        service: { businessId },
+        product: { businessId },
+      },
       create: { serviceId, productId, quantityUsed },
       update: { quantityUsed },
     });
 
     res.json(serviceProduct);
   } catch (error) {
+    if (error instanceof AppError) return res.status(error.statusCode).json({ error: error.message });
     res.status(500).json({ error: 'Erro ao vincular produto' });
   }
 });
@@ -215,14 +244,22 @@ router.post('/products/:productId/services/:serviceId', async (req: Request, res
 // Remove product from service
 router.delete('/products/:productId/services/:serviceId', async (req: Request, res: Response) => {
   try {
+    const { businessId } = req.user!;
     const { productId, serviceId } = req.params;
 
-    await prisma.serviceProduct.delete({
-      where: { serviceId_productId: { serviceId, productId } },
+    await requireReferences(businessId, { productId, serviceId });
+
+    const result = await prisma.serviceProduct.deleteMany({
+      where: { serviceId, productId, service: { businessId }, product: { businessId } },
     });
+
+    if (!result.count) {
+      return res.status(404).json({ error: 'Vínculo não encontrado' });
+    }
 
     res.json({ success: true });
   } catch (error) {
+    if (error instanceof AppError) return res.status(error.statusCode).json({ error: error.message });
     res.status(500).json({ error: 'Erro ao desvincular produto' });
   }
 });
@@ -230,7 +267,7 @@ router.delete('/products/:productId/services/:serviceId', async (req: Request, r
 // Get low stock alerts
 router.get('/alerts/low-stock', async (req: Request, res: Response) => {
   try {
-    const businessId = (req as any).businessId;
+    const businessId = req.user!.businessId;
 
     const products = await prisma.product.findMany({
       where: { businessId, isActive: true },
@@ -254,7 +291,7 @@ router.get('/alerts/low-stock', async (req: Request, res: Response) => {
 // Inventory stats
 router.get('/stats', async (req: Request, res: Response) => {
   try {
-    const businessId = (req as any).businessId;
+    const businessId = req.user!.businessId;
 
     const [products, movements] = await Promise.all([
       prisma.product.findMany({
@@ -262,7 +299,7 @@ router.get('/stats', async (req: Request, res: Response) => {
       }),
       prisma.stockMovement.findMany({
         where: {
-          businessId,
+          ...movementScope(businessId),
           createdAt: { gte: new Date(new Date().setMonth(new Date().getMonth() - 1)) },
         },
       }),
@@ -313,11 +350,14 @@ router.get('/stats', async (req: Request, res: Response) => {
 // Stock movement history
 router.get('/movements', async (req: Request, res: Response) => {
   try {
-    const businessId = (req as any).businessId;
+    const businessId = req.user!.businessId;
     const { productId, type, startDate, endDate, limit = '50' } = req.query;
 
-    const where: any = { businessId };
-    if (productId) where.productId = productId;
+    const where: any = movementScope(businessId);
+    if (productId !== undefined) {
+      await requireReferences(businessId, { productId: productId as string });
+      where.productId = productId;
+    }
     if (type) where.type = type;
     if (startDate || endDate) {
       where.createdAt = {};
@@ -337,6 +377,7 @@ router.get('/movements', async (req: Request, res: Response) => {
 
     res.json(movements);
   } catch (error) {
+    if (error instanceof AppError) return res.status(error.statusCode).json({ error: error.message });
     res.status(500).json({ error: 'Erro ao buscar movimentações' });
   }
 });

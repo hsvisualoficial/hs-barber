@@ -1,5 +1,6 @@
 import { prisma, logger } from '../../config';
 import { AppError } from '../../common/errors';
+import { appointmentScope, requireClient, requireProfessional } from '../../common/tenant';
 
 interface CreateClientDTO {
   businessId: string;
@@ -32,6 +33,9 @@ export class ClientsService {
    * Create or get existing client
    */
   async createOrGet(data: CreateClientDTO): Promise<any> {
+    if (data.preferredProfessionalId) {
+      await requireProfessional(data.businessId, data.preferredProfessionalId);
+    }
     const normalizedPhone = data.phone.replace(/\D/g, '');
 
     // Check if client exists
@@ -46,7 +50,7 @@ export class ClientsService {
       // Update name if it was auto-generated
       if (client.name === 'Novo Cliente' && data.name !== 'Novo Cliente') {
         client = await prisma.client.update({
-          where: { id: client.id },
+          where: { id: client.id, businessId: data.businessId },
           data: { name: data.name },
         });
       }
@@ -112,6 +116,7 @@ export class ClientsService {
         where,
         include: {
           appointments: {
+            where: appointmentScope(businessId),
             take: 5,
             orderBy: { startTime: 'desc' },
             include: {
@@ -137,11 +142,12 @@ export class ClientsService {
   /**
    * Get client by ID with full history
    */
-  async getById(id: string): Promise<any> {
+  async getById(id: string, businessId: string): Promise<any> {
     const client = await prisma.client.findUnique({
-      where: { id },
+      where: { id, businessId },
       include: {
         appointments: {
+          where: appointmentScope(businessId),
           orderBy: { startTime: 'desc' },
           include: {
             service: true,
@@ -149,6 +155,7 @@ export class ClientsService {
           },
         },
         messages: {
+          where: { businessId },
           take: 50,
           orderBy: { createdAt: 'desc' },
         },
@@ -181,9 +188,13 @@ export class ClientsService {
   /**
    * Update client
    */
-  async update(id: string, data: UpdateClientDTO): Promise<any> {
+  async update(id: string, businessId: string, data: UpdateClientDTO): Promise<any> {
+    await requireClient(businessId, id);
+    if (data.preferredProfessionalId) {
+      await requireProfessional(businessId, data.preferredProfessionalId);
+    }
     const client = await prisma.client.update({
-      where: { id },
+      where: { id, businessId },
       data: {
         ...(data.name && { name: data.name }),
         ...(data.phone && { phone: data.phone.replace(/\D/g, '') }),
@@ -202,13 +213,38 @@ export class ClientsService {
   /**
    * Delete client (hard delete - GDPR compliance)
    */
-  async delete(id: string): Promise<void> {
-    // First delete related data
-    await prisma.$transaction([
-      prisma.message.deleteMany({ where: { clientId: id } }),
-      prisma.appointment.deleteMany({ where: { clientId: id } }),
-      prisma.client.delete({ where: { id } }),
-    ]);
+  async delete(id: string, businessId: string): Promise<void> {
+    // Uma exclusão em cascata também pode atingir vínculos antigos de outra empresa.
+    const redemption = { client: { businessId }, reward: { program: { businessId } } };
+    const where = {
+      id,
+      businessId,
+      messages: { every: { businessId } },
+      appointments: {
+        every: {
+          businessId,
+          payments: { every: { businessId } },
+          NOT: { rating: { businessId: { not: businessId } } },
+        },
+      },
+      payments: { every: { businessId } },
+      ratings: { every: { businessId } },
+      waitlistEntries: { every: { businessId } },
+      automationLogs: { every: { automation: { businessId } } },
+      campaignRecipients: { every: { campaign: { businessId } } },
+      loyaltyRedemptions: { every: { ...redemption, loyaltyPoints: { businessId } } },
+      OR: [
+        { loyaltyPoints: null },
+        { loyaltyPoints: { businessId, redemptions: { every: redemption } } },
+      ],
+    };
+    await prisma.$transaction(async tx => {
+      const client = await tx.client.findUnique({ where, select: { id: true } });
+      if (!client) throw new AppError('Cliente não encontrado', 404);
+      await tx.message.deleteMany({ where: { clientId: id, businessId } });
+      await tx.appointment.deleteMany({ where: { clientId: id, businessId } });
+      await tx.client.delete({ where });
+    });
 
     logger.info({ clientId: id }, 'Client deleted');
   }
@@ -216,9 +252,11 @@ export class ClientsService {
   /**
    * Update client stats after appointment
    */
-  async updateStats(clientId: string): Promise<void> {
+  async updateStats(clientId: string, businessId: string): Promise<void> {
+    await requireClient(businessId, clientId);
     const appointments = await prisma.appointment.findMany({
       where: {
+        ...appointmentScope(businessId),
         clientId,
         status: 'COMPLETED',
       },
@@ -236,7 +274,7 @@ export class ClientsService {
     const lastVisitAt = appointments[0]?.startTime || null;
 
     await prisma.client.update({
-      where: { id: clientId },
+      where: { id: clientId, businessId },
       data: {
         totalAppointments,
         totalSpent: String(totalSpent),
