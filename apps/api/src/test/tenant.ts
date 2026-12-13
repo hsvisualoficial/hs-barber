@@ -52,6 +52,9 @@ function compares(value: any, filter: any): boolean {
   if (filter === null) return value == null;
   if (filter instanceof Date) return value?.valueOf() === filter.valueOf();
   if (typeof filter !== 'object') return value === filter;
+  if (filter.mode === 'insensitive' && typeof filter.equals === 'string') {
+    return typeof value === 'string' && value.toLowerCase() === filter.equals.toLowerCase();
+  }
   return Object.entries<any>(filter).every(([op, v]) => {
     switch (op) {
       case 'mode': return true;
@@ -164,6 +167,17 @@ vi.mock('../config', () => ({
   prisma, redis, env, bullmqConnection: {},
   logger: pino({ enabled: false }),
 }));
+// Os testes antigos tratam de isolamento e não descrevem a sessão: assumem um usuário ativo.
+// Quando o cadastro de teste informa a situação da senha, vale a regra real.
+vi.mock('../common/middleware/session', async importOriginal => {
+  const real = await importOriginal<typeof import('../common/middleware/session')>();
+  return {
+    loadSession: async (userId: string, businessId: string) =>
+      db.user?.some(row => row.id === userId && row.passwordProvisional !== undefined)
+        ? real.loadSession(userId, businessId)
+        : { id: userId, businessId, isActive: true, passwordProvisional: false, passwordChangedAt: null, business: { status: 'ACTIVE' } },
+  };
+});
 vi.mock('bullmq', () => ({
   Queue: class { add = queued; remove = queued; getJob = vi.fn(); },
   Worker: class {
@@ -194,6 +208,8 @@ beforeEach(() => {
   for (const key of Object.keys(db)) delete db[key];
   writes.length = 0;
   vi.clearAllMocks();
+  // O acesso agora exige sessão aberta no Redis.
+  redis.get.mockImplementation(async (key: string) => (key.startsWith('refresh:') ? 'sessao' : undefined));
 });
 
 afterAll(async () => {

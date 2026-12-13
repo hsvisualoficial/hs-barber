@@ -19,6 +19,7 @@ import { marketingRoutes } from './modules/marketing';
 import { loyaltyRoutes } from './modules/loyalty';
 import { inventoryRoutes } from './modules/inventory';
 import { professionalRoutes } from './modules/professional';
+import { managerRoutes } from './modules/manager';
 import { authMiddleware } from './common/middleware/auth.middleware';
 
 // Create Express app
@@ -118,6 +119,7 @@ app.use('/api/marketing', authMiddleware, marketingRoutes);
 app.use('/api/loyalty', authMiddleware, loyaltyRoutes);
 app.use('/api/inventory', authMiddleware, inventoryRoutes);
 app.use('/api/professional', authMiddleware, professionalRoutes);
+app.use('/api/manager', managerRoutes);
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

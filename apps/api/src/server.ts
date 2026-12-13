@@ -1,5 +1,5 @@
 import { app } from './app';
-import { env, logger, connectDatabase, connectRedis } from './config';
+import { env, logger, connectDatabase, connectRedis, runMigrations, initManager } from './config';
 import { initAutomationWorkers } from './modules/automation';
 import { initWaitlistWorkers } from './modules/waitlist';
 import { initMarketingWorkers } from './modules/marketing';
@@ -12,6 +12,10 @@ async function bootstrap(): Promise<void> {
 
     // Connect to database
     await connectDatabase();
+
+    // Atualiza o banco e cria o primeiro gestor antes de aceitar acessos
+    await runMigrations();
+    await initManager();
 
     // Connect to Redis
     await connectRedis();
@@ -29,7 +33,7 @@ async function bootstrap(): Promise<void> {
       logger.info(`🔗 Health check: http://localhost:${PORT}/api/health`);
     });
   } catch (error) {
-    logger.fatal({ error }, '❌ Failed to start server');
+    logger.fatal({ err: error }, '❌ Failed to start server');
     process.exit(1);
   }
 }

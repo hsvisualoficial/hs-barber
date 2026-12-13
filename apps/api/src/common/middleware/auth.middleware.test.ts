@@ -5,6 +5,9 @@ import jwt from 'jsonwebtoken';
 import type { Response } from 'express';
 
 // Mock dependencies
+vi.mock('./session', () => ({
+  loadSession: vi.fn(async () => ({ isActive: true, passwordProvisional: false, business: { status: 'ACTIVE' } })),
+}));
 vi.mock('../../config', () => ({
   env: {
     JWT_SECRET: 'test-secret-key',
@@ -24,7 +27,7 @@ describe('authMiddleware', () => {
     mockNext = vi.fn();
   });
 
-  it('should populate req.user when valid JWT is provided', () => {
+  it('should populate req.user when valid JWT is provided', async () => {
     const token = jwt.sign(
       {
         userId: 'user-123',
@@ -37,7 +40,7 @@ describe('authMiddleware', () => {
 
     mockReq.headers.authorization = `Bearer ${token}`;
 
-    authMiddleware(mockReq, mockRes, mockNext);
+    await authMiddleware(mockReq, mockRes, mockNext);
 
     expect(mockReq.user).toEqual({
       userId: 'user-123',
@@ -47,41 +50,41 @@ describe('authMiddleware', () => {
     expect(mockNext).toHaveBeenCalledWith();
   });
 
-  it('should throw error when no authorization header is provided', () => {
-    authMiddleware(mockReq, mockRes, mockNext);
+  it('should throw error when no authorization header is provided', async () => {
+    await authMiddleware(mockReq, mockRes, mockNext);
 
     expect(mockNext).toHaveBeenCalledWith(expect.any(AuthenticationError));
     expect(mockNext.mock.calls[0][0].message).toBe('Token não fornecido');
   });
 
-  it('should throw error when token is malformed', () => {
+  it('should throw error when token is malformed', async () => {
     mockReq.headers.authorization = 'InvalidToken';
 
-    authMiddleware(mockReq, mockRes, mockNext);
+    await authMiddleware(mockReq, mockRes, mockNext);
 
     expect(mockNext).toHaveBeenCalledWith(expect.any(AuthenticationError));
     expect(mockNext.mock.calls[0][0].message).toBe('Token mal formatado');
   });
 
-  it('should throw error when authorization scheme is not Bearer', () => {
+  it('should throw error when authorization scheme is not Bearer', async () => {
     mockReq.headers.authorization = 'Basic invalid-token';
 
-    authMiddleware(mockReq, mockRes, mockNext);
+    await authMiddleware(mockReq, mockRes, mockNext);
 
     expect(mockNext).toHaveBeenCalledWith(expect.any(AuthenticationError));
     expect(mockNext.mock.calls[0][0].message).toBe('Token mal formatado');
   });
 
-  it('should throw error when token is invalid', () => {
+  it('should throw error when token is invalid', async () => {
     mockReq.headers.authorization = 'Bearer invalid.jwt.token';
 
-    authMiddleware(mockReq, mockRes, mockNext);
+    await authMiddleware(mockReq, mockRes, mockNext);
 
     expect(mockNext).toHaveBeenCalledWith(expect.any(AuthenticationError));
     expect(mockNext.mock.calls[0][0].message).toBe('Token inválido');
   });
 
-  it('should support multiple user roles', () => {
+  it('should support multiple user roles', async () => {
     const token = jwt.sign(
       {
         userId: 'user-789',
@@ -94,7 +97,7 @@ describe('authMiddleware', () => {
 
     mockReq.headers.authorization = `Bearer ${token}`;
 
-    authMiddleware(mockReq, mockRes, mockNext);
+    await authMiddleware(mockReq, mockRes, mockNext);
 
     expect(mockReq.user.role).toBe('PROFESSIONAL');
     expect(mockNext).toHaveBeenCalledWith();
@@ -102,7 +105,7 @@ describe('authMiddleware', () => {
 });
 
 describe('Multi-tenant isolation', () => {
-  it('should correctly separate users from different businesses', () => {
+  it('should correctly separate users from different businesses', async () => {
     const businessAToken = jwt.sign(
       { userId: 'user-A', businessId: 'business-A', role: 'ADMIN', phone: '+111' },
       'test-secret-key'
@@ -119,8 +122,8 @@ describe('Multi-tenant isolation', () => {
     const mockNextA = vi.fn();
     const mockNextB = vi.fn();
 
-    authMiddleware(reqA, {} as Response, mockNextA);
-    authMiddleware(reqB, {} as Response, mockNextB);
+    await authMiddleware(reqA, {} as Response, mockNextA);
+    await authMiddleware(reqB, {} as Response, mockNextB);
 
     // Each user should only have access to their own business
     expect(reqA.user.businessId).toBe('business-A');

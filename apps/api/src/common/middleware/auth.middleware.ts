@@ -1,15 +1,23 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../../config';
-import { AuthenticationError, NotFoundError } from '../errors';
+import { AuthenticationError, NotFoundError, AuthorizationError } from '../errors';
 import type { JWTPayload } from '@bela360/shared';
 import { UserRole } from '@prisma/client';
+import { loadSession } from './session';
 
-export function authMiddleware(
+function issuedBeforePasswordChange(token: unknown, changedAt?: Date | null): boolean {
+  const iat = (token as { iat?: number }).iat;
+  return !!changedAt && typeof iat === 'number' && iat < Math.floor(changedAt.getTime() / 1000);
+}
+
+const PROVISIONAL_ALLOWED_PATHS = ['/api/auth/change-password', '/api/auth/me', '/api/auth/logout'];
+
+export async function authMiddleware(
   req: Request,
   _res: Response,
   next: NextFunction
-): void {
+): Promise<void> {
   try {
     const authHeader = req.headers.authorization;
 
@@ -43,6 +51,30 @@ export function authMiddleware(
       if (supplied !== undefined && supplied !== decoded.businessId) {
         throw new NotFoundError('Estabelecimento');
       }
+    }
+
+    // Conferido a cada acesso: sair, trocar senha e bloquear valem na hora
+    const user = await loadSession(decoded.userId, decoded.businessId);
+    if (!user || !user.isActive) {
+      throw new AuthenticationError('Sessão encerrada. Faça login novamente.');
+    }
+
+    if (user.business?.status === 'BLOCKED') {
+      throw new AuthorizationError('Estabelecimento bloqueado. Entre em contato com o suporte.');
+    }
+
+    // Token emitido antes da última troca de senha deixa de valer
+    if (issuedBeforePasswordChange(decoded, user.passwordChangedAt)) {
+      throw new AuthenticationError('Senha alterada. Faça login novamente.');
+    }
+
+    // Check provisional password - only allow change-password, me, logout, refresh
+    const isProvisional = user.passwordProvisional === true;
+    // req.path vem sem o prefixo do roteador; comparar o endereço completo.
+    const path = (req.originalUrl ?? '').split('?')[0].replace(/\/+$/, '').toLowerCase();
+    const isAllowedPath = PROVISIONAL_ALLOWED_PATHS.includes(path);
+    if (isProvisional && !isAllowedPath) {
+      throw new AuthorizationError('Senha provisória detectada. Você deve alterar sua senha antes de continuar.');
     }
 
     req.user = {

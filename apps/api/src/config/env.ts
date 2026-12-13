@@ -33,6 +33,10 @@ const envSchema = z.object({
   // Rate Limiting
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(60000),
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().default(100),
+
+  // Admin (Manager) - Optional: if set, creates first manager on startup
+  ADMIN_EMAIL: z.preprocess(v => v || undefined, z.string().email().optional()),
+  ADMIN_PASSWORD: z.preprocess(v => v || undefined, z.string().min(12).optional()),
 });
 
 export type Env = z.infer<typeof envSchema>;

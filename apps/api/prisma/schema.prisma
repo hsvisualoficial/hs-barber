@@ -26,6 +26,7 @@ enum BusinessStatus {
   PENDING
   ACTIVE
   SUSPENDED
+  BLOCKED
   CANCELLED
 }
 
@@ -142,9 +143,15 @@ model User {
   isActive     Boolean   @default(true)
 
   // Authentication
-  otpCode      String?
-  otpExpiresAt DateTime?
-  lastLoginAt  DateTime?
+  otpCode           String?
+  otpExpiresAt      DateTime?
+  lastLoginAt       DateTime?
+  passwordHash      String?
+  passwordSalt      String?
+  passwordProvisional Boolean   @default(false)
+  passwordChangedAt DateTime?
+  failedLoginAttempts Int       @default(0)
+  lockedUntil       DateTime?
 
   // Professional specific
   color        String?   // Calendar color
@@ -180,6 +187,7 @@ model User {
   @@unique([businessId, phone])
   @@index([businessId])
   @@index([phone])
+  @@index([email])
   @@map("users")
 }
 
@@ -1414,4 +1422,27 @@ model ContentTemplate {
   @@index([businessId])
   @@index([category])
   @@map("content_templates")
+}
+
+// ============================================
+// MANAGER MODEL (Platform Admin)
+// ============================================
+
+model Manager {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  name              String
+  passwordHash      String
+  passwordSalt      String
+  passwordChangedAt DateTime?
+  isActive          Boolean   @default(true)
+  lastLoginAt       DateTime?
+  failedLoginAttempts Int     @default(0)
+  lockedUntil       DateTime?
+
+  // Timestamps
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@map("managers")
 }
