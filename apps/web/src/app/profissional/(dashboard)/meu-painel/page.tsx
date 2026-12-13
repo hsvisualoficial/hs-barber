@@ -162,74 +162,74 @@ export default function ProfessionalDashboardPage() {
       )}
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl p-5 border border-gray-200">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 bg-blue-100 rounded-lg">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white rounded-xl p-4 sm:p-5 border border-gray-200 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
+            <div className="p-2 bg-blue-100 rounded-lg shrink-0">
               <Calendar className="w-5 h-5 text-blue-600" />
             </div>
-            <span className="text-gray-600 text-sm">Hoje</span>
+            <span className="text-gray-600 text-xs sm:text-sm truncate">Hoje</span>
           </div>
-          <p className="text-2xl font-bold text-gray-800">{stats.todayAppointments}</p>
-          <p className="text-sm text-gray-500">atendimentos</p>
+          <p className="text-xl sm:text-2xl font-bold text-gray-800">{stats.todayAppointments}</p>
+          <p className="text-xs sm:text-sm text-gray-500">atendimentos</p>
         </div>
 
-        <div className="bg-white rounded-xl p-5 border border-gray-200">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 bg-purple-100 rounded-lg">
+        <div className="bg-white rounded-xl p-4 sm:p-5 border border-gray-200 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
+            <div className="p-2 bg-purple-100 rounded-lg shrink-0">
               <TrendingUp className="w-5 h-5 text-purple-600" />
             </div>
-            <span className="text-gray-600 text-sm">Semana</span>
+            <span className="text-gray-600 text-xs sm:text-sm truncate">Semana</span>
           </div>
-          <p className="text-2xl font-bold text-gray-800">{stats.weekAppointments}</p>
-          <p className="text-sm text-gray-500">atendimentos</p>
+          <p className="text-xl sm:text-2xl font-bold text-gray-800">{stats.weekAppointments}</p>
+          <p className="text-xs sm:text-sm text-gray-500">atendimentos</p>
         </div>
 
-        <div className="bg-white rounded-xl p-5 border border-gray-200">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 bg-green-100 rounded-lg">
+        <div className="bg-white rounded-xl p-4 sm:p-5 border border-gray-200 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
+            <div className="p-2 bg-green-100 rounded-lg shrink-0">
               <DollarSign className="w-5 h-5 text-green-600" />
             </div>
-            <span className="text-gray-600 text-sm">Faturado</span>
+            <span className="text-gray-600 text-xs sm:text-sm truncate">Faturado</span>
           </div>
-          <p className="text-2xl font-bold text-gray-800">{formatCurrency(stats.monthRevenue)}</p>
-          <p className="text-sm text-gray-500">este mes</p>
+          <p className="text-lg sm:text-2xl font-bold text-gray-800 break-words">{formatCurrency(stats.monthRevenue)}</p>
+          <p className="text-xs sm:text-sm text-gray-500">este mes</p>
         </div>
 
-        <div className="bg-white rounded-xl p-5 border border-gray-200">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 bg-yellow-100 rounded-lg">
+        <div className="bg-white rounded-xl p-4 sm:p-5 border border-gray-200 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
+            <div className="p-2 bg-yellow-100 rounded-lg shrink-0">
               <DollarSign className="w-5 h-5 text-yellow-600" />
             </div>
-            <span className="text-gray-600 text-sm">Comissao</span>
+            <span className="text-gray-600 text-xs sm:text-sm truncate">Comissao</span>
           </div>
-          <p className="text-2xl font-bold text-gray-800">{formatCurrency(stats.pendingCommission)}</p>
-          <p className="text-sm text-gray-500">a receber</p>
+          <p className="text-lg sm:text-2xl font-bold text-gray-800 break-words">{formatCurrency(stats.pendingCommission)}</p>
+          <p className="text-xs sm:text-sm text-gray-500">a receber</p>
         </div>
       </div>
 
       {/* Secondary Stats */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white rounded-xl p-5 border border-gray-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm">Meus Clientes</p>
-              <p className="text-2xl font-bold text-gray-800 mt-1">{stats.totalClients}</p>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="bg-white rounded-xl p-4 sm:p-5 border border-gray-200 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-gray-600 text-xs sm:text-sm">Meus Clientes</p>
+              <p className="text-xl sm:text-2xl font-bold text-gray-800 mt-1">{stats.totalClients}</p>
             </div>
-            <div className="p-3 bg-indigo-100 rounded-full">
-              <Users className="w-6 h-6 text-indigo-600" />
+            <div className="p-2.5 sm:p-3 bg-indigo-100 rounded-full shrink-0">
+              <Users className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-600" />
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-5 border border-gray-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm">Avaliacao Media</p>
-              <p className="text-2xl font-bold text-gray-800 mt-1">{stats.averageRating.toFixed(1)}</p>
+        <div className="bg-white rounded-xl p-4 sm:p-5 border border-gray-200 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-gray-600 text-xs sm:text-sm">Avaliacao Media</p>
+              <p className="text-xl sm:text-2xl font-bold text-gray-800 mt-1">{stats.averageRating.toFixed(1)}</p>
             </div>
-            <div className="p-3 bg-yellow-100 rounded-full">
-              <Star className="w-6 h-6 text-yellow-500" />
+            <div className="p-2.5 sm:p-3 bg-yellow-100 rounded-full shrink-0">
+              <Star className="w-5 h-5 sm:w-6 sm:h-6 text-yellow-500" />
             </div>
           </div>
         </div>
@@ -241,7 +241,7 @@ export default function ProfessionalDashboardPage() {
           <h2 className="font-semibold text-gray-800">Agenda de Hoje</h2>
           <Link
             href="/profissional/agenda"
-            className="text-indigo-600 text-sm font-medium flex items-center gap-1 hover:underline"
+            className="min-h-[44px] lg:min-h-0 text-indigo-600 text-sm font-medium flex items-center gap-1 hover:underline"
           >
             Ver completa <ChevronRight className="w-4 h-4" />
           </Link>

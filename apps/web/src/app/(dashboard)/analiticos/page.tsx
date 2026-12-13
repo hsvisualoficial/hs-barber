@@ -72,18 +72,18 @@ function StatCard({
   }
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-gray-500">{title}</span>
-        <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-          <Icon className="w-5 h-5 text-purple-600" />
+    <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs sm:text-sm font-medium text-gray-500">{title}</span>
+        <div className="w-9 h-9 sm:w-10 sm:h-10 bg-purple-100 rounded-lg flex items-center justify-center shrink-0">
+          <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
         </div>
       </div>
-      <div className="mt-4">
-        <span className="text-3xl font-bold text-gray-800">{value}</span>
-        {subtitle && <p className="text-sm text-gray-500 mt-1">{subtitle}</p>}
+      <div className="mt-3 sm:mt-4">
+        <span className="text-xl sm:text-3xl font-bold text-gray-800 break-words">{value}</span>
+        {subtitle && <p className="text-xs sm:text-sm text-gray-500 mt-1">{subtitle}</p>}
         {trend && trendValue && (
-          <div className={`flex items-center gap-1 mt-2 text-sm ${
+          <div className={`flex items-center gap-1 mt-2 text-xs sm:text-sm ${
             trend === 'up' ? 'text-green-600' : 'text-red-600'
           }`}>
             {trend === 'up' ? (
@@ -234,18 +234,18 @@ export default function AnaliticosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Analíticos</h1>
           <p className="text-gray-600">Acompanhe o desempenho do seu negócio</p>
         </div>
-        <div className="flex items-center gap-4">
-          <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 w-full sm:w-auto">
+          <div className="grid grid-cols-3 sm:flex gap-2 w-full sm:w-auto">
             {(['today', 'week', 'month'] as const).map((period) => (
               <button
                 key={period}
                 onClick={() => setSelectedPeriod(period)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`min-h-[44px] lg:min-h-0 px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                   selectedPeriod === period
                     ? 'bg-purple-600 text-white'
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
@@ -260,7 +260,7 @@ export default function AnaliticosPage() {
       </div>
 
       {/* Main Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard
           title="Receita"
           value={currentStats ? formatCurrency(currentStats.revenue) : '-'}
@@ -482,7 +482,7 @@ export default function AnaliticosPage() {
                   <button
                     onClick={handleSendBirthdayCampaign}
                     disabled={sendingCampaign === 'birthday'}
-                    className="mt-3 px-4 py-2 bg-pink-600 text-white rounded-lg text-sm font-medium hover:bg-pink-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                    className="mt-3 w-full sm:w-auto min-h-[44px] lg:min-h-0 px-4 py-2 bg-pink-600 text-white rounded-lg text-sm font-medium hover:bg-pink-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     {sendingCampaign === 'birthday' ? (
                       <>
@@ -513,7 +513,7 @@ export default function AnaliticosPage() {
                   <button
                     onClick={handleSendReactivationCampaign}
                     disabled={sendingCampaign === 'reactivation'}
-                    className="mt-3 px-4 py-2 bg-orange-600 text-white rounded-lg text-sm font-medium hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                    className="mt-3 w-full sm:w-auto min-h-[44px] lg:min-h-0 px-4 py-2 bg-orange-600 text-white rounded-lg text-sm font-medium hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     {sendingCampaign === 'reactivation' ? (
                       <>

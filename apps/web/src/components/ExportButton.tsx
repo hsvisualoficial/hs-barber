@@ -25,11 +25,11 @@ export function ExportButton({ onExport, disabled, loading }: ExportButtonProps)
   };
 
   return (
-    <div className="relative">
+    <div className="relative w-full sm:w-auto">
       <button
         onClick={() => setIsOpen(!isOpen)}
         disabled={disabled || loading}
-        className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full sm:w-auto min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {loading ? (
           <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-purple-600" />
@@ -52,7 +52,7 @@ export function ExportButton({ onExport, disabled, loading }: ExportButtonProps)
                 <button
                   key={format}
                   onClick={() => handleExport(format)}
-                  className="flex w-full items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  className="flex w-full min-h-[44px] lg:min-h-0 items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                 >
                   {icon}
                   <span>{label}</span>

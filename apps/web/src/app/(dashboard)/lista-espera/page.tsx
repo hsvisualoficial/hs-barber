@@ -92,19 +92,19 @@ export default function ListaEsperaPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Clock className="h-6 w-6 text-blue-500" />
+            <Clock className="h-6 w-6 text-blue-500 shrink-0" />
             Lista de Espera
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-sm sm:text-base text-muted-foreground">
             Gerencie clientes aguardando horários disponíveis
           </p>
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+          className="w-full sm:w-auto min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
         >
           <UserPlus className="h-4 w-4" />
           Adicionar
@@ -112,27 +112,108 @@ export default function ListaEsperaPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="bg-card rounded-lg border p-4">
-          <p className="text-sm text-muted-foreground">Aguardando</p>
-          <p className="text-2xl font-bold text-yellow-500">
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
+        <div className="bg-card rounded-lg border p-3 sm:p-4">
+          <p className="text-xs sm:text-sm text-muted-foreground">Aguardando</p>
+          <p className="text-xl sm:text-2xl font-bold text-yellow-500">
             {entries.filter(e => e.status === 'WAITING').length}
           </p>
         </div>
-        <div className="bg-card rounded-lg border p-4">
-          <p className="text-sm text-muted-foreground">Notificados</p>
-          <p className="text-2xl font-bold text-blue-500">
+        <div className="bg-card rounded-lg border p-3 sm:p-4">
+          <p className="text-xs sm:text-sm text-muted-foreground">Notificados</p>
+          <p className="text-xl sm:text-2xl font-bold text-blue-500">
             {entries.filter(e => e.status === 'NOTIFIED').length}
           </p>
         </div>
-        <div className="bg-card rounded-lg border p-4">
-          <p className="text-sm text-muted-foreground">Total na Lista</p>
-          <p className="text-2xl font-bold">{entries.length}</p>
+        <div className="bg-card rounded-lg border p-3 sm:p-4">
+          <p className="text-xs sm:text-sm text-muted-foreground">Total na Lista</p>
+          <p className="text-xl sm:text-2xl font-bold">{entries.length}</p>
         </div>
       </div>
 
-      {/* Waitlist Table */}
-      <div className="bg-card rounded-lg border overflow-hidden">
+      {/* Mobile Waitlist Cards */}
+      <div className="md:hidden space-y-3">
+        {entries.map((entry, index) => {
+          const PeriodIcon = periodIcons[entry.desiredPeriod as keyof typeof periodIcons] || Clock;
+          return (
+            <div key={entry.id} className="bg-card rounded-lg border p-4 space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium text-muted-foreground">#{index + 1}</span>
+                    <p className="font-medium truncate">{entry.client.name}</p>
+                  </div>
+                  <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
+                    <Phone className="h-3 w-3 shrink-0" />
+                    {entry.client.phone}
+                  </p>
+                </div>
+                <span
+                  className={`px-2 py-1 rounded-full text-xs font-medium shrink-0 ${
+                    entry.status === 'WAITING'
+                      ? 'bg-yellow-100 text-yellow-700'
+                      : entry.status === 'NOTIFIED'
+                      ? 'bg-blue-100 text-blue-700'
+                      : 'bg-green-100 text-green-700'
+                  }`}
+                >
+                  {entry.status === 'WAITING' ? 'Aguardando' :
+                   entry.status === 'NOTIFIED' ? 'Notificado' : 'Convertido'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-sm pt-2 border-t">
+                <div>
+                  <p className="text-xs text-muted-foreground">Serviço</p>
+                  <p className="font-medium">{entry.service.name}</p>
+                  {entry.professional && (
+                    <p className="text-xs text-muted-foreground">c/ {entry.professional.name}</p>
+                  )}
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Data e Período</p>
+                  <p className="flex items-center gap-1">
+                    <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                    {new Date(entry.desiredDate).toLocaleDateString('pt-BR')}
+                  </p>
+                  <p className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
+                    <PeriodIcon className="h-3.5 w-3.5 shrink-0" />
+                    {periodLabels[entry.desiredPeriod as keyof typeof periodLabels]}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex gap-2 pt-1">
+                {entry.status === 'WAITING' && (
+                  <button
+                    onClick={() => handleNotify(entry.id)}
+                    className="flex-1 min-h-[44px] flex items-center justify-center gap-2 px-3 py-2 border border-blue-200 bg-blue-50 text-blue-600 rounded-lg text-sm font-medium"
+                  >
+                    <Phone className="h-4 w-4" />
+                    Notificar
+                  </button>
+                )}
+                <button
+                  onClick={() => handleRemove(entry.id)}
+                  className="flex-1 min-h-[44px] flex items-center justify-center gap-2 px-3 py-2 border border-red-200 bg-red-50 text-red-600 rounded-lg text-sm font-medium"
+                >
+                  <X className="h-4 w-4" />
+                  Remover
+                </button>
+              </div>
+            </div>
+          );
+        })}
+
+        {entries.length === 0 && (
+          <div className="bg-card rounded-lg border p-8 text-center text-muted-foreground">
+            Nenhum cliente na lista de espera
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Waitlist Table */}
+      <div className="hidden md:block bg-card rounded-lg border overflow-hidden">
         <table className="w-full">
           <thead className="bg-muted/50">
             <tr>

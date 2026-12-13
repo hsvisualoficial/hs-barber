@@ -120,13 +120,13 @@ function StatCard({
         : 'text-gray-500';
 
   return (
-    <div className="rounded-lg border bg-card p-6 shadow-sm">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-muted-foreground">{name}</span>
-        <Icon className="h-5 w-5 text-muted-foreground" />
+    <div className="rounded-lg border bg-card p-4 sm:p-6 shadow-sm min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs sm:text-sm font-medium text-muted-foreground">{name}</span>
+        <Icon className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
       </div>
       <div className="mt-2">
-        <span className="text-3xl font-bold">{value}</span>
+        <span className="text-xl sm:text-3xl font-bold break-words">{value}</span>
         {change && <p className={`text-xs mt-1 ${changeColor}`}>{change}</p>}
       </div>
     </div>
@@ -154,9 +154,9 @@ function ChartCard({
   }
 
   return (
-    <div className="rounded-lg border bg-card shadow-sm p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold">{title}</h3>
+    <div className="rounded-lg border bg-card shadow-sm p-4 sm:p-6 min-w-0 overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h3 className="text-base sm:text-lg font-semibold">{title}</h3>
         {actions}
       </div>
       {children}
@@ -353,10 +353,10 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Dashboard</h1>
-          <p className="text-muted-foreground">
+          <p className="text-sm sm:text-base text-muted-foreground">
             Bem-vindo ao bela360. Aqui está o resumo do seu dia.
           </p>
         </div>
@@ -364,7 +364,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {loading
           ? Array(4)
               .fill(0)
@@ -444,23 +444,23 @@ export default function DashboardPage() {
           }
         >
           {serviceChartData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={250}>
+            <ResponsiveContainer width="100%" height={260}>
               <PieChart>
                 <Pie
                   data={serviceChartData}
                   cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={100}
+                  cy="45%"
+                  innerRadius={45}
+                  outerRadius={75}
                   paddingAngle={2}
                   dataKey="value"
-                  label={({ name, percent }) => `${name} (${((percent || 0) * 100).toFixed(0)}%)`}
                   labelLine={false}
                 >
                   {serviceChartData.map((_, index) => (
                     <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                   ))}
                 </Pie>
+                <Legend wrapperStyle={{ fontSize: '12px' }} />
                 <Tooltip
                   formatter={(value, name, props) =>
                     name === 'value'
@@ -493,7 +493,7 @@ export default function DashboardPage() {
             <BarChart data={professionalChartData} layout="vertical">
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis type="number" fontSize={12} />
-              <YAxis type="category" dataKey="name" fontSize={12} width={100} />
+              <YAxis type="category" dataKey="name" fontSize={12} width={80} />
               <Tooltip
                 formatter={(value, name) =>
                   name === 'receita' ? formatCurrency(value as number) : value
@@ -513,8 +513,8 @@ export default function DashboardPage() {
 
       {/* Upcoming Appointments */}
       <div className="rounded-lg border bg-card shadow-sm">
-        <div className="flex items-center justify-between border-b px-6 py-4">
-          <h2 className="text-lg font-semibold">Próximos Agendamentos de Hoje</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 sm:px-6 py-4">
+          <h2 className="text-base sm:text-lg font-semibold">Próximos Agendamentos de Hoje</h2>
           {todayAppointments.length > 0 && (
             <SimpleExportButton format="xlsx" label="Excel" onExport={handleExportAppointments} />
           )}
@@ -546,25 +546,25 @@ export default function DashboardPage() {
               return (
                 <div
                   key={appointment.id}
-                  className="flex items-center justify-between px-6 py-4"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-4"
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-medium">
+                  <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-medium">
                       {appointment.client?.name
                         ?.split(' ')
                         .map(n => n[0])
                         .join('')
                         .slice(0, 2) || '??'}
                     </div>
-                    <div>
-                      <p className="font-medium">{appointment.client?.name || 'Cliente'}</p>
-                      <p className="text-sm text-muted-foreground">
+                    <div className="min-w-0">
+                      <p className="font-medium truncate">{appointment.client?.name || 'Cliente'}</p>
+                      <p className="text-sm text-muted-foreground truncate">
                         {appointment.service?.name || 'Serviço'} •{' '}
                         {appointment.professional?.name || 'Profissional'}
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center justify-between sm:justify-end gap-4 pl-13 sm:pl-0">
                     <div className="flex items-center gap-1 text-sm font-medium text-muted-foreground">
                       <Clock className="h-4 w-4" />
                       {formatTime(appointment.startTime)}

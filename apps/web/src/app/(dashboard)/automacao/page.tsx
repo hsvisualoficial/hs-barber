@@ -90,18 +90,18 @@ export default function AutomacaoPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="bg-card rounded-lg border p-4">
-          <p className="text-sm text-muted-foreground">Mensagens Enviadas</p>
-          <p className="text-2xl font-bold text-green-500">{stats.sent}</p>
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
+        <div className="bg-card rounded-lg border p-3 sm:p-4">
+          <p className="text-xs sm:text-sm text-muted-foreground">Mensagens Enviadas</p>
+          <p className="text-xl sm:text-2xl font-bold text-green-500">{stats.sent}</p>
         </div>
-        <div className="bg-card rounded-lg border p-4">
-          <p className="text-sm text-muted-foreground">Pendentes</p>
-          <p className="text-2xl font-bold text-yellow-500">{stats.pending}</p>
+        <div className="bg-card rounded-lg border p-3 sm:p-4">
+          <p className="text-xs sm:text-sm text-muted-foreground">Pendentes</p>
+          <p className="text-xl sm:text-2xl font-bold text-yellow-500">{stats.pending}</p>
         </div>
-        <div className="bg-card rounded-lg border p-4">
-          <p className="text-sm text-muted-foreground">Falhas</p>
-          <p className="text-2xl font-bold text-red-500">{stats.failed}</p>
+        <div className="bg-card rounded-lg border p-3 sm:p-4">
+          <p className="text-xs sm:text-sm text-muted-foreground">Falhas</p>
+          <p className="text-xl sm:text-2xl font-bold text-red-500">{stats.failed}</p>
         </div>
       </div>
 
@@ -116,16 +116,16 @@ export default function AutomacaoPage() {
           return (
             <div
               key={automation.id}
-              className="bg-card rounded-lg border p-4 flex items-start justify-between gap-4"
+              className="bg-card rounded-lg border p-4 flex items-start justify-between gap-3 sm:gap-4"
             >
-              <div className="flex items-start gap-4">
-                <div className={`p-2 rounded-lg bg-muted ${typeInfo?.color}`}>
+              <div className="flex items-start gap-3 sm:gap-4 min-w-0">
+                <div className={`p-2 rounded-lg bg-muted shrink-0 ${typeInfo?.color}`}>
                   <Icon className="h-5 w-5" />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <h3 className="font-medium">{typeInfo?.name || automation.type}</h3>
-                  <p className="text-sm text-muted-foreground">{automation.template}</p>
-                  <div className="flex gap-4 text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground break-words">{automation.template}</p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     {automation.delayHours && (
                       <span>Enviar após: {automation.delayHours}h</span>
                     )}
@@ -141,7 +141,7 @@ export default function AutomacaoPage() {
 
               <button
                 onClick={() => toggleAutomation(automation.id)}
-                className="flex items-center gap-2 text-sm"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0 text-sm"
               >
                 {automation.isActive ? (
                   <ToggleRight className="h-8 w-8 text-green-500" />

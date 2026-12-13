@@ -181,61 +181,61 @@ export default function NotificacoesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Notificacoes</h1>
           <p className="text-gray-600">Acompanhe os lembretes e mensagens automaticas</p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+        <button className="w-full sm:w-auto min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
           <RefreshCw className="w-4 h-4" />
           Atualizar
         </button>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl border border-gray-200 p-6">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-500">Lembretes Hoje</span>
-            <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-              <Bell className="w-5 h-5 text-purple-600" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs sm:text-sm font-medium text-gray-500">Lembretes Hoje</span>
+            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-purple-100 rounded-lg flex items-center justify-center shrink-0">
+              <Bell className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
             </div>
           </div>
-          <p className="text-3xl font-bold text-gray-800 mt-4">{stats.todayReminders}</p>
-          <p className="text-sm text-gray-500 mt-1">mensagens enviadas</p>
+          <p className="text-2xl sm:text-3xl font-bold text-gray-800 mt-3 sm:mt-4">{stats.todayReminders}</p>
+          <p className="text-xs sm:text-sm text-gray-500 mt-1">mensagens enviadas</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-6">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-500">Confirmacoes</span>
-            <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-              <CheckCircle className="w-5 h-5 text-green-600" />
+        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs sm:text-sm font-medium text-gray-500">Confirmacoes</span>
+            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-green-100 rounded-lg flex items-center justify-center shrink-0">
+              <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
             </div>
           </div>
-          <p className="text-3xl font-bold text-gray-800 mt-4">{stats.todayConfirmations}</p>
-          <p className="text-sm text-gray-500 mt-1">clientes confirmaram</p>
+          <p className="text-2xl sm:text-3xl font-bold text-gray-800 mt-3 sm:mt-4">{stats.todayConfirmations}</p>
+          <p className="text-xs sm:text-sm text-gray-500 mt-1">clientes confirmaram</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-6">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-500">Taxa de Entrega</span>
-            <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-              <Send className="w-5 h-5 text-blue-600" />
+        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs sm:text-sm font-medium text-gray-500">Taxa de Entrega</span>
+            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-blue-100 rounded-lg flex items-center justify-center shrink-0">
+              <Send className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
             </div>
           </div>
-          <p className="text-3xl font-bold text-gray-800 mt-4">{stats.deliveredRate}%</p>
-          <p className="text-sm text-gray-500 mt-1">mensagens entregues</p>
+          <p className="text-2xl sm:text-3xl font-bold text-gray-800 mt-3 sm:mt-4">{stats.deliveredRate}%</p>
+          <p className="text-xs sm:text-sm text-gray-500 mt-1">mensagens entregues</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-6">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-500">Taxa de Leitura</span>
-            <div className="w-10 h-10 bg-pink-100 rounded-lg flex items-center justify-center">
-              <MessageSquare className="w-5 h-5 text-pink-600" />
+        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs sm:text-sm font-medium text-gray-500">Taxa de Leitura</span>
+            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-pink-100 rounded-lg flex items-center justify-center shrink-0">
+              <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5 text-pink-600" />
             </div>
           </div>
-          <p className="text-3xl font-bold text-gray-800 mt-4">{stats.readRate}%</p>
-          <p className="text-sm text-gray-500 mt-1">mensagens lidas</p>
+          <p className="text-2xl sm:text-3xl font-bold text-gray-800 mt-3 sm:mt-4">{stats.readRate}%</p>
+          <p className="text-xs sm:text-sm text-gray-500 mt-1">mensagens lidas</p>
         </div>
       </div>
 
@@ -243,14 +243,14 @@ export default function NotificacoesPage() {
         {/* Recent Messages */}
         <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200">
           <div className="p-4 border-b border-gray-200">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h2 className="text-lg font-semibold text-gray-800">Mensagens Recentes</h2>
-              <div className="flex items-center gap-2">
-                <Filter className="w-4 h-4 text-gray-400" />
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <Filter className="w-4 h-4 text-gray-400 shrink-0" />
                 <select
                   value={filter}
                   onChange={(e) => setFilter(e.target.value as any)}
-                  className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full sm:w-auto min-h-[44px] lg:min-h-0 text-base sm:text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                 >
                   <option value="all">Todas</option>
                   <option value="reminder">Lembretes</option>
@@ -271,7 +271,7 @@ export default function NotificacoesPage() {
                       {message.clientName.split(' ').map(n => n[0]).join('')}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
                         <span className="font-medium text-gray-800">{message.clientName}</span>
                         <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${typeInfo.color}`}>
                           {typeInfo.label}

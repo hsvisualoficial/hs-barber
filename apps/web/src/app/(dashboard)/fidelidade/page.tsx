@@ -143,20 +143,20 @@ export default function FidelidadePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Gift className="h-6 w-6 text-purple-500" />
             Programa de Fidelidade
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-sm sm:text-base text-muted-foreground">
             Gerencie pontos, recompensas e fidelizacao de clientes
           </p>
         </div>
 
         <button
           onClick={() => setShowNewReward(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+          className="w-full sm:w-auto min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
         >
           <Plus className="h-4 w-4" />
           Nova Recompensa
@@ -164,7 +164,7 @@ export default function FidelidadePage() {
       </div>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-card rounded-lg border p-4">
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">Clientes no Programa</p>
@@ -222,7 +222,7 @@ export default function FidelidadePage() {
           <Award className="h-5 w-5" />
           Distribuicao por Nivel
         </h2>
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {(Object.keys(stats?.tierDistribution || {}) as Array<keyof typeof tierColors>).map((tier) => (
             <div key={tier} className="text-center">
               <div className={`inline-flex items-center justify-center w-16 h-16 rounded-full ${tierColors[tier]} mb-2`}>
@@ -317,8 +317,8 @@ export default function FidelidadePage() {
 
       {/* New Reward Modal */}
       {showNewReward && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-card rounded-lg p-6 w-full max-w-md">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4">
+          <div className="bg-card rounded-lg p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-bold mb-4">Nova Recompensa</h2>
             <form onSubmit={handleSubmitNewReward} className="space-y-4">
               <div>
@@ -329,7 +329,7 @@ export default function FidelidadePage() {
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                   placeholder="Ex: Desconto 15%"
                   required
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
               </div>
               <div>
@@ -339,7 +339,7 @@ export default function FidelidadePage() {
                   onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                   placeholder="Descreva a recompensa..."
                   rows={2}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
               </div>
               <div>
@@ -347,7 +347,7 @@ export default function FidelidadePage() {
                 <select
                   value={formData.type}
                   onChange={(e) => setFormData(prev => ({ ...prev, type: e.target.value }))}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 >
                   <option value="DISCOUNT_PERCENT">Desconto Percentual (%)</option>
                   <option value="DISCOUNT_AMOUNT">Desconto em Reais (R$)</option>
@@ -355,7 +355,7 @@ export default function FidelidadePage() {
                   <option value="PRODUCT">Produto</option>
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-1">Custo em pontos *</label>
                   <input
@@ -365,7 +365,7 @@ export default function FidelidadePage() {
                     placeholder="100"
                     min="1"
                     required
-                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
                 <div>
@@ -379,23 +379,23 @@ export default function FidelidadePage() {
                     placeholder={formData.type === 'DISCOUNT_PERCENT' ? '10' : '50'}
                     min="0"
                     step={formData.type === 'DISCOUNT_PERCENT' ? '1' : '0.01'}
-                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
               </div>
-              <div className="flex gap-4 pt-4">
+              <div className="flex gap-3 sm:gap-4 pt-4">
                 <button
                   type="button"
                   onClick={handleCloseModal}
                   disabled={saving}
-                  className="flex-1 px-4 py-2 border text-muted-foreground rounded-lg hover:bg-muted"
+                  className="flex-1 min-h-[44px] px-4 py-2 border text-muted-foreground rounded-lg hover:bg-muted"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50"
+                  className="flex-1 min-h-[44px] px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50"
                 >
                   {saving ? 'Salvando...' : 'Criar Recompensa'}
                 </button>

@@ -221,34 +221,34 @@ export default function EstoquePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Package className="h-6 w-6 text-blue-500" />
+            <Package className="h-6 w-6 text-blue-500 shrink-0" />
             Controle de Estoque
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-sm sm:text-base text-muted-foreground">
             Gerencie produtos, movimentacoes e alertas de estoque
           </p>
         </div>
 
-        <div className="flex gap-2">
-          <button onClick={loadData} className="p-2 border rounded-lg hover:bg-muted" title="Atualizar">
+        <div className="grid grid-cols-[44px_1fr_1fr] sm:flex gap-2 w-full sm:w-auto">
+          <button onClick={loadData} className="min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 p-2 border rounded-lg hover:bg-muted flex items-center justify-center" title="Atualizar">
             <RefreshCw className="h-4 w-4" />
           </button>
           <ExportButton onExport={handleExport} loading={exporting} />
           <button
             onClick={() => setShowNewModal(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+            className="min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 text-sm font-medium"
           >
-            <Plus className="h-4 w-4" />
-            Novo Produto
+            <Plus className="h-4 w-4 shrink-0" />
+            <span>Novo Produto</span>
           </button>
         </div>
       </div>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         <div className="bg-card rounded-lg border p-4">
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">Total Produtos</p>
@@ -310,24 +310,24 @@ export default function EstoquePage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Products List */}
-        <div className="lg:col-span-2 bg-card rounded-lg border p-6">
-          <div className="flex items-center justify-between mb-4">
+        <div className="lg:col-span-2 bg-card rounded-lg border p-4 sm:p-6 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
             <h2 className="text-lg font-semibold">Produtos ({filteredProducts.length})</h2>
-            <div className="flex gap-2">
-              <div className="relative">
+            <div className="grid grid-cols-1 sm:flex gap-2 w-full sm:w-auto">
+              <div className="relative flex-1 sm:flex-initial">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <input
                   type="text"
                   placeholder="Buscar..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-9 pr-4 py-2 border rounded-lg text-sm w-48"
+                  className="w-full sm:w-48 min-h-[44px] lg:min-h-0 pl-9 pr-4 py-2 border rounded-lg text-base sm:text-sm"
                 />
               </div>
               <select
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
-                className="px-3 py-2 border rounded-lg text-sm"
+                className="w-full sm:w-auto min-h-[44px] lg:min-h-0 px-3 py-2 border rounded-lg text-base sm:text-sm"
               >
                 <option value="all">Todos</option>
                 <option value="low">Estoque Baixo</option>
@@ -356,22 +356,22 @@ export default function EstoquePage() {
                 <div
                   key={product.id}
                   onClick={() => handleProductClick(product)}
-                  className={`flex items-center justify-between p-3 rounded-lg cursor-pointer transition-colors hover:opacity-80 ${
+                  className={`flex items-center justify-between gap-3 p-3 rounded-lg cursor-pointer transition-colors hover:opacity-80 ${
                     isLowStock(product) ? 'bg-red-50 border border-red-200' : 'bg-muted/50'
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className={`p-2 rounded-lg ${isLowStock(product) ? 'bg-red-100' : 'bg-blue-100'}`}>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className={`p-2 rounded-lg shrink-0 ${isLowStock(product) ? 'bg-red-100' : 'bg-blue-100'}`}>
                       <Package className={`h-5 w-5 ${isLowStock(product) ? 'text-red-600' : 'text-blue-600'}`} />
                     </div>
-                    <div>
-                      <p className="font-medium">{product.name}</p>
-                      <p className="text-sm text-muted-foreground">
+                    <div className="min-w-0">
+                      <p className="font-medium truncate">{product.name}</p>
+                      <p className="text-sm text-muted-foreground truncate">
                         {product.brand || 'Sem marca'} - {product.sku || 'Sem SKU'}
                       </p>
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="text-right shrink-0">
                     <p className={`font-bold ${isLowStock(product) ? 'text-red-600' : ''}`}>
                       {product.currentStock} {product.unit}
                     </p>
@@ -425,8 +425,8 @@ export default function EstoquePage() {
 
       {/* New Product Modal */}
       {showNewModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-card rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4">
+          <div className="bg-card rounded-lg p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-bold mb-4">Novo Produto</h2>
             <form onSubmit={handleSubmitNewProduct} className="space-y-4">
               <div>
@@ -437,10 +437,10 @@ export default function EstoquePage() {
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                   placeholder="Ex: Shampoo Profissional 1L"
                   required
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-1">Marca</label>
                   <input
@@ -448,7 +448,7 @@ export default function EstoquePage() {
                     value={formData.brand}
                     onChange={(e) => setFormData(prev => ({ ...prev, brand: e.target.value }))}
                     placeholder="Ex: LOreal"
-                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
                 <div>
@@ -458,7 +458,7 @@ export default function EstoquePage() {
                     value={formData.sku}
                     onChange={(e) => setFormData(prev => ({ ...prev, sku: e.target.value }))}
                     placeholder="Codigo interno"
-                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
               </div>
@@ -467,14 +467,14 @@ export default function EstoquePage() {
                 <select
                   value={formData.category}
                   onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value as 'INTERNAL_USE' | 'FOR_SALE' | 'BOTH' }))}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 >
                   <option value="INTERNAL_USE">Uso Interno</option>
                   <option value="FOR_SALE">Revenda</option>
                   <option value="BOTH">Ambos</option>
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-1">Preco de Custo (R$) *</label>
                   <input
@@ -485,7 +485,7 @@ export default function EstoquePage() {
                     min="0"
                     step="0.01"
                     required
-                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
                 <div>
@@ -493,7 +493,7 @@ export default function EstoquePage() {
                   <select
                     value={formData.unit}
                     onChange={(e) => setFormData(prev => ({ ...prev, unit: e.target.value }))}
-                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   >
                     <option value="un">Unidade</option>
                     <option value="ml">Mililitros</option>
@@ -503,7 +503,7 @@ export default function EstoquePage() {
                   </select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-1">Estoque Inicial</label>
                   <input
@@ -512,7 +512,7 @@ export default function EstoquePage() {
                     onChange={(e) => setFormData(prev => ({ ...prev, initialStock: parseInt(e.target.value) || 0 }))}
                     placeholder="0"
                     min="0"
-                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
                 <div>
@@ -523,23 +523,23 @@ export default function EstoquePage() {
                     onChange={(e) => setFormData(prev => ({ ...prev, minStock: parseInt(e.target.value) || 0 }))}
                     placeholder="0"
                     min="0"
-                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
               </div>
-              <div className="flex gap-4 pt-4">
+              <div className="flex gap-3 sm:gap-4 pt-4">
                 <button
                   type="button"
                   onClick={handleCloseModals}
                   disabled={saving}
-                  className="flex-1 px-4 py-2 border text-muted-foreground rounded-lg hover:bg-muted"
+                  className="flex-1 min-h-[44px] px-4 py-2 border text-muted-foreground rounded-lg hover:bg-muted"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50"
+                  className="flex-1 min-h-[44px] px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50"
                 >
                   {saving ? 'Salvando...' : 'Criar Produto'}
                 </button>
@@ -551,14 +551,14 @@ export default function EstoquePage() {
 
       {/* Stock Movement Modal */}
       {showMovementModal && selectedProduct && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-card rounded-lg p-6 w-full max-w-md">
-            <div className="flex justify-between items-start mb-4">
-              <div>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4">
+          <div className="bg-card rounded-lg p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-start gap-2 mb-4">
+              <div className="min-w-0">
                 <h2 className="text-xl font-bold">Movimentacao de Estoque</h2>
-                <p className="text-sm text-muted-foreground">{selectedProduct.name}</p>
+                <p className="text-sm text-muted-foreground truncate">{selectedProduct.name}</p>
               </div>
-              <button onClick={handleCloseModals} className="text-muted-foreground hover:text-foreground">
+              <button onClick={handleCloseModals} aria-label="Fechar" className="min-w-[44px] min-h-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground shrink-0">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -582,7 +582,7 @@ export default function EstoquePage() {
                 <select
                   value={movementData.type}
                   onChange={(e) => setMovementData(prev => ({ ...prev, type: e.target.value }))}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 >
                   <option value="PURCHASE">Compra (Entrada)</option>
                   <option value="SERVICE_USE">Uso em Servico (Saida)</option>
@@ -602,7 +602,7 @@ export default function EstoquePage() {
                   placeholder="0"
                   min="1"
                   required
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
                   {['PURCHASE', 'RETURN'].includes(movementData.type)
@@ -620,7 +620,7 @@ export default function EstoquePage() {
                     placeholder="0.00"
                     min="0"
                     step="0.01"
-                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
               )}
@@ -631,22 +631,22 @@ export default function EstoquePage() {
                   onChange={(e) => setMovementData(prev => ({ ...prev, notes: e.target.value }))}
                   placeholder="Motivo ou detalhes da movimentacao..."
                   rows={2}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
               </div>
-              <div className="flex gap-4 pt-4">
+              <div className="flex gap-3 sm:gap-4 pt-4">
                 <button
                   type="button"
                   onClick={handleCloseModals}
                   disabled={saving}
-                  className="flex-1 px-4 py-2 border text-muted-foreground rounded-lg hover:bg-muted"
+                  className="flex-1 min-h-[44px] px-4 py-2 border text-muted-foreground rounded-lg hover:bg-muted"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50"
+                  className="flex-1 min-h-[44px] px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50"
                 >
                   {saving ? 'Salvando...' : 'Registrar'}
                 </button>

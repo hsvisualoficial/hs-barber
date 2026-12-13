@@ -132,45 +132,45 @@ export default function PerfilPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <User className="h-6 w-6 text-indigo-500" />
+            <User className="h-6 w-6 text-indigo-500 shrink-0" />
             Meu Perfil Profissional
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-sm sm:text-base text-muted-foreground">
             Acompanhe seu desempenho, metas e conquistas
           </p>
         </div>
 
-        <div className="flex gap-2">
-          <button className="flex items-center gap-2 px-4 py-2 border rounded-lg hover:bg-muted">
-            <Share2 className="h-4 w-4" />
-            Compartilhar Perfil
+        <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
+          <button className="min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-3 sm:px-4 py-2 border rounded-lg hover:bg-muted text-sm font-medium">
+            <Share2 className="h-4 w-4 shrink-0" />
+            <span className="truncate">Compartilhar Perfil</span>
           </button>
-          <button className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90">
-            <Instagram className="h-4 w-4" />
-            Editar Perfil
+          <button className="min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 text-sm font-medium">
+            <Instagram className="h-4 w-4 shrink-0" />
+            <span className="truncate">Editar Perfil</span>
           </button>
         </div>
       </div>
 
       {/* Ranking Banner */}
       {stats?.ranking && (
-        <div className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg p-6 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="p-4 bg-white/20 rounded-full">
-              <Trophy className="h-10 w-10" />
+            <div className="p-3 sm:p-4 bg-white/20 rounded-full shrink-0">
+              <Trophy className="h-8 w-8 sm:h-10 sm:w-10" />
             </div>
             <div>
-              <p className="text-lg opacity-90">Ranking do Mes</p>
-              <p className="text-4xl font-bold">#{stats.ranking.position}</p>
+              <p className="text-base sm:text-lg opacity-90">Ranking do Mes</p>
+              <p className="text-3xl sm:text-4xl font-bold">#{stats.ranking.position}</p>
             </div>
           </div>
-          <div className="text-right">
+          <div className="sm:text-right flex sm:block items-center justify-between gap-2">
             <p className="text-sm opacity-75">de {stats.ranking.totalProfessionals} profissionais</p>
             {stats.ranking.position <= 3 && (
-              <div className="mt-2 flex items-center gap-1 bg-white/20 px-3 py-1 rounded-full">
+              <div className="sm:mt-2 inline-flex items-center gap-1 bg-white/20 px-3 py-1 rounded-full">
                 <Medal className="h-4 w-4" />
                 <span className="text-sm font-medium">Top 3 do Salao!</span>
               </div>
@@ -180,7 +180,7 @@ export default function PerfilPage() {
       )}
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-card rounded-lg border p-4">
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">Atendimentos</p>
@@ -195,7 +195,7 @@ export default function PerfilPage() {
             <p className="text-sm text-muted-foreground">Faturamento</p>
             <DollarSign className="h-4 w-4 text-green-500" />
           </div>
-          <p className="text-2xl font-bold text-green-600">
+          <p className="text-xl sm:text-2xl font-bold text-green-600 break-words">
             {formatCurrency(stats?.thisMonth.revenue || 0)}
           </p>
           <p className="text-xs text-muted-foreground mt-1">este mes</p>
@@ -206,7 +206,7 @@ export default function PerfilPage() {
             <p className="text-sm text-muted-foreground">Comissao</p>
             <TrendingUp className="h-4 w-4 text-purple-500" />
           </div>
-          <p className="text-2xl font-bold text-purple-600">
+          <p className="text-xl sm:text-2xl font-bold text-purple-600 break-words">
             {formatCurrency(stats?.thisMonth.commission || 0)}
           </p>
           <p className="text-xs text-muted-foreground mt-1">a receber</p>
@@ -238,7 +238,7 @@ export default function PerfilPage() {
 
               return (
                 <div key={goal.id} className="space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <span className="font-medium">{goalLabels[goal.type]}</span>
                       {goal.bonusAmount && (
@@ -247,7 +247,7 @@ export default function PerfilPage() {
                         </span>
                       )}
                     </div>
-                    <span className="text-sm">
+                    <span className="text-xs sm:text-sm">
                       {isMonetary ? formatCurrency(goal.currentValue) : goal.currentValue} / {isMonetary ? formatCurrency(goal.targetValue) : goal.targetValue}
                     </span>
                   </div>

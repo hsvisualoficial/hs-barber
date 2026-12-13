@@ -164,28 +164,30 @@ export default function ServicosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Servicos</h1>
           <p className="text-gray-600">{services.filter(s => s.active).length} servicos ativos</p>
         </div>
-        <div className="flex items-center gap-4">
-          <label className="flex items-center gap-2 text-sm text-gray-600">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 w-full sm:w-auto">
+          <label className="flex items-center gap-2 text-sm text-gray-600 min-h-[44px] lg:min-h-0">
             <input
               type="checkbox"
               checked={showInactive}
               onChange={(e) => setShowInactive(e.target.checked)}
-              className="rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+              className="w-4 h-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
             />
             Mostrar inativos
           </label>
-          <ExportButton onExport={handleExport} loading={exporting} />
-          <button
-            onClick={() => setShowNewModal(true)}
-            className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
-          >
-            + Novo Servico
-          </button>
+          <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
+            <ExportButton onExport={handleExport} loading={exporting} />
+            <button
+              onClick={() => setShowNewModal(true)}
+              className="min-h-[44px] lg:min-h-0 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-sm font-medium flex items-center justify-center"
+            >
+              + Novo Servico
+            </button>
+          </div>
         </div>
       </div>
 
@@ -225,7 +227,7 @@ export default function ServicosPage() {
             <div className="flex items-center justify-between pt-4 border-t border-gray-100">
               <button
                 onClick={() => handleToggleActive(service)}
-                className={`text-xs font-medium cursor-pointer hover:underline ${
+                className={`min-h-[44px] lg:min-h-0 px-2 -ml-2 text-xs font-medium cursor-pointer hover:underline ${
                   service.active ? 'text-green-600' : 'text-gray-400'
                 }`}
               >
@@ -233,7 +235,7 @@ export default function ServicosPage() {
               </button>
               <button
                 onClick={() => handleEdit(service)}
-                className="text-purple-600 hover:text-purple-800 text-sm font-medium"
+                className="min-h-[44px] lg:min-h-0 px-2 -mr-2 text-purple-600 hover:text-purple-800 text-sm font-medium"
               >
                 Editar
               </button>
@@ -244,8 +246,8 @@ export default function ServicosPage() {
 
       {/* New Service Modal */}
       {showNewModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4">
+          <div className="bg-white rounded-lg p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-bold mb-4">Novo Servico</h2>
             <form onSubmit={handleSubmitNew} className="space-y-4">
               <div>
@@ -258,7 +260,7 @@ export default function ServicosPage() {
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                   placeholder="Ex: Corte Feminino"
                   required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                 />
               </div>
               <div>
@@ -270,10 +272,10 @@ export default function ServicosPage() {
                   onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                   placeholder="Descricao do servico..."
                   rows={2}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full px-4 py-2 text-base sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Duracao (minutos)
@@ -284,7 +286,7 @@ export default function ServicosPage() {
                     onChange={(e) => setFormData(prev => ({ ...prev, duration: parseInt(e.target.value) || 60 }))}
                     min="15"
                     step="15"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                   />
                 </div>
                 <div>
@@ -299,7 +301,7 @@ export default function ServicosPage() {
                     min="0"
                     step="0.01"
                     required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                   />
                 </div>
               </div>
@@ -309,31 +311,31 @@ export default function ServicosPage() {
                 </label>
                 <div className="space-y-2">
                   {availableProfessionals.map((prof) => (
-                    <label key={prof} className="flex items-center gap-2 cursor-pointer">
+                    <label key={prof} className="flex items-center gap-2 min-h-[36px] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.professionals.includes(prof)}
                         onChange={() => handleProfessionalToggle(prof)}
-                        className="rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+                        className="w-4 h-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
                       />
                       <span className="text-sm text-gray-700">{prof}</span>
                     </label>
                   ))}
                 </div>
               </div>
-              <div className="flex gap-4 pt-4">
+              <div className="flex gap-3 sm:gap-4 pt-4">
                 <button
                   type="button"
                   onClick={handleCloseModals}
                   disabled={saving}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+                  className="flex-1 min-h-[44px] px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50"
+                  className="flex-1 min-h-[44px] px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50"
                 >
                   {saving ? 'Salvando...' : 'Criar Servico'}
                 </button>
@@ -345,8 +347,8 @@ export default function ServicosPage() {
 
       {/* Edit Service Modal */}
       {showEditModal && selectedService && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4">
+          <div className="bg-white rounded-lg p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-bold mb-4">Editar Servico</h2>
             <form onSubmit={handleSubmitEdit} className="space-y-4">
               <div>
@@ -358,7 +360,7 @@ export default function ServicosPage() {
                   value={formData.name}
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                   required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                 />
               </div>
               <div>
@@ -369,10 +371,10 @@ export default function ServicosPage() {
                   value={formData.description}
                   onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                   rows={2}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full px-4 py-2 text-base sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Duracao (minutos)
@@ -383,7 +385,7 @@ export default function ServicosPage() {
                     onChange={(e) => setFormData(prev => ({ ...prev, duration: parseInt(e.target.value) || 60 }))}
                     min="15"
                     step="15"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                   />
                 </div>
                 <div>
@@ -397,7 +399,7 @@ export default function ServicosPage() {
                     min="0"
                     step="0.01"
                     required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                   />
                 </div>
               </div>
@@ -407,31 +409,31 @@ export default function ServicosPage() {
                 </label>
                 <div className="space-y-2">
                   {availableProfessionals.map((prof) => (
-                    <label key={prof} className="flex items-center gap-2 cursor-pointer">
+                    <label key={prof} className="flex items-center gap-2 min-h-[36px] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.professionals.includes(prof)}
                         onChange={() => handleProfessionalToggle(prof)}
-                        className="rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+                        className="w-4 h-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
                       />
                       <span className="text-sm text-gray-700">{prof}</span>
                     </label>
                   ))}
                 </div>
               </div>
-              <div className="flex gap-4 pt-4">
+              <div className="flex gap-3 sm:gap-4 pt-4">
                 <button
                   type="button"
                   onClick={handleCloseModals}
                   disabled={saving}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+                  className="flex-1 min-h-[44px] px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50"
+                  className="flex-1 min-h-[44px] px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50"
                 >
                   {saving ? 'Salvando...' : 'Salvar Alteracoes'}
                 </button>

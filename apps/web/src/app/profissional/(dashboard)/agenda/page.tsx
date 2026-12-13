@@ -131,33 +131,33 @@ export default function ProfessionalAgendaPage() {
       </div>
 
       {/* Week Navigation */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4">
+      <div className="bg-white rounded-xl border border-gray-200 p-3 sm:p-4">
         <div className="flex items-center justify-between mb-4">
           <button
             onClick={() => navigateWeek('prev')}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2 hover:bg-gray-100 rounded-lg transition-colors"
           >
             <ChevronLeft className="w-5 h-5 text-gray-600" />
           </button>
 
-          <h2 className="font-semibold text-gray-800">
+          <h2 className="font-semibold text-gray-800 capitalize text-sm sm:text-base">
             {selectedDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}
           </h2>
 
           <button
             onClick={() => navigateWeek('next')}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2 hover:bg-gray-100 rounded-lg transition-colors"
           >
             <ChevronRight className="w-5 h-5 text-gray-600" />
           </button>
         </div>
 
-        <div className="grid grid-cols-7 gap-2">
+        <div className="grid grid-cols-7 gap-1 sm:gap-2">
           {weekDates.map((date, index) => (
             <button
               key={index}
               onClick={() => setSelectedDate(date)}
-              className={`p-3 rounded-lg text-center transition-all ${
+              className={`min-h-[44px] p-1.5 sm:p-3 rounded-lg text-center transition-all ${
                 isSelected(date)
                   ? 'bg-indigo-600 text-white'
                   : isToday(date)
@@ -165,24 +165,24 @@ export default function ProfessionalAgendaPage() {
                   : 'hover:bg-gray-100'
               }`}
             >
-              <p className="text-xs font-medium">{weekDays[date.getDay()]}</p>
-              <p className="text-lg font-bold">{date.getDate()}</p>
+              <p className="text-[11px] sm:text-xs font-medium">{weekDays[date.getDay()]}</p>
+              <p className="text-sm sm:text-lg font-bold">{date.getDate()}</p>
             </button>
           ))}
         </div>
       </div>
 
       {/* Day Summary */}
-      <div className="flex items-center justify-between bg-indigo-50 rounded-xl p-4">
-        <div>
-          <p className="text-indigo-600 text-sm">
+      <div className="flex items-center justify-between gap-2 bg-indigo-50 rounded-xl p-4">
+        <div className="min-w-0">
+          <p className="text-indigo-600 text-xs sm:text-sm truncate">
             {selectedDate.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
-          <p className="text-xl font-bold text-gray-800">{appointments.length} atendimentos</p>
+          <p className="text-lg sm:text-xl font-bold text-gray-800">{appointments.length} atendimentos</p>
         </div>
-        <div className="text-right">
-          <p className="text-indigo-600 text-sm">Total do dia</p>
-          <p className="text-xl font-bold text-gray-800">
+        <div className="text-right shrink-0">
+          <p className="text-indigo-600 text-xs sm:text-sm">Total do dia</p>
+          <p className="text-lg sm:text-xl font-bold text-gray-800">
             {formatCurrency(appointments.reduce((sum, a) => sum + a.price, 0))}
           </p>
         </div>

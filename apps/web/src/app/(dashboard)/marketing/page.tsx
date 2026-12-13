@@ -159,20 +159,20 @@ export default function MarketingPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Megaphone className="h-6 w-6 text-purple-500" />
+            <Megaphone className="h-6 w-6 text-purple-500 shrink-0" />
             Marketing
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-sm sm:text-base text-muted-foreground">
             Campanhas, segmentação de clientes e avaliações
           </p>
         </div>
 
         <button
           onClick={() => setShowNewCampaign(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+          className="w-full sm:w-auto min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
         >
           <Plus className="h-4 w-4" />
           Nova Campanha
@@ -202,7 +202,7 @@ export default function MarketingPage() {
       {/* Segments */}
       <div>
         <h2 className="text-lg font-semibold mb-4">Segmentos de Clientes</h2>
-        <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
           {Object.entries(segmentInfo).map(([key, info]) => {
             const Icon = info.icon;
             const count = segments?.[key.toLowerCase() as keyof SegmentOverview] ||
@@ -224,7 +224,68 @@ export default function MarketingPage() {
       {/* Campaigns */}
       <div>
         <h2 className="text-lg font-semibold mb-4">Campanhas Recentes</h2>
-        <div className="bg-card rounded-lg border overflow-hidden">
+
+        {/* Mobile Campaigns Cards */}
+        <div className="md:hidden space-y-3">
+          {campaigns.map((campaign) => {
+            const segment = segmentInfo[campaign.segmentType as keyof typeof segmentInfo];
+            const SegmentIcon = segment?.icon || Users;
+            const status = statusLabels[campaign.status];
+            const progress = campaign.totalRecipients > 0
+              ? (campaign.sentCount / campaign.totalRecipients) * 100
+              : 0;
+
+            return (
+              <div key={campaign.id} className="bg-card rounded-lg border p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium truncate">{campaign.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {new Date(campaign.createdAt).toLocaleDateString('pt-BR')}
+                    </p>
+                  </div>
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium shrink-0 ${status?.color}`}>
+                    {status?.label}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-sm">
+                  <div className="flex items-center gap-2">
+                    <div className={`p-1 rounded ${segment?.color}`}>
+                      <SegmentIcon className="h-4 w-4" />
+                    </div>
+                    <span>{segment?.name}</span>
+                  </div>
+                  <span className="text-muted-foreground">
+                    {campaign.sentCount} / {campaign.totalRecipients}
+                  </span>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
+                    <span>Progresso</span>
+                    <span>{progress.toFixed(0)}%</span>
+                  </div>
+                  <div className="h-2 bg-muted rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-primary rounded-full transition-all"
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+          {campaigns.length === 0 && (
+            <div className="bg-card rounded-lg border p-8 text-center text-muted-foreground">
+              Nenhuma campanha criada ainda
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Campaigns Table */}
+        <div className="hidden md:block bg-card rounded-lg border overflow-hidden">
           <table className="w-full">
             <thead className="bg-muted/50">
               <tr>
@@ -299,8 +360,8 @@ export default function MarketingPage() {
 
       {/* New Campaign Modal */}
       {showNewCampaign && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-card rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4">
+          <div className="bg-card rounded-lg p-5 sm:p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-bold mb-4">Nova Campanha</h2>
             <form onSubmit={handleSubmitCampaign} className="space-y-4">
               <div>
@@ -311,7 +372,7 @@ export default function MarketingPage() {
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                   placeholder="Ex: Promocao de Verao"
                   required
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
               </div>
               <div>
@@ -319,7 +380,7 @@ export default function MarketingPage() {
                 <select
                   value={formData.segmentType}
                   onChange={(e) => setFormData(prev => ({ ...prev, segmentType: e.target.value }))}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 >
                   {Object.entries(segmentInfo).map(([key, info]) => (
                     <option key={key} value={key}>
@@ -336,7 +397,7 @@ export default function MarketingPage() {
                   placeholder="Digite a mensagem que sera enviada aos clientes..."
                   rows={4}
                   required
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
                   Use {'{nome}'} para personalizar com o nome do cliente
@@ -348,7 +409,7 @@ export default function MarketingPage() {
                   type="datetime-local"
                   value={formData.scheduledDate}
                   onChange={(e) => setFormData(prev => ({ ...prev, scheduledDate: e.target.value }))}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
                   Deixe vazio para enviar imediatamente
@@ -361,19 +422,19 @@ export default function MarketingPage() {
                   do segmento <span className="font-bold">{segmentInfo[formData.segmentType as keyof typeof segmentInfo]?.name}</span>
                 </p>
               </div>
-              <div className="flex gap-4 pt-4">
+              <div className="flex gap-3 sm:gap-4 pt-4">
                 <button
                   type="button"
                   onClick={handleCloseModal}
                   disabled={saving}
-                  className="flex-1 px-4 py-2 border text-muted-foreground rounded-lg hover:bg-muted"
+                  className="flex-1 min-h-[44px] px-4 py-2 border text-muted-foreground rounded-lg hover:bg-muted"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50"
+                  className="flex-1 min-h-[44px] px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50"
                 >
                   {saving ? 'Criando...' : formData.scheduledDate ? 'Agendar Campanha' : 'Enviar Agora'}
                 </button>

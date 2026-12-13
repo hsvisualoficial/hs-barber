@@ -14,7 +14,7 @@ export default function ConfiguracoesPage() {
 
       {/* Tabs */}
       <div className="border-b border-gray-200">
-        <nav className="flex gap-8">
+        <nav className="grid grid-cols-2 sm:flex sm:gap-8 gap-2 pb-2 sm:pb-0">
           {[
             { id: 'negocio', label: 'Negocio' },
             { id: 'horarios', label: 'Horarios' },
@@ -24,10 +24,10 @@ export default function ConfiguracoesPage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
-              className={`pb-4 text-sm font-medium border-b-2 -mb-px transition-colors ${
+              className={`min-h-[44px] sm:min-h-0 px-3 sm:px-0 py-2 sm:py-0 sm:pb-4 rounded-lg sm:rounded-none text-sm font-medium border sm:border-0 sm:border-b-2 sm:-mb-px transition-colors ${
                 activeTab === tab.id
-                  ? 'border-purple-600 text-purple-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                  ? 'border-purple-600 bg-purple-50 sm:bg-transparent text-purple-600'
+                  : 'border-gray-200 sm:border-transparent text-gray-500 hover:text-gray-700'
               }`}
             >
               {tab.label}
@@ -37,7 +37,7 @@ export default function ConfiguracoesPage() {
       </div>
 
       {/* Content */}
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
+      <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
         {activeTab === 'negocio' && (
           <form className="space-y-6 max-w-2xl">
             <div>
@@ -47,7 +47,7 @@ export default function ConfiguracoesPage() {
               <input
                 type="text"
                 defaultValue="Salao Exemplo"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
               />
             </div>
             <div>
@@ -57,7 +57,7 @@ export default function ConfiguracoesPage() {
               <input
                 type="tel"
                 defaultValue="(11) 99999-9999"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
               />
             </div>
             <div>
@@ -67,7 +67,7 @@ export default function ConfiguracoesPage() {
               <input
                 type="email"
                 defaultValue="contato@salao.com"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
               />
             </div>
             <div>
@@ -77,10 +77,10 @@ export default function ConfiguracoesPage() {
               <input
                 type="text"
                 defaultValue="Rua Exemplo, 123 - Centro"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
               />
             </div>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Cidade
@@ -88,7 +88,7 @@ export default function ConfiguracoesPage() {
                 <input
                   type="text"
                   defaultValue="Sao Paulo"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                 />
               </div>
               <div>
@@ -98,7 +98,7 @@ export default function ConfiguracoesPage() {
                 <input
                   type="text"
                   defaultValue="SP"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                 />
               </div>
               <div>
@@ -108,13 +108,13 @@ export default function ConfiguracoesPage() {
                 <input
                   type="text"
                   defaultValue="01234-567"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                 />
               </div>
             </div>
             <button
               type="submit"
-              className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
+              className="w-full sm:w-auto min-h-[44px] px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
             >
               Salvar alteracoes
             </button>
@@ -122,7 +122,7 @@ export default function ConfiguracoesPage() {
         )}
 
         {activeTab === 'horarios' && (
-          <div className="space-y-6 max-w-2xl">
+          <div className="space-y-4 sm:space-y-6 max-w-2xl">
             <p className="text-gray-600">Configure os horarios de funcionamento do seu negocio.</p>
             {[
               { day: 'Segunda-feira', open: '09:00', close: '18:00', active: true },
@@ -133,35 +133,35 @@ export default function ConfiguracoesPage() {
               { day: 'Sabado', open: '09:00', close: '14:00', active: true },
               { day: 'Domingo', open: '', close: '', active: false },
             ].map((schedule) => (
-              <div key={schedule.day} className="flex items-center gap-4 p-4 border border-gray-200 rounded-lg">
-                <label className="flex items-center gap-2 w-40">
+              <div key={schedule.day} className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-4 border border-gray-200 rounded-lg">
+                <label className="flex items-center gap-2 sm:w-40 min-h-[36px]">
                   <input
                     type="checkbox"
                     defaultChecked={schedule.active}
-                    className="rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+                    className="w-4 h-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
                   />
                   <span className="text-sm font-medium text-gray-700">{schedule.day}</span>
                 </label>
                 {schedule.active && (
                   <>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 w-full sm:w-auto">
                       <input
                         type="time"
                         defaultValue={schedule.open}
-                        className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        className="flex-1 sm:flex-initial min-h-[44px] lg:min-h-0 px-3 py-1.5 border border-gray-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                       />
-                      <span className="text-gray-500">ate</span>
+                      <span className="text-gray-500 text-sm shrink-0">ate</span>
                       <input
                         type="time"
                         defaultValue={schedule.close}
-                        className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        className="flex-1 sm:flex-initial min-h-[44px] lg:min-h-0 px-3 py-1.5 border border-gray-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                       />
                     </div>
                   </>
                 )}
               </div>
             ))}
-            <button className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+            <button className="w-full sm:w-auto min-h-[44px] px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
               Salvar horarios
             </button>
           </div>
@@ -169,9 +169,9 @@ export default function ConfiguracoesPage() {
 
         {activeTab === 'profissionais' && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <p className="text-gray-600">Gerencie os profissionais do seu negocio.</p>
-              <button className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 text-sm">
+              <button className="w-full sm:w-auto min-h-[44px] lg:min-h-0 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 text-sm">
                 + Adicionar profissional
               </button>
             </div>
@@ -198,7 +198,7 @@ export default function ConfiguracoesPage() {
                     <span className={`text-xs font-medium ${prof.active ? 'text-green-600' : 'text-gray-400'}`}>
                       {prof.active ? 'Ativo' : 'Inativo'}
                     </span>
-                    <button className="text-purple-600 hover:text-purple-800 text-sm font-medium">
+                    <button className="min-h-[44px] lg:min-h-0 px-2 -mr-2 text-purple-600 hover:text-purple-800 text-sm font-medium">
                       Editar
                     </button>
                   </div>
@@ -263,7 +263,7 @@ export default function ConfiguracoesPage() {
               </label>
             </div>
 
-            <button className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+            <button className="w-full sm:w-auto min-h-[44px] px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
               Salvar configuracoes
             </button>
           </div>

@@ -89,7 +89,7 @@ export default function LoginPage() {
           <p className="text-purple-100">Automacao para negocios de beleza</p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-xl p-8">
+        <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8">
           {step === 'phone' ? (
             <form onSubmit={handleRequestOTP}>
               <h2 className="text-xl font-semibold text-gray-800 mb-6">
@@ -105,7 +105,7 @@ export default function LoginPage() {
                   value={phone}
                   onChange={(e) => setPhone(formatPhone(e.target.value))}
                   placeholder="(11) 99999-9999"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-3 text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                   maxLength={15}
                   required
                 />
@@ -118,7 +118,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading || phone.replace(/\D/g, '').length < 10}
-                className="w-full bg-purple-600 text-white py-3 rounded-lg font-medium hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="w-full min-h-[44px] bg-purple-600 text-white py-3 rounded-lg font-medium hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {loading ? 'Enviando...' : 'Enviar codigo'}
               </button>
@@ -151,7 +151,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading || otp.length !== 6}
-                className="w-full bg-purple-600 text-white py-3 rounded-lg font-medium hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors mb-4"
+                className="w-full min-h-[44px] bg-purple-600 text-white py-3 rounded-lg font-medium hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors mb-4"
               >
                 {loading ? 'Verificando...' : 'Entrar'}
               </button>
@@ -163,7 +163,7 @@ export default function LoginPage() {
                   setOtp('');
                   setError('');
                 }}
-                className="w-full text-purple-600 py-2 font-medium hover:underline"
+                className="w-full min-h-[44px] text-purple-600 py-2 font-medium hover:underline"
               >
                 Usar outro numero
               </button>

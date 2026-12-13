@@ -109,17 +109,17 @@ export default function ProfessionalComissoesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Minhas Comissoes</h1>
           <p className="text-gray-600">Acompanhe seus ganhos</p>
         </div>
 
-        <div className="relative">
+        <div className="relative w-full sm:w-auto">
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+            className="w-full sm:w-auto min-h-[44px] lg:min-h-0 appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-base sm:text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
           >
             <option value="current">Este mes</option>
             <option value="last">Mes passado</option>
