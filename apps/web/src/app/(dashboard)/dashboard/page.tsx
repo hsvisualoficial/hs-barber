@@ -54,7 +54,7 @@ interface TodayAppointment {
   status: string;
 }
 
-const CHART_COLORS = ['#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899'];
+const CHART_COLORS = ['#1A1A1A', '#C9AD74', '#6F6C66', '#9C8352', '#4A4843', '#D9C498'];
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat('pt-BR', {
@@ -99,14 +99,14 @@ function StatCard({
 }) {
   if (loading) {
     return (
-      <div className="rounded-lg border bg-card p-6 shadow-sm animate-pulse">
+      <div className="rounded-2xl border border-brand-border bg-brand-card p-4 sm:p-6 shadow-sm animate-pulse">
         <div className="flex items-center justify-between">
-          <div className="h-4 bg-gray-200 rounded w-24"></div>
-          <div className="h-5 w-5 bg-gray-200 rounded"></div>
+          <div className="h-4 bg-brand-bg rounded w-24"></div>
+          <div className="h-5 w-5 bg-brand-bg rounded"></div>
         </div>
         <div className="mt-2">
-          <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
-          <div className="h-3 bg-gray-200 rounded w-20"></div>
+          <div className="h-8 bg-brand-bg rounded w-16 mb-2"></div>
+          <div className="h-3 bg-brand-bg rounded w-20"></div>
         </div>
       </div>
     );
@@ -114,19 +114,21 @@ function StatCard({
 
   const changeColor =
     changeType === 'positive'
-      ? 'text-green-600'
+      ? 'text-green-700'
       : changeType === 'negative'
         ? 'text-red-600'
-        : 'text-gray-500';
+        : 'text-brand-muted';
 
   return (
-    <div className="rounded-lg border bg-card p-4 sm:p-6 shadow-sm min-w-0">
+    <div className="rounded-2xl border border-brand-border bg-brand-card p-4 sm:p-6 shadow-sm min-w-0">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs sm:text-sm font-medium text-muted-foreground">{name}</span>
-        <Icon className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
+        <span className="text-xs sm:text-sm font-medium text-brand-muted">{name}</span>
+        <div className="w-8 h-8 rounded-xl bg-brand-goldSoft flex items-center justify-center shrink-0">
+          <Icon className="h-4 w-4 text-brand-dark" />
+        </div>
       </div>
       <div className="mt-2">
-        <span className="text-xl sm:text-3xl font-bold break-words">{value}</span>
+        <span className="text-xl sm:text-3xl font-bold text-brand-dark break-words">{value}</span>
         {change && <p className={`text-xs mt-1 ${changeColor}`}>{change}</p>}
       </div>
     </div>
@@ -146,17 +148,17 @@ function ChartCard({
 }) {
   if (loading) {
     return (
-      <div className="rounded-lg border bg-card shadow-sm p-6">
-        <div className="h-5 bg-gray-200 rounded w-32 mb-4"></div>
-        <div className="h-64 bg-gray-100 rounded animate-pulse"></div>
+      <div className="rounded-2xl border border-brand-border bg-brand-card shadow-sm p-4 sm:p-6">
+        <div className="h-5 bg-brand-bg rounded w-32 mb-4"></div>
+        <div className="h-64 bg-brand-bg rounded-xl animate-pulse"></div>
       </div>
     );
   }
 
   return (
-    <div className="rounded-lg border bg-card shadow-sm p-4 sm:p-6 min-w-0 overflow-hidden">
+    <div className="rounded-2xl border border-brand-border bg-brand-card shadow-sm p-4 sm:p-6 min-w-0 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <h3 className="text-base sm:text-lg font-semibold">{title}</h3>
+        <h3 className="text-base sm:text-lg font-semibold text-brand-dark">{title}</h3>
         {actions}
       </div>
       {children}
@@ -278,12 +280,12 @@ export default function DashboardPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold">Dashboard</h1>
-          <p className="text-muted-foreground">
-            Bem-vindo ao bela360. Aqui está o resumo do seu dia.
+          <h1 className="text-2xl font-bold text-brand-dark">Dashboard</h1>
+          <p className="text-brand-muted">
+            Bem-vindo ao HS Barber. Aqui está o resumo do seu dia.
           </p>
         </div>
-        <div className="rounded-lg border border-red-200 bg-red-50 p-6">
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-6">
           <div className="flex items-center gap-2 text-red-700">
             <AlertCircle className="h-5 w-5" />
             <span className="font-medium">Erro ao carregar dados</span>
@@ -306,7 +308,7 @@ export default function DashboardPage() {
     const data = prepareDashboardExport(stats);
     exportData(data, format, {
       filename: `dashboard-${new Date().toISOString().split('T')[0]}`,
-      title: 'Dashboard Bela360',
+      title: 'Dashboard HS Barber',
       subtitle: 'Resumo de métricas do negócio',
     });
   };
@@ -355,9 +357,9 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Dashboard</h1>
-          <p className="text-sm sm:text-base text-muted-foreground">
-            Bem-vindo ao bela360. Aqui está o resumo do seu dia.
+          <h1 className="text-2xl font-bold text-brand-dark">Dashboard</h1>
+          <p className="text-sm sm:text-base text-brand-muted">
+            Bem-vindo ao HS Barber. Aqui está o resumo do seu dia.
           </p>
         </div>
         <ExportButton onExport={handleExportDashboard} disabled={loading || !stats} />
@@ -419,9 +421,9 @@ export default function DashboardPage() {
                 <Line
                   type="monotone"
                   dataKey="receita"
-                  stroke="#8b5cf6"
-                  strokeWidth={2}
-                  dot={{ fill: '#8b5cf6' }}
+                  stroke="#1A1A1A"
+                  strokeWidth={2.5}
+                  dot={{ fill: '#C9AD74', stroke: '#1A1A1A', strokeWidth: 1.5 }}
                   name="Receita"
                 />
               </LineChart>
@@ -500,8 +502,8 @@ export default function DashboardPage() {
                 }
               />
               <Legend />
-              <Bar dataKey="agendamentos" fill="#8b5cf6" name="Agendamentos" />
-              <Bar dataKey="receita" fill="#06b6d4" name="Receita (R$)" />
+              <Bar dataKey="agendamentos" fill="#1A1A1A" name="Agendamentos" />
+              <Bar dataKey="receita" fill="#C9AD74" name="Receita (R$)" />
             </BarChart>
           </ResponsiveContainer>
         ) : (
@@ -512,35 +514,35 @@ export default function DashboardPage() {
       </ChartCard>
 
       {/* Upcoming Appointments */}
-      <div className="rounded-lg border bg-card shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 sm:px-6 py-4">
-          <h2 className="text-base sm:text-lg font-semibold">Próximos Agendamentos de Hoje</h2>
+      <div className="rounded-2xl border border-brand-border bg-brand-card shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border px-4 sm:px-6 py-4">
+          <h2 className="text-base sm:text-lg font-semibold text-brand-dark">Próximos Agendamentos de Hoje</h2>
           {todayAppointments.length > 0 && (
             <SimpleExportButton format="xlsx" label="Excel" onExport={handleExportAppointments} />
           )}
         </div>
         {loading ? (
-          <div className="divide-y">
+          <div className="divide-y divide-brand-border">
             {Array(4)
               .fill(0)
               .map((_, i) => (
                 <div key={i} className="flex items-center justify-between px-6 py-4 animate-pulse">
                   <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 bg-gray-200 rounded-full"></div>
+                    <div className="h-10 w-10 bg-brand-bg rounded-full"></div>
                     <div>
-                      <div className="h-4 bg-gray-200 rounded w-24 mb-2"></div>
-                      <div className="h-3 bg-gray-200 rounded w-32"></div>
+                      <div className="h-4 bg-brand-bg rounded w-24 mb-2"></div>
+                      <div className="h-3 bg-brand-bg rounded w-32"></div>
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
-                    <div className="h-4 bg-gray-200 rounded w-12"></div>
-                    <div className="h-6 bg-gray-200 rounded w-20"></div>
+                    <div className="h-4 bg-brand-bg rounded w-12"></div>
+                    <div className="h-6 bg-brand-bg rounded w-20"></div>
                   </div>
                 </div>
               ))}
           </div>
         ) : todayAppointments.length > 0 ? (
-          <div className="divide-y">
+          <div className="divide-y divide-brand-border">
             {todayAppointments.slice(0, 6).map(appointment => {
               const statusBadge = getStatusBadge(appointment.status);
               return (
@@ -549,7 +551,7 @@ export default function DashboardPage() {
                   className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-4"
                 >
                   <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-medium">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-dark text-brand-gold font-medium text-sm">
                       {appointment.client?.name
                         ?.split(' ')
                         .map(n => n[0])
@@ -557,20 +559,20 @@ export default function DashboardPage() {
                         .slice(0, 2) || '??'}
                     </div>
                     <div className="min-w-0">
-                      <p className="font-medium truncate">{appointment.client?.name || 'Cliente'}</p>
-                      <p className="text-sm text-muted-foreground truncate">
+                      <p className="font-medium text-brand-dark truncate">{appointment.client?.name || 'Cliente'}</p>
+                      <p className="text-sm text-brand-muted truncate">
                         {appointment.service?.name || 'Serviço'} •{' '}
                         {appointment.professional?.name || 'Profissional'}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center justify-between sm:justify-end gap-4 pl-13 sm:pl-0">
-                    <div className="flex items-center gap-1 text-sm font-medium text-muted-foreground">
+                    <div className="flex items-center gap-1 text-sm font-medium text-brand-muted">
                       <Clock className="h-4 w-4" />
                       {formatTime(appointment.startTime)}
                     </div>
                     <span
-                      className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${statusBadge.className}`}
+                      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${statusBadge.className}`}
                     >
                       {statusBadge.label}
                     </span>
@@ -580,14 +582,14 @@ export default function DashboardPage() {
             })}
           </div>
         ) : (
-          <div className="px-6 py-12 text-center text-muted-foreground">
+          <div className="px-6 py-12 text-center text-brand-muted">
             Nenhum agendamento para hoje
           </div>
         )}
-        <div className="border-t px-6 py-4">
+        <div className="border-t border-brand-border px-4 sm:px-6 py-4">
           <a
             href="/agenda"
-            className="text-sm font-medium text-primary hover:underline"
+            className="text-sm font-semibold text-brand-dark hover:underline"
           >
             Ver todos os agendamentos →
           </a>

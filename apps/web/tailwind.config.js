@@ -49,17 +49,21 @@ module.exports = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
-        // bela360 brand colors
-        bela: {
-          purple: '#7C3AED',
-          pink: '#EC4899',
-          light: '#F5F3FF',
+        // HS Barber brand colors (centralized)
+        brand: {
+          bg: 'var(--brand-bg)',
+          card: 'var(--brand-card)',
+          dark: 'var(--brand-dark)',
+          gold: 'var(--brand-gold)',
+          goldSoft: 'var(--brand-gold-soft)',
+          muted: 'var(--brand-muted)',
+          border: 'var(--brand-border)',
         },
       },
       borderRadius: {
         lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
+        md: 'calc(var(--radius) - 4px)',
+        sm: 'calc(var(--radius) - 8px)',
       },
       fontFamily: {
         sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],

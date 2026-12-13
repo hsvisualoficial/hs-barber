@@ -82,22 +82,25 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-purple-600 to-pink-500 flex items-center justify-center p-4">
+    <main className="min-h-screen bg-brand-bg flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-white mb-2">bela360</h1>
-          <p className="text-purple-100">Automacao para negocios de beleza</p>
+          <div className="inline-flex items-center justify-center w-14 h-14 bg-brand-dark rounded-2xl mb-4">
+            <span className="text-xl font-bold text-brand-gold">HS</span>
+          </div>
+          <h1 className="text-4xl font-bold text-brand-dark mb-2">HS Barber</h1>
+          <p className="text-brand-muted">Automacao para negocios de beleza</p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8">
+        <div className="bg-brand-card rounded-2xl border border-brand-border shadow-sm p-6 sm:p-8">
           {step === 'phone' ? (
             <form onSubmit={handleRequestOTP}>
-              <h2 className="text-xl font-semibold text-gray-800 mb-6">
+              <h2 className="text-xl font-semibold text-brand-dark mb-6">
                 Entrar na sua conta
               </h2>
 
               <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-brand-dark mb-2">
                   Telefone
                 </label>
                 <input
@@ -105,30 +108,30 @@ export default function LoginPage() {
                   value={phone}
                   onChange={(e) => setPhone(formatPhone(e.target.value))}
                   placeholder="(11) 99999-9999"
-                  className="w-full min-h-[44px] px-4 py-3 text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-3 text-base border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                   maxLength={15}
                   required
                 />
               </div>
 
               {error && (
-                <p className="text-red-500 text-sm mb-4">{error}</p>
+                <p className="text-red-600 text-sm mb-4">{error}</p>
               )}
 
               <button
                 type="submit"
                 disabled={loading || phone.replace(/\D/g, '').length < 10}
-                className="w-full min-h-[44px] bg-purple-600 text-white py-3 rounded-lg font-medium hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="w-full min-h-[44px] bg-brand-dark text-white py-3 rounded-full font-medium hover:bg-brand-dark/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {loading ? 'Enviando...' : 'Enviar codigo'}
               </button>
             </form>
           ) : (
             <form onSubmit={handleVerifyOTP}>
-              <h2 className="text-xl font-semibold text-gray-800 mb-2">
+              <h2 className="text-xl font-semibold text-brand-dark mb-2">
                 Digite o codigo
               </h2>
-              <p className="text-gray-600 text-sm mb-6">
+              <p className="text-brand-muted text-sm mb-6">
                 Enviamos um codigo para {phone}
               </p>
 
@@ -138,20 +141,20 @@ export default function LoginPage() {
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="000000"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg text-center text-2xl tracking-widest focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full px-4 py-3 border border-brand-border rounded-xl text-center text-2xl tracking-widest focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                   maxLength={6}
                   required
                 />
               </div>
 
               {error && (
-                <p className="text-red-500 text-sm mb-4">{error}</p>
+                <p className="text-red-600 text-sm mb-4">{error}</p>
               )}
 
               <button
                 type="submit"
                 disabled={loading || otp.length !== 6}
-                className="w-full min-h-[44px] bg-purple-600 text-white py-3 rounded-lg font-medium hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors mb-4"
+                className="w-full min-h-[44px] bg-brand-dark text-white py-3 rounded-full font-medium hover:bg-brand-dark/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors mb-4"
               >
                 {loading ? 'Verificando...' : 'Entrar'}
               </button>
@@ -163,7 +166,7 @@ export default function LoginPage() {
                   setOtp('');
                   setError('');
                 }}
-                className="w-full min-h-[44px] text-purple-600 py-2 font-medium hover:underline"
+                className="w-full min-h-[44px] text-brand-dark py-2 font-medium hover:underline"
               >
                 Usar outro numero
               </button>
@@ -171,9 +174,9 @@ export default function LoginPage() {
           )}
         </div>
 
-        <p className="text-center text-purple-100 text-sm mt-8">
+        <p className="text-center text-brand-muted text-sm mt-8">
           Novo por aqui?{' '}
-          <a href="/onboarding" className="text-white font-medium hover:underline">
+          <a href="/onboarding" className="text-brand-dark font-semibold hover:underline">
             Cadastre seu negocio
           </a>
         </p>

@@ -140,21 +140,21 @@ export default function ProfessionalDashboardPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-800">Meu Painel</h1>
-        <p className="text-gray-600">Acompanhe seu desempenho e agenda</p>
+        <h1 className="text-2xl font-bold text-brand-dark">Meu Painel</h1>
+        <p className="text-brand-muted">Acompanhe seu desempenho e agenda</p>
       </div>
 
       {/* Next appointment highlight */}
       {stats.nextAppointment && (
-        <div className="bg-indigo-600 rounded-xl p-6 text-white">
+        <div className="bg-brand-dark rounded-2xl p-6 text-white">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-indigo-200 text-sm mb-1">Proximo atendimento</p>
+              <p className="text-brand-gold text-sm mb-1 font-medium">Proximo atendimento</p>
               <h3 className="text-xl font-bold">{stats.nextAppointment.clientName}</h3>
-              <p className="text-indigo-100">{stats.nextAppointment.serviceName}</p>
+              <p className="text-white/75">{stats.nextAppointment.serviceName}</p>
             </div>
             <div className="text-right">
-              <Clock className="w-8 h-8 text-indigo-200 mb-2 ml-auto" />
+              <Clock className="w-8 h-8 text-brand-gold mb-2 ml-auto" />
               <p className="text-2xl font-bold">{stats.nextAppointment.time}</p>
             </div>
           </div>
@@ -163,100 +163,100 @@ export default function ProfessionalDashboardPage() {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white rounded-xl p-4 sm:p-5 border border-gray-200 min-w-0">
+        <div className="bg-brand-card rounded-2xl p-4 sm:p-5 border border-brand-border min-w-0">
           <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
-            <div className="p-2 bg-blue-100 rounded-lg shrink-0">
-              <Calendar className="w-5 h-5 text-blue-600" />
+            <div className="p-2 bg-brand-goldSoft rounded-xl shrink-0">
+              <Calendar className="w-5 h-5 text-brand-dark" />
             </div>
-            <span className="text-gray-600 text-xs sm:text-sm truncate">Hoje</span>
+            <span className="text-brand-muted text-xs sm:text-sm truncate">Hoje</span>
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-gray-800">{stats.todayAppointments}</p>
-          <p className="text-xs sm:text-sm text-gray-500">atendimentos</p>
+          <p className="text-xl sm:text-2xl font-bold text-brand-dark">{stats.todayAppointments}</p>
+          <p className="text-xs sm:text-sm text-brand-muted">atendimentos</p>
         </div>
 
-        <div className="bg-white rounded-xl p-4 sm:p-5 border border-gray-200 min-w-0">
+        <div className="bg-brand-card rounded-2xl p-4 sm:p-5 border border-brand-border min-w-0">
           <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
-            <div className="p-2 bg-purple-100 rounded-lg shrink-0">
-              <TrendingUp className="w-5 h-5 text-purple-600" />
+            <div className="p-2 bg-brand-goldSoft rounded-xl shrink-0">
+              <TrendingUp className="w-5 h-5 text-brand-dark" />
             </div>
-            <span className="text-gray-600 text-xs sm:text-sm truncate">Semana</span>
+            <span className="text-brand-muted text-xs sm:text-sm truncate">Semana</span>
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-gray-800">{stats.weekAppointments}</p>
-          <p className="text-xs sm:text-sm text-gray-500">atendimentos</p>
+          <p className="text-xl sm:text-2xl font-bold text-brand-dark">{stats.weekAppointments}</p>
+          <p className="text-xs sm:text-sm text-brand-muted">atendimentos</p>
         </div>
 
-        <div className="bg-white rounded-xl p-4 sm:p-5 border border-gray-200 min-w-0">
+        <div className="bg-brand-card rounded-2xl p-4 sm:p-5 border border-brand-border min-w-0">
           <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
-            <div className="p-2 bg-green-100 rounded-lg shrink-0">
-              <DollarSign className="w-5 h-5 text-green-600" />
+            <div className="p-2 bg-brand-goldSoft rounded-xl shrink-0">
+              <DollarSign className="w-5 h-5 text-brand-dark" />
             </div>
-            <span className="text-gray-600 text-xs sm:text-sm truncate">Faturado</span>
+            <span className="text-brand-muted text-xs sm:text-sm truncate">Faturado</span>
           </div>
-          <p className="text-lg sm:text-2xl font-bold text-gray-800 break-words">{formatCurrency(stats.monthRevenue)}</p>
-          <p className="text-xs sm:text-sm text-gray-500">este mes</p>
+          <p className="text-lg sm:text-2xl font-bold text-brand-dark break-words">{formatCurrency(stats.monthRevenue)}</p>
+          <p className="text-xs sm:text-sm text-brand-muted">este mes</p>
         </div>
 
-        <div className="bg-white rounded-xl p-4 sm:p-5 border border-gray-200 min-w-0">
+        <div className="bg-brand-card rounded-2xl p-4 sm:p-5 border border-brand-border min-w-0">
           <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
-            <div className="p-2 bg-yellow-100 rounded-lg shrink-0">
-              <DollarSign className="w-5 h-5 text-yellow-600" />
+            <div className="p-2 bg-brand-goldSoft rounded-xl shrink-0">
+              <DollarSign className="w-5 h-5 text-brand-dark" />
             </div>
-            <span className="text-gray-600 text-xs sm:text-sm truncate">Comissao</span>
+            <span className="text-brand-muted text-xs sm:text-sm truncate">Comissao</span>
           </div>
-          <p className="text-lg sm:text-2xl font-bold text-gray-800 break-words">{formatCurrency(stats.pendingCommission)}</p>
-          <p className="text-xs sm:text-sm text-gray-500">a receber</p>
+          <p className="text-lg sm:text-2xl font-bold text-brand-dark break-words">{formatCurrency(stats.pendingCommission)}</p>
+          <p className="text-xs sm:text-sm text-brand-muted">a receber</p>
         </div>
       </div>
 
       {/* Secondary Stats */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
-        <div className="bg-white rounded-xl p-4 sm:p-5 border border-gray-200 min-w-0">
+        <div className="bg-brand-card rounded-2xl p-4 sm:p-5 border border-brand-border min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-gray-600 text-xs sm:text-sm">Meus Clientes</p>
-              <p className="text-xl sm:text-2xl font-bold text-gray-800 mt-1">{stats.totalClients}</p>
+              <p className="text-brand-muted text-xs sm:text-sm">Meus Clientes</p>
+              <p className="text-xl sm:text-2xl font-bold text-brand-dark mt-1">{stats.totalClients}</p>
             </div>
-            <div className="p-2.5 sm:p-3 bg-indigo-100 rounded-full shrink-0">
-              <Users className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-600" />
+            <div className="p-2.5 sm:p-3 bg-brand-dark rounded-full shrink-0">
+              <Users className="w-5 h-5 sm:w-6 sm:h-6 text-brand-gold" />
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 sm:p-5 border border-gray-200 min-w-0">
+        <div className="bg-brand-card rounded-2xl p-4 sm:p-5 border border-brand-border min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-gray-600 text-xs sm:text-sm">Avaliacao Media</p>
-              <p className="text-xl sm:text-2xl font-bold text-gray-800 mt-1">{stats.averageRating.toFixed(1)}</p>
+              <p className="text-brand-muted text-xs sm:text-sm">Avaliacao Media</p>
+              <p className="text-xl sm:text-2xl font-bold text-brand-dark mt-1">{stats.averageRating.toFixed(1)}</p>
             </div>
-            <div className="p-2.5 sm:p-3 bg-yellow-100 rounded-full shrink-0">
-              <Star className="w-5 h-5 sm:w-6 sm:h-6 text-yellow-500" />
+            <div className="p-2.5 sm:p-3 bg-brand-dark rounded-full shrink-0">
+              <Star className="w-5 h-5 sm:w-6 sm:h-6 text-brand-gold" />
             </div>
           </div>
         </div>
       </div>
 
       {/* Today's Schedule */}
-      <div className="bg-white rounded-xl border border-gray-200">
-        <div className="flex items-center justify-between p-4 border-b border-gray-100">
-          <h2 className="font-semibold text-gray-800">Agenda de Hoje</h2>
+      <div className="bg-brand-card rounded-2xl border border-brand-border">
+        <div className="flex items-center justify-between p-4 border-b border-brand-border">
+          <h2 className="font-semibold text-brand-dark">Agenda de Hoje</h2>
           <Link
             href="/profissional/agenda"
-            className="min-h-[44px] lg:min-h-0 text-indigo-600 text-sm font-medium flex items-center gap-1 hover:underline"
+            className="min-h-[44px] lg:min-h-0 text-brand-dark text-sm font-medium flex items-center gap-1 hover:underline"
           >
             Ver completa <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
 
-        <div className="divide-y divide-gray-100">
+        <div className="divide-y divide-brand-border">
           {todaySchedule.map((appointment) => (
             <div key={appointment.id} className="flex items-center justify-between p-4">
               <div className="flex items-center gap-4">
                 <div className="text-center">
-                  <p className="text-lg font-bold text-gray-800">{appointment.time}</p>
+                  <p className="text-lg font-bold text-brand-dark">{appointment.time}</p>
                 </div>
                 <div>
-                  <p className="font-medium text-gray-800">{appointment.clientName}</p>
-                  <p className="text-sm text-gray-500">{appointment.serviceName}</p>
+                  <p className="font-medium text-brand-dark">{appointment.clientName}</p>
+                  <p className="text-sm text-brand-muted">{appointment.serviceName}</p>
                 </div>
               </div>
               <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(appointment.status)}`}>
@@ -266,7 +266,7 @@ export default function ProfessionalDashboardPage() {
           ))}
 
           {todaySchedule.length === 0 && (
-            <div className="p-8 text-center text-gray-500">
+            <div className="p-8 text-center text-brand-muted">
               Nenhum atendimento agendado para hoje
             </div>
           )}

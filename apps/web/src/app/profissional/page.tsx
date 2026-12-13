@@ -82,27 +82,27 @@ export default function ProfessionalLoginPage() {
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-indigo-600 to-purple-700 flex items-center justify-center p-4">
+    <main className="min-h-screen bg-brand-bg flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-white/10 rounded-full mb-4">
-            <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-brand-dark rounded-2xl mb-4">
+            <svg className="w-8 h-8 text-brand-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
             </svg>
           </div>
-          <h1 className="text-3xl font-bold text-white mb-2">Area do Profissional</h1>
-          <p className="text-indigo-100">Acesse sua agenda e comissoes</p>
+          <h1 className="text-3xl font-bold text-brand-dark mb-2">Area do Profissional</h1>
+          <p className="text-brand-muted">Acesse sua agenda e comissoes na HS Barber</p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8">
+        <div className="bg-brand-card rounded-2xl border border-brand-border shadow-sm p-6 sm:p-8">
           {step === 'phone' ? (
             <form onSubmit={handleRequestOTP}>
-              <h2 className="text-xl font-semibold text-gray-800 mb-6">
+              <h2 className="text-xl font-semibold text-brand-dark mb-6">
                 Entrar como profissional
               </h2>
 
               <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-brand-dark mb-2">
                   Seu telefone cadastrado
                 </label>
                 <input
@@ -110,30 +110,30 @@ export default function ProfessionalLoginPage() {
                   value={phone}
                   onChange={(e) => setPhone(formatPhone(e.target.value))}
                   placeholder="(11) 99999-9999"
-                  className="w-full min-h-[44px] px-4 py-3 text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-3 text-base border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                   maxLength={15}
                   required
                 />
               </div>
 
               {error && (
-                <p className="text-red-500 text-sm mb-4">{error}</p>
+                <p className="text-red-600 text-sm mb-4">{error}</p>
               )}
 
               <button
                 type="submit"
                 disabled={loading || phone.replace(/\D/g, '').length < 10}
-                className="w-full min-h-[44px] bg-indigo-600 text-white py-3 rounded-lg font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="w-full min-h-[44px] bg-brand-dark text-white py-3 rounded-full font-medium hover:bg-brand-dark/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {loading ? 'Enviando...' : 'Receber codigo'}
               </button>
             </form>
           ) : (
             <form onSubmit={handleVerifyOTP}>
-              <h2 className="text-xl font-semibold text-gray-800 mb-2">
+              <h2 className="text-xl font-semibold text-brand-dark mb-2">
                 Digite o codigo
               </h2>
-              <p className="text-gray-600 text-sm mb-6">
+              <p className="text-brand-muted text-sm mb-6">
                 Enviamos um codigo para {phone}
               </p>
 
@@ -143,20 +143,20 @@ export default function ProfessionalLoginPage() {
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="000000"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg text-center text-2xl tracking-widest focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  className="w-full px-4 py-3 border border-brand-border rounded-xl text-center text-2xl tracking-widest focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                   maxLength={6}
                   required
                 />
               </div>
 
               {error && (
-                <p className="text-red-500 text-sm mb-4">{error}</p>
+                <p className="text-red-600 text-sm mb-4">{error}</p>
               )}
 
               <button
                 type="submit"
                 disabled={loading || otp.length !== 6}
-                className="w-full min-h-[44px] bg-indigo-600 text-white py-3 rounded-lg font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors mb-4"
+                className="w-full min-h-[44px] bg-brand-dark text-white py-3 rounded-full font-medium hover:bg-brand-dark/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors mb-4"
               >
                 {loading ? 'Verificando...' : 'Entrar'}
               </button>
@@ -168,7 +168,7 @@ export default function ProfessionalLoginPage() {
                   setOtp('');
                   setError('');
                 }}
-                className="w-full min-h-[44px] text-indigo-600 py-2 font-medium hover:underline"
+                className="w-full min-h-[44px] text-brand-dark py-2 font-medium hover:underline"
               >
                 Usar outro numero
               </button>
@@ -177,13 +177,13 @@ export default function ProfessionalLoginPage() {
         </div>
 
         <div className="text-center mt-8 space-y-4">
-          <p className="text-indigo-100 text-sm">
+          <p className="text-brand-muted text-sm">
             E dono do negocio?{' '}
-            <a href="/" className="text-white font-medium hover:underline">
+            <a href="/" className="text-brand-dark font-semibold hover:underline">
               Acesse aqui
             </a>
           </p>
-          <p className="text-indigo-200/60 text-xs">
+          <p className="text-brand-muted text-xs">
             Seu acesso deve ser criado pelo administrador do salao
           </p>
         </div>

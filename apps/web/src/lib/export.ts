@@ -118,7 +118,7 @@ export function exportToPDF(data: TableData, options: ExportOptions): void {
       cellPadding: 3,
     },
     headStyles: {
-      fillColor: [139, 92, 246], // Purple
+      fillColor: [26, 26, 26], // HS Barber dark
       textColor: 255,
       fontStyle: 'bold',
     },

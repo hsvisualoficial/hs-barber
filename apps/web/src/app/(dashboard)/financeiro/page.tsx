@@ -234,11 +234,11 @@ export default function FinanceiroPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <DollarSign className="h-6 w-6 text-green-500" />
+          <h1 className="text-2xl font-bold text-brand-dark flex items-center gap-2">
+            <DollarSign className="h-6 w-6 text-brand-dark" />
             Financeiro
           </h1>
-          <p className="text-sm sm:text-base text-muted-foreground">
+          <p className="text-sm sm:text-base text-brand-muted">
             Controle de receitas, comissões e fechamento de caixa
           </p>
         </div>
@@ -247,15 +247,15 @@ export default function FinanceiroPage() {
           <button
             onClick={loadData}
             disabled={loading}
-            className="min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 p-2 bg-card border rounded-lg hover:bg-muted disabled:opacity-50 flex items-center justify-center"
+            className="min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 p-2 bg-brand-card border border-brand-border rounded-full hover:bg-brand-bg disabled:opacity-50 flex items-center justify-center"
             title="Atualizar dados"
           >
-            <RefreshCw className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-5 w-5 text-brand-dark ${loading ? 'animate-spin' : ''}`} />
           </button>
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="w-full sm:w-auto min-h-[44px] lg:min-h-0 px-3 py-2 bg-card border rounded-lg text-base sm:text-sm"
+            className="w-full sm:w-auto min-h-[44px] lg:min-h-0 px-3 py-2 bg-brand-card border border-brand-border rounded-full text-base sm:text-sm"
           >
             <option value="today">Hoje</option>
             <option value="week">Esta Semana</option>
@@ -268,54 +268,54 @@ export default function FinanceiroPage() {
 
       {/* Main Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-card rounded-lg border p-4">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">Receita Total</p>
-            <ArrowUpRight className="h-4 w-4 text-green-500" />
+            <p className="text-sm text-brand-muted">Receita Total</p>
+            <ArrowUpRight className="h-4 w-4 text-brand-dark" />
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-green-500 break-words">
+          <p className="text-xl sm:text-2xl font-bold text-brand-dark break-words">
             {formatCurrency(summary?.totalRevenue || 0)}
           </p>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-xs text-brand-muted mt-1">
             {summary?.transactionCount || 0} transações
           </p>
         </div>
 
-        <div className="bg-card rounded-lg border p-4">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">Comissões</p>
-            <Users className="h-4 w-4 text-orange-500" />
+            <p className="text-sm text-brand-muted">Comissões</p>
+            <Users className="h-4 w-4 text-brand-dark" />
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-orange-500 break-words">
+          <p className="text-xl sm:text-2xl font-bold text-brand-dark break-words">
             {formatCurrency(summary?.totalCommissions || 0)}
           </p>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-xs text-brand-muted mt-1">
             {((summary?.totalCommissions || 0) / (summary?.totalRevenue || 1) * 100).toFixed(1)}% da receita
           </p>
         </div>
 
-        <div className="bg-card rounded-lg border p-4">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">Lucro do Salão</p>
-            <TrendingUp className="h-4 w-4 text-blue-500" />
+            <p className="text-sm text-brand-muted">Lucro do Salão</p>
+            <TrendingUp className="h-4 w-4 text-brand-dark" />
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-blue-500 break-words">
+          <p className="text-xl sm:text-2xl font-bold text-brand-dark break-words">
             {formatCurrency(summary?.businessProfit || 0)}
           </p>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-xs text-brand-muted mt-1">
             {((summary?.businessProfit || 0) / (summary?.totalRevenue || 1) * 100).toFixed(1)}% da receita
           </p>
         </div>
 
-        <div className="bg-card rounded-lg border p-4">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">Ticket Médio</p>
-            <DollarSign className="h-4 w-4 text-purple-500" />
+            <p className="text-sm text-brand-muted">Ticket Médio</p>
+            <DollarSign className="h-4 w-4 text-brand-dark" />
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-purple-500 break-words">
+          <p className="text-xl sm:text-2xl font-bold text-brand-dark break-words">
             {formatCurrency(summary?.averageTicket || 0)}
           </p>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-xs text-brand-muted mt-1">
             por atendimento
           </p>
         </div>
@@ -323,10 +323,10 @@ export default function FinanceiroPage() {
 
       {/* Payment Methods */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="bg-card rounded-lg border p-6">
-          <h2 className="text-lg font-semibold mb-4">Por Forma de Pagamento</h2>
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-brand-dark mb-4">Por Forma de Pagamento</h2>
           {byMethod.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8">
+            <p className="text-brand-muted text-center py-8">
               Nenhum pagamento registrado no período
             </p>
           ) : (
@@ -339,19 +339,19 @@ export default function FinanceiroPage() {
                   <div key={method.method} className="space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <Icon className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-sm font-medium">
+                        <Icon className="h-4 w-4 text-brand-muted" />
+                        <span className="text-sm font-medium text-brand-dark">
                           {methodLabels[method.method] || method.method}
                         </span>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-medium">{formatCurrency(method.total)}</p>
-                        <p className="text-xs text-muted-foreground">{method.count} transações</p>
+                        <p className="text-sm font-medium text-brand-dark">{formatCurrency(method.total)}</p>
+                        <p className="text-xs text-brand-muted">{method.count} transações</p>
                       </div>
                     </div>
-                    <div className="h-2 bg-muted rounded-full overflow-hidden">
+                    <div className="h-2 bg-brand-bg rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-primary rounded-full transition-all"
+                        className="h-full bg-brand-dark rounded-full transition-all"
                         style={{ width: `${percentage}%` }}
                       />
                     </div>
@@ -363,48 +363,48 @@ export default function FinanceiroPage() {
         </div>
 
         {/* Quick Actions */}
-        <div className="bg-card rounded-lg border p-6">
-          <h2 className="text-lg font-semibold mb-4">Ações Rápidas</h2>
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-brand-dark mb-4">Ações Rápidas</h2>
           <div className="grid gap-3">
             <button
               onClick={() => setShowPaymentModal(true)}
-              className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg hover:bg-muted transition-colors text-left"
+              className="flex items-center gap-3 p-3 bg-brand-bg rounded-2xl hover:bg-brand-goldSoft/60 transition-colors text-left"
             >
-              <div className="p-2 bg-green-100 rounded-lg">
-                <DollarSign className="h-5 w-5 text-green-600" />
+              <div className="p-2.5 bg-brand-dark rounded-xl">
+                <DollarSign className="h-5 w-5 text-brand-gold" />
               </div>
               <div>
-                <p className="font-medium">Registrar Pagamento</p>
-                <p className="text-sm text-muted-foreground">Adicionar novo pagamento</p>
+                <p className="font-medium text-brand-dark">Registrar Pagamento</p>
+                <p className="text-sm text-brand-muted">Adicionar novo pagamento</p>
               </div>
             </button>
 
             <button
               onClick={() => setShowCloseCashModal(true)}
-              className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg hover:bg-muted transition-colors text-left"
+              className="flex items-center gap-3 p-3 bg-brand-bg rounded-2xl hover:bg-brand-goldSoft/60 transition-colors text-left"
             >
-              <div className="p-2 bg-blue-100 rounded-lg">
-                <Calendar className="h-5 w-5 text-blue-600" />
+              <div className="p-2.5 bg-brand-dark rounded-xl">
+                <Calendar className="h-5 w-5 text-brand-gold" />
               </div>
               <div>
-                <p className="font-medium">Fechar Caixa</p>
-                <p className="text-sm text-muted-foreground">Finalizar o dia</p>
+                <p className="font-medium text-brand-dark">Fechar Caixa</p>
+                <p className="text-sm text-brand-muted">Finalizar o dia</p>
               </div>
             </button>
 
             <button
               onClick={() => setShowCommissionsModal(true)}
-              className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg hover:bg-muted transition-colors text-left"
+              className="flex items-center gap-3 p-3 bg-brand-bg rounded-2xl hover:bg-brand-goldSoft/60 transition-colors text-left"
             >
-              <div className="p-2 bg-purple-100 rounded-lg">
-                <Users className="h-5 w-5 text-purple-600" />
+              <div className="p-2.5 bg-brand-dark rounded-xl">
+                <Users className="h-5 w-5 text-brand-gold" />
               </div>
               <div className="flex-1">
-                <p className="font-medium">Comissões Pendentes</p>
-                <p className="text-sm text-muted-foreground">Ver repasses</p>
+                <p className="font-medium text-brand-dark">Comissões Pendentes</p>
+                <p className="text-sm text-brand-muted">Ver repasses</p>
               </div>
               {commissions.length > 0 && (
-                <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-medium">
+                <span className="px-2.5 py-1 bg-brand-dark text-brand-gold rounded-full text-xs font-medium">
                   {commissions.length}
                 </span>
               )}
@@ -412,14 +412,14 @@ export default function FinanceiroPage() {
 
             <button
               onClick={() => handleExportReport('xlsx')}
-              className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg hover:bg-muted transition-colors text-left"
+              className="flex items-center gap-3 p-3 bg-brand-bg rounded-2xl hover:bg-brand-goldSoft/60 transition-colors text-left"
             >
-              <div className="p-2 bg-orange-100 rounded-lg">
-                <TrendingUp className="h-5 w-5 text-orange-600" />
+              <div className="p-2.5 bg-brand-dark rounded-xl">
+                <TrendingUp className="h-5 w-5 text-brand-gold" />
               </div>
               <div>
-                <p className="font-medium">Relatório Completo</p>
-                <p className="text-sm text-muted-foreground">Exportar Excel</p>
+                <p className="font-medium text-brand-dark">Relatório Completo</p>
+                <p className="text-sm text-brand-muted">Exportar Excel</p>
               </div>
             </button>
           </div>
@@ -429,22 +429,22 @@ export default function FinanceiroPage() {
       {/* Register Payment Modal */}
       {showPaymentModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4">
-          <div className="bg-card rounded-lg p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-bold mb-4">Registrar Pagamento</h2>
+          <div className="bg-brand-card border border-brand-border rounded-2xl p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <h2 className="text-xl font-bold text-brand-dark mb-4">Registrar Pagamento</h2>
             <form onSubmit={handleSubmitPayment} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Cliente *</label>
+                <label className="block text-sm font-medium text-brand-dark mb-1">Cliente *</label>
                 <input
                   type="text"
                   value={paymentData.clientName}
                   onChange={(e) => setPaymentData(prev => ({ ...prev, clientName: e.target.value }))}
                   placeholder="Nome do cliente"
                   required
-                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Valor (R$) *</label>
+                <label className="block text-sm font-medium text-brand-dark mb-1">Valor (R$) *</label>
                 <input
                   type="number"
                   value={paymentData.amount || ''}
@@ -453,15 +453,15 @@ export default function FinanceiroPage() {
                   min="0.01"
                   step="0.01"
                   required
-                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Forma de Pagamento</label>
+                <label className="block text-sm font-medium text-brand-dark mb-1">Forma de Pagamento</label>
                 <select
                   value={paymentData.method}
                   onChange={(e) => setPaymentData(prev => ({ ...prev, method: e.target.value }))}
-                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                 >
                   <option value="PIX">PIX</option>
                   <option value="CREDIT_CARD">Cartão de Crédito</option>
@@ -470,13 +470,13 @@ export default function FinanceiroPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Descrição</label>
+                <label className="block text-sm font-medium text-brand-dark mb-1">Descrição</label>
                 <input
                   type="text"
                   value={paymentData.description}
                   onChange={(e) => setPaymentData(prev => ({ ...prev, description: e.target.value }))}
                   placeholder="Ex: Corte + Escova"
-                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                 />
               </div>
               <div className="flex gap-3 sm:gap-4 pt-4">
@@ -484,14 +484,14 @@ export default function FinanceiroPage() {
                   type="button"
                   onClick={handleCloseModals}
                   disabled={saving}
-                  className="flex-1 min-h-[44px] px-4 py-2 border text-muted-foreground rounded-lg hover:bg-muted"
+                  className="flex-1 min-h-[44px] px-4 py-2 border border-brand-border text-brand-dark rounded-full hover:bg-brand-bg"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 min-h-[44px] px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50"
+                  className="flex-1 min-h-[44px] px-4 py-2 bg-brand-dark text-white rounded-full hover:bg-brand-dark/90 disabled:opacity-50"
                 >
                   {saving ? 'Salvando...' : 'Registrar'}
                 </button>
@@ -504,41 +504,41 @@ export default function FinanceiroPage() {
       {/* Close Cash Modal */}
       {showCloseCashModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4">
-          <div className="bg-card rounded-lg p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-bold mb-4">Fechar Caixa</h2>
+          <div className="bg-brand-card border border-brand-border rounded-2xl p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <h2 className="text-xl font-bold text-brand-dark mb-4">Fechar Caixa</h2>
             <div className="space-y-4">
-              <div className="p-4 bg-muted/50 rounded-lg">
-                <p className="text-sm text-muted-foreground mb-2">Resumo do Dia</p>
+              <div className="p-4 bg-brand-bg rounded-xl">
+                <p className="text-sm text-brand-muted mb-2">Resumo do Dia</p>
                 <div className="space-y-2">
                   <div className="flex justify-between">
                     <span>Receita Total:</span>
-                    <span className="font-bold text-green-600">{formatCurrency(summary?.totalRevenue || 0)}</span>
+                    <span className="font-bold text-brand-dark">{formatCurrency(summary?.totalRevenue || 0)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Comissões:</span>
-                    <span className="font-bold text-orange-600">{formatCurrency(summary?.totalCommissions || 0)}</span>
+                    <span className="font-bold text-brand-dark">{formatCurrency(summary?.totalCommissions || 0)}</span>
                   </div>
-                  <div className="flex justify-between border-t pt-2">
+                  <div className="flex justify-between border-t border-brand-border pt-2">
                     <span>Lucro do Salão:</span>
-                    <span className="font-bold text-blue-600">{formatCurrency(summary?.businessProfit || 0)}</span>
+                    <span className="font-bold text-brand-dark">{formatCurrency(summary?.businessProfit || 0)}</span>
                   </div>
                 </div>
               </div>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-brand-muted">
                 Ao fechar o caixa, um relatório será gerado automaticamente e as comissões serão calculadas.
               </p>
               <div className="flex gap-3 sm:gap-4 pt-4">
                 <button
                   onClick={handleCloseModals}
                   disabled={saving}
-                  className="flex-1 min-h-[44px] px-4 py-2 border text-muted-foreground rounded-lg hover:bg-muted"
+                  className="flex-1 min-h-[44px] px-4 py-2 border border-brand-border text-brand-dark rounded-full hover:bg-brand-bg"
                 >
                   Cancelar
                 </button>
                 <button
                   onClick={handleCloseCash}
                   disabled={saving}
-                  className="flex-1 min-h-[44px] px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                  className="flex-1 min-h-[44px] px-4 py-2 bg-brand-dark text-white rounded-full hover:bg-brand-dark/90 disabled:opacity-50"
                 >
                   {saving ? 'Fechando...' : 'Confirmar Fechamento'}
                 </button>
@@ -551,34 +551,34 @@ export default function FinanceiroPage() {
       {/* Commissions Modal */}
       {showCommissionsModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4">
-          <div className="bg-card rounded-lg p-5 sm:p-6 w-full max-w-md max-h-[85vh] overflow-y-auto">
+          <div className="bg-brand-card border border-brand-border rounded-2xl p-5 sm:p-6 w-full max-w-md max-h-[85vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold">Comissões Pendentes</h2>
-              <button onClick={handleCloseModals} aria-label="Fechar" className="min-w-[44px] min-h-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground">
+              <h2 className="text-xl font-bold text-brand-dark">Comissões Pendentes</h2>
+              <button onClick={handleCloseModals} aria-label="Fechar" className="min-w-[44px] min-h-[44px] flex items-center justify-center text-brand-muted hover:text-brand-dark">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
             {commissions.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8">
+              <p className="text-center text-brand-muted py-8">
                 Nenhuma comissão pendente
               </p>
             ) : (
               <div className="space-y-3">
                 {commissions.map((commission) => (
-                  <div key={commission.id} className="flex items-center justify-between gap-2 p-3 bg-muted/50 rounded-lg">
+                  <div key={commission.id} className="flex items-center justify-between gap-2 p-3 bg-brand-bg rounded-xl">
                     <div className="min-w-0">
-                      <p className="font-medium truncate">{commission.professionalName}</p>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="font-medium text-brand-dark truncate">{commission.professionalName}</p>
+                      <p className="text-sm text-brand-muted">
                         {commission.appointmentCount} atendimento{commission.appointmentCount !== 1 ? 's' : ''}
                       </p>
                     </div>
                     <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                      <p className="font-bold text-purple-600">{formatCurrency(commission.amount)}</p>
+                      <p className="font-bold text-brand-dark">{formatCurrency(commission.amount)}</p>
                       <button
                         onClick={() => handlePayCommission(commission.id)}
-                        className="min-h-[44px] lg:min-h-0 px-3 py-1 bg-green-100 text-green-700 rounded-lg text-sm hover:bg-green-200"
+                        className="min-h-[44px] lg:min-h-0 px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm hover:bg-green-200"
                       >
                         Pagar
                       </button>
@@ -587,15 +587,15 @@ export default function FinanceiroPage() {
                 ))}
               </div>
             )}
-            <div className="mt-4 pt-4 border-t">
-              <div className="flex justify-between font-bold">
+            <div className="mt-4 pt-4 border-t border-brand-border">
+              <div className="flex justify-between font-bold text-brand-dark">
                 <span>Total Pendente:</span>
-                <span className="text-purple-600">{formatCurrency(totalPendingCommissions)}</span>
+                <span>{formatCurrency(totalPendingCommissions)}</span>
               </div>
             </div>
             <button
               onClick={handleCloseModals}
-              className="w-full min-h-[44px] mt-4 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+              className="w-full min-h-[44px] mt-4 px-4 py-2 bg-brand-dark text-white rounded-full hover:bg-brand-dark/90"
             >
               Fechar
             </button>

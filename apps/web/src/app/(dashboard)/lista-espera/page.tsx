@@ -94,17 +94,17 @@ export default function ListaEsperaPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Clock className="h-6 w-6 text-blue-500 shrink-0" />
+          <h1 className="text-2xl font-bold text-brand-dark flex items-center gap-2">
+            <Clock className="h-6 w-6 text-brand-dark shrink-0" />
             Lista de Espera
           </h1>
-          <p className="text-sm sm:text-base text-muted-foreground">
+          <p className="text-sm sm:text-base text-brand-muted">
             Gerencie clientes aguardando horários disponíveis
           </p>
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="w-full sm:w-auto min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+          className="w-full sm:w-auto min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-5 py-2 bg-brand-dark text-white rounded-full hover:bg-brand-dark/90 font-medium"
         >
           <UserPlus className="h-4 w-4" />
           Adicionar
@@ -113,21 +113,21 @@ export default function ListaEsperaPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3 sm:gap-4">
-        <div className="bg-card rounded-lg border p-3 sm:p-4">
-          <p className="text-xs sm:text-sm text-muted-foreground">Aguardando</p>
-          <p className="text-xl sm:text-2xl font-bold text-yellow-500">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-3 sm:p-4">
+          <p className="text-xs sm:text-sm text-brand-muted">Aguardando</p>
+          <p className="text-xl sm:text-2xl font-bold text-yellow-600">
             {entries.filter(e => e.status === 'WAITING').length}
           </p>
         </div>
-        <div className="bg-card rounded-lg border p-3 sm:p-4">
-          <p className="text-xs sm:text-sm text-muted-foreground">Notificados</p>
-          <p className="text-xl sm:text-2xl font-bold text-blue-500">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-3 sm:p-4">
+          <p className="text-xs sm:text-sm text-brand-muted">Notificados</p>
+          <p className="text-xl sm:text-2xl font-bold text-brand-dark">
             {entries.filter(e => e.status === 'NOTIFIED').length}
           </p>
         </div>
-        <div className="bg-card rounded-lg border p-3 sm:p-4">
-          <p className="text-xs sm:text-sm text-muted-foreground">Total na Lista</p>
-          <p className="text-xl sm:text-2xl font-bold">{entries.length}</p>
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-3 sm:p-4">
+          <p className="text-xs sm:text-sm text-brand-muted">Total na Lista</p>
+          <p className="text-xl sm:text-2xl font-bold text-brand-dark">{entries.length}</p>
         </div>
       </div>
 
@@ -136,25 +136,25 @@ export default function ListaEsperaPage() {
         {entries.map((entry, index) => {
           const PeriodIcon = periodIcons[entry.desiredPeriod as keyof typeof periodIcons] || Clock;
           return (
-            <div key={entry.id} className="bg-card rounded-lg border p-4 space-y-3">
+            <div key={entry.id} className="bg-brand-card rounded-2xl border border-brand-border p-4 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-muted-foreground">#{index + 1}</span>
-                    <p className="font-medium truncate">{entry.client.name}</p>
+                    <span className="text-xs font-medium text-brand-muted">#{index + 1}</span>
+                    <p className="font-medium text-brand-dark truncate">{entry.client.name}</p>
                   </div>
-                  <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
+                  <p className="text-sm text-brand-muted flex items-center gap-1 mt-0.5">
                     <Phone className="h-3 w-3 shrink-0" />
                     {entry.client.phone}
                   </p>
                 </div>
                 <span
-                  className={`px-2 py-1 rounded-full text-xs font-medium shrink-0 ${
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium shrink-0 ${
                     entry.status === 'WAITING'
-                      ? 'bg-yellow-100 text-yellow-700'
+                      ? 'bg-yellow-100 text-yellow-800'
                       : entry.status === 'NOTIFIED'
-                      ? 'bg-blue-100 text-blue-700'
-                      : 'bg-green-100 text-green-700'
+                      ? 'bg-brand-goldSoft text-brand-dark'
+                      : 'bg-green-100 text-green-800'
                   }`}
                 >
                   {entry.status === 'WAITING' ? 'Aguardando' :
@@ -162,21 +162,21 @@ export default function ListaEsperaPage() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-sm pt-2 border-t">
+              <div className="grid grid-cols-2 gap-2 text-sm pt-2 border-t border-brand-border">
                 <div>
-                  <p className="text-xs text-muted-foreground">Serviço</p>
-                  <p className="font-medium">{entry.service.name}</p>
+                  <p className="text-xs text-brand-muted">Serviço</p>
+                  <p className="font-medium text-brand-dark">{entry.service.name}</p>
                   {entry.professional && (
-                    <p className="text-xs text-muted-foreground">c/ {entry.professional.name}</p>
+                    <p className="text-xs text-brand-muted">c/ {entry.professional.name}</p>
                   )}
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Data e Período</p>
-                  <p className="flex items-center gap-1">
-                    <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <p className="text-xs text-brand-muted">Data e Período</p>
+                  <p className="flex items-center gap-1 text-brand-dark">
+                    <Calendar className="h-3.5 w-3.5 text-brand-muted shrink-0" />
                     {new Date(entry.desiredDate).toLocaleDateString('pt-BR')}
                   </p>
-                  <p className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
+                  <p className="flex items-center gap-1 text-xs text-brand-muted mt-0.5">
                     <PeriodIcon className="h-3.5 w-3.5 shrink-0" />
                     {periodLabels[entry.desiredPeriod as keyof typeof periodLabels]}
                   </p>
@@ -187,7 +187,7 @@ export default function ListaEsperaPage() {
                 {entry.status === 'WAITING' && (
                   <button
                     onClick={() => handleNotify(entry.id)}
-                    className="flex-1 min-h-[44px] flex items-center justify-center gap-2 px-3 py-2 border border-blue-200 bg-blue-50 text-blue-600 rounded-lg text-sm font-medium"
+                    className="flex-1 min-h-[44px] flex items-center justify-center gap-2 px-3 py-2 bg-brand-dark text-white rounded-full text-sm font-medium hover:bg-brand-dark/90"
                   >
                     <Phone className="h-4 w-4" />
                     Notificar
@@ -195,7 +195,7 @@ export default function ListaEsperaPage() {
                 )}
                 <button
                   onClick={() => handleRemove(entry.id)}
-                  className="flex-1 min-h-[44px] flex items-center justify-center gap-2 px-3 py-2 border border-red-200 bg-red-50 text-red-600 rounded-lg text-sm font-medium"
+                  className="flex-1 min-h-[44px] flex items-center justify-center gap-2 px-3 py-2 border border-red-200 bg-red-50 text-red-600 rounded-full text-sm font-medium"
                 >
                   <X className="h-4 w-4" />
                   Remover
@@ -206,69 +206,69 @@ export default function ListaEsperaPage() {
         })}
 
         {entries.length === 0 && (
-          <div className="bg-card rounded-lg border p-8 text-center text-muted-foreground">
+          <div className="bg-brand-card rounded-2xl border border-brand-border p-8 text-center text-brand-muted">
             Nenhum cliente na lista de espera
           </div>
         )}
       </div>
 
       {/* Desktop Waitlist Table */}
-      <div className="hidden md:block bg-card rounded-lg border overflow-hidden">
+      <div className="hidden md:block bg-brand-card rounded-2xl border border-brand-border overflow-hidden">
         <table className="w-full">
-          <thead className="bg-muted/50">
+          <thead className="bg-brand-bg border-b border-brand-border">
             <tr>
-              <th className="text-left p-4 font-medium">#</th>
-              <th className="text-left p-4 font-medium">Cliente</th>
-              <th className="text-left p-4 font-medium">Serviço</th>
-              <th className="text-left p-4 font-medium">Data Desejada</th>
-              <th className="text-left p-4 font-medium">Período</th>
-              <th className="text-left p-4 font-medium">Status</th>
-              <th className="text-left p-4 font-medium">Ações</th>
+              <th className="text-left p-4 font-medium text-brand-muted">#</th>
+              <th className="text-left p-4 font-medium text-brand-muted">Cliente</th>
+              <th className="text-left p-4 font-medium text-brand-muted">Serviço</th>
+              <th className="text-left p-4 font-medium text-brand-muted">Data Desejada</th>
+              <th className="text-left p-4 font-medium text-brand-muted">Período</th>
+              <th className="text-left p-4 font-medium text-brand-muted">Status</th>
+              <th className="text-left p-4 font-medium text-brand-muted">Ações</th>
             </tr>
           </thead>
           <tbody>
             {entries.map((entry, index) => {
               const PeriodIcon = periodIcons[entry.desiredPeriod as keyof typeof periodIcons] || Clock;
               return (
-                <tr key={entry.id} className="border-t hover:bg-muted/30">
-                  <td className="p-4 text-muted-foreground">{index + 1}</td>
+                <tr key={entry.id} className="border-t border-brand-border hover:bg-brand-bg/50">
+                  <td className="p-4 text-brand-muted">{index + 1}</td>
                   <td className="p-4">
                     <div>
-                      <p className="font-medium">{entry.client.name}</p>
-                      <p className="text-sm text-muted-foreground flex items-center gap-1">
+                      <p className="font-medium text-brand-dark">{entry.client.name}</p>
+                      <p className="text-sm text-brand-muted flex items-center gap-1">
                         <Phone className="h-3 w-3" />
                         {entry.client.phone}
                       </p>
                     </div>
                   </td>
                   <td className="p-4">
-                    <p>{entry.service.name}</p>
+                    <p className="text-brand-dark">{entry.service.name}</p>
                     {entry.professional && (
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-sm text-brand-muted">
                         c/ {entry.professional.name}
                       </p>
                     )}
                   </td>
                   <td className="p-4">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="h-4 w-4 text-muted-foreground" />
+                    <div className="flex items-center gap-2 text-brand-dark">
+                      <Calendar className="h-4 w-4 text-brand-muted" />
                       {new Date(entry.desiredDate).toLocaleDateString('pt-BR')}
                     </div>
                   </td>
                   <td className="p-4">
-                    <div className="flex items-center gap-2">
-                      <PeriodIcon className="h-4 w-4 text-muted-foreground" />
+                    <div className="flex items-center gap-2 text-brand-dark">
+                      <PeriodIcon className="h-4 w-4 text-brand-muted" />
                       {periodLabels[entry.desiredPeriod as keyof typeof periodLabels]}
                     </div>
                   </td>
                   <td className="p-4">
                     <span
-                      className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      className={`px-2.5 py-1 rounded-full text-xs font-medium ${
                         entry.status === 'WAITING'
-                          ? 'bg-yellow-100 text-yellow-700'
+                          ? 'bg-yellow-100 text-yellow-800'
                           : entry.status === 'NOTIFIED'
-                          ? 'bg-blue-100 text-blue-700'
-                          : 'bg-green-100 text-green-700'
+                          ? 'bg-brand-goldSoft text-brand-dark'
+                          : 'bg-green-100 text-green-800'
                       }`}
                     >
                       {entry.status === 'WAITING' ? 'Aguardando' :
@@ -280,7 +280,7 @@ export default function ListaEsperaPage() {
                       {entry.status === 'WAITING' && (
                         <button
                           onClick={() => handleNotify(entry.id)}
-                          className="p-2 hover:bg-muted rounded-lg text-blue-500"
+                          className="p-2 hover:bg-brand-bg rounded-lg text-brand-dark"
                           title="Notificar"
                         >
                           <Phone className="h-4 w-4" />
@@ -288,7 +288,7 @@ export default function ListaEsperaPage() {
                       )}
                       <button
                         onClick={() => handleRemove(entry.id)}
-                        className="p-2 hover:bg-muted rounded-lg text-red-500"
+                        className="p-2 hover:bg-red-50 rounded-lg text-red-600"
                         title="Remover"
                       >
                         <X className="h-4 w-4" />
@@ -302,7 +302,7 @@ export default function ListaEsperaPage() {
         </table>
 
         {entries.length === 0 && (
-          <div className="p-8 text-center text-muted-foreground">
+          <div className="p-8 text-center text-brand-muted">
             Nenhum cliente na lista de espera
           </div>
         )}

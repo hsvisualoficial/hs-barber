@@ -116,9 +116,9 @@ export default function PerfilPage() {
 
   const getProgressColor = (current: number, target: number) => {
     const percentage = (current / target) * 100;
-    if (percentage >= 100) return 'bg-green-500';
-    if (percentage >= 75) return 'bg-blue-500';
-    if (percentage >= 50) return 'bg-yellow-500';
+    if (percentage >= 100) return 'bg-green-600';
+    if (percentage >= 75) return 'bg-brand-dark';
+    if (percentage >= 50) return 'bg-brand-gold';
     return 'bg-red-500';
   };
 
@@ -134,21 +134,21 @@ export default function PerfilPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <User className="h-6 w-6 text-indigo-500 shrink-0" />
+          <h1 className="text-2xl font-bold text-brand-dark flex items-center gap-2">
+            <User className="h-6 w-6 text-brand-dark shrink-0" />
             Meu Perfil Profissional
           </h1>
-          <p className="text-sm sm:text-base text-muted-foreground">
+          <p className="text-sm sm:text-base text-brand-muted">
             Acompanhe seu desempenho, metas e conquistas
           </p>
         </div>
 
         <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
-          <button className="min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-3 sm:px-4 py-2 border rounded-lg hover:bg-muted text-sm font-medium">
+          <button className="min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-brand-card border border-brand-border rounded-full hover:bg-brand-bg text-sm font-medium text-brand-dark">
             <Share2 className="h-4 w-4 shrink-0" />
             <span className="truncate">Compartilhar Perfil</span>
           </button>
-          <button className="min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 text-sm font-medium">
+          <button className="min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-brand-dark text-white rounded-full hover:bg-brand-dark/90 text-sm font-medium">
             <Instagram className="h-4 w-4 shrink-0" />
             <span className="truncate">Editar Perfil</span>
           </button>
@@ -157,22 +157,22 @@ export default function PerfilPage() {
 
       {/* Ranking Banner */}
       {stats?.ranking && (
-        <div className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-brand-dark text-white rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="p-3 sm:p-4 bg-white/20 rounded-full shrink-0">
-              <Trophy className="h-8 w-8 sm:h-10 sm:w-10" />
+            <div className="p-3 sm:p-4 bg-white/10 rounded-full shrink-0">
+              <Trophy className="h-8 w-8 sm:h-10 sm:w-10 text-brand-gold" />
             </div>
             <div>
-              <p className="text-base sm:text-lg opacity-90">Ranking do Mes</p>
+              <p className="text-base sm:text-lg text-brand-gold">Ranking do Mes</p>
               <p className="text-3xl sm:text-4xl font-bold">#{stats.ranking.position}</p>
             </div>
           </div>
           <div className="sm:text-right flex sm:block items-center justify-between gap-2">
-            <p className="text-sm opacity-75">de {stats.ranking.totalProfessionals} profissionais</p>
+            <p className="text-sm text-white/75">de {stats.ranking.totalProfessionals} profissionais</p>
             {stats.ranking.position <= 3 && (
-              <div className="sm:mt-2 inline-flex items-center gap-1 bg-white/20 px-3 py-1 rounded-full">
+              <div className="sm:mt-2 inline-flex items-center gap-1 bg-brand-gold text-brand-dark px-3 py-1 rounded-full">
                 <Medal className="h-4 w-4" />
-                <span className="text-sm font-medium">Top 3 do Salao!</span>
+                <span className="text-sm font-semibold">Top 3 do Salao!</span>
               </div>
             )}
           </div>
@@ -181,53 +181,53 @@ export default function PerfilPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-card rounded-lg border p-4">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">Atendimentos</p>
-            <Calendar className="h-4 w-4 text-blue-500" />
+            <p className="text-sm text-brand-muted">Atendimentos</p>
+            <Calendar className="h-4 w-4 text-brand-dark" />
           </div>
-          <p className="text-2xl font-bold">{stats?.thisMonth.appointments}</p>
-          <p className="text-xs text-muted-foreground mt-1">este mes</p>
+          <p className="text-2xl font-bold text-brand-dark">{stats?.thisMonth.appointments}</p>
+          <p className="text-xs text-brand-muted mt-1">este mes</p>
         </div>
 
-        <div className="bg-card rounded-lg border p-4">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">Faturamento</p>
-            <DollarSign className="h-4 w-4 text-green-500" />
+            <p className="text-sm text-brand-muted">Faturamento</p>
+            <DollarSign className="h-4 w-4 text-brand-dark" />
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-green-600 break-words">
+          <p className="text-xl sm:text-2xl font-bold text-brand-dark break-words">
             {formatCurrency(stats?.thisMonth.revenue || 0)}
           </p>
-          <p className="text-xs text-muted-foreground mt-1">este mes</p>
+          <p className="text-xs text-brand-muted mt-1">este mes</p>
         </div>
 
-        <div className="bg-card rounded-lg border p-4">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">Comissao</p>
-            <TrendingUp className="h-4 w-4 text-purple-500" />
+            <p className="text-sm text-brand-muted">Comissao</p>
+            <TrendingUp className="h-4 w-4 text-brand-dark" />
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-purple-600 break-words">
+          <p className="text-xl sm:text-2xl font-bold text-brand-dark break-words">
             {formatCurrency(stats?.thisMonth.commission || 0)}
           </p>
-          <p className="text-xs text-muted-foreground mt-1">a receber</p>
+          <p className="text-xs text-brand-muted mt-1">a receber</p>
         </div>
 
-        <div className="bg-card rounded-lg border p-4">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">Avaliacao</p>
-            <Star className="h-4 w-4 text-yellow-500" />
+            <p className="text-sm text-brand-muted">Avaliacao</p>
+            <Star className="h-4 w-4 text-brand-dark" />
           </div>
-          <p className="text-2xl font-bold text-yellow-600">
-            {stats?.ratings.average.toFixed(1)} <span className="text-sm font-normal text-muted-foreground">/ 5</span>
+          <p className="text-2xl font-bold text-brand-dark">
+            {stats?.ratings.average.toFixed(1)} <span className="text-sm font-normal text-brand-muted">/ 5</span>
           </p>
-          <p className="text-xs text-muted-foreground mt-1">{stats?.ratings.total} avaliacoes</p>
+          <p className="text-xs text-brand-muted mt-1">{stats?.ratings.total} avaliacoes</p>
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Goals */}
-        <div className="lg:col-span-2 bg-card rounded-lg border p-6">
-          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+        <div className="lg:col-span-2 bg-brand-card rounded-2xl border border-brand-border p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-brand-dark mb-4 flex items-center gap-2">
             <Target className="h-5 w-5" />
             Metas do Mes
           </h2>
@@ -240,24 +240,24 @@ export default function PerfilPage() {
                 <div key={goal.id} className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="font-medium">{goalLabels[goal.type]}</span>
+                      <span className="font-medium text-brand-dark">{goalLabels[goal.type]}</span>
                       {goal.bonusAmount && (
-                        <span className="ml-2 text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
+                        <span className="ml-2 text-xs bg-brand-goldSoft text-brand-dark px-2 py-0.5 rounded-full font-medium">
                           +{formatCurrency(goal.bonusAmount)} bonus
                         </span>
                       )}
                     </div>
-                    <span className="text-xs sm:text-sm">
+                    <span className="text-xs sm:text-sm text-brand-dark">
                       {isMonetary ? formatCurrency(goal.currentValue) : goal.currentValue} / {isMonetary ? formatCurrency(goal.targetValue) : goal.targetValue}
                     </span>
                   </div>
-                  <div className="h-3 bg-muted rounded-full overflow-hidden">
+                  <div className="h-3 bg-brand-bg rounded-full overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all ${getProgressColor(goal.currentValue, goal.targetValue)}`}
                       style={{ width: `${percentage}%` }}
                     />
                   </div>
-                  <p className="text-xs text-muted-foreground text-right">
+                  <p className="text-xs text-brand-muted text-right">
                     {percentage.toFixed(0)}% concluido
                   </p>
                 </div>
@@ -267,26 +267,26 @@ export default function PerfilPage() {
         </div>
 
         {/* Loyal Clients */}
-        <div className="bg-card rounded-lg border p-6">
-          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-brand-dark mb-4 flex items-center gap-2">
             <Users className="h-5 w-5" />
             Clientes Fieis
           </h2>
           <div className="space-y-3">
             {loyalClients.map((client, index) => (
-              <div key={client.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+              <div key={client.id} className="flex items-center justify-between p-3 bg-brand-bg rounded-xl">
                 <div className="flex items-center gap-3">
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${
-                    index === 0 ? 'bg-yellow-100 text-yellow-700' :
-                    index === 1 ? 'bg-gray-100 text-gray-700' :
-                    index === 2 ? 'bg-amber-100 text-amber-700' :
-                    'bg-muted text-muted-foreground'
+                    index === 0 ? 'bg-brand-dark text-brand-gold' :
+                    index === 1 ? 'bg-brand-gold text-brand-dark' :
+                    index === 2 ? 'bg-brand-goldSoft text-brand-dark' :
+                    'bg-brand-card border border-brand-border text-brand-muted'
                   }`}>
                     {index + 1}
                   </div>
-                  <span className="font-medium">{client.name}</span>
+                  <span className="font-medium text-brand-dark">{client.name}</span>
                 </div>
-                <span className="text-sm text-muted-foreground">{client.visits} visitas</span>
+                <span className="text-sm text-brand-muted">{client.visits} visitas</span>
               </div>
             ))}
           </div>
@@ -294,8 +294,8 @@ export default function PerfilPage() {
       </div>
 
       {/* Badges */}
-      <div className="bg-card rounded-lg border p-6">
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+      <div className="bg-brand-card rounded-2xl border border-brand-border p-5 sm:p-6">
+        <h2 className="text-lg font-semibold text-brand-dark mb-4 flex items-center gap-2">
           <Award className="h-5 w-5" />
           Minhas Conquistas
         </h2>
@@ -303,13 +303,13 @@ export default function PerfilPage() {
           {badges.map((badge) => (
             <div
               key={badge.id}
-              className="flex flex-col items-center p-4 bg-gradient-to-b from-muted/50 to-muted rounded-lg text-center"
+              className="flex flex-col items-center p-4 bg-brand-bg rounded-2xl text-center"
             >
-              <div className="p-3 bg-yellow-100 rounded-full mb-2">
-                <Award className="h-6 w-6 text-yellow-600" />
+              <div className="p-3 bg-brand-dark rounded-full mb-2">
+                <Award className="h-6 w-6 text-brand-gold" />
               </div>
-              <p className="font-medium text-sm">{badge.name}</p>
-              <p className="text-xs text-muted-foreground mt-1">{badge.description}</p>
+              <p className="font-medium text-sm text-brand-dark">{badge.name}</p>
+              <p className="text-xs text-brand-muted mt-1">{badge.description}</p>
             </div>
           ))}
 
@@ -317,13 +317,13 @@ export default function PerfilPage() {
           {[1, 2, 3].map((i) => (
             <div
               key={`locked-${i}`}
-              className="flex flex-col items-center p-4 bg-muted/30 rounded-lg text-center opacity-50"
+              className="flex flex-col items-center p-4 bg-brand-bg/50 rounded-2xl text-center opacity-50"
             >
-              <div className="p-3 bg-muted rounded-full mb-2">
-                <Award className="h-6 w-6 text-muted-foreground" />
+              <div className="p-3 bg-brand-border rounded-full mb-2">
+                <Award className="h-6 w-6 text-brand-muted" />
               </div>
-              <p className="font-medium text-sm text-muted-foreground">???</p>
-              <p className="text-xs text-muted-foreground mt-1">Continue trabalhando!</p>
+              <p className="font-medium text-sm text-brand-muted">???</p>
+              <p className="text-xs text-brand-muted mt-1">Continue trabalhando!</p>
             </div>
           ))}
         </div>

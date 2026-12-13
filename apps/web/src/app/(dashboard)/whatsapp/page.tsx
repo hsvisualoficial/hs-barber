@@ -37,11 +37,11 @@ export default function WhatsAppPage() {
   };
 
   return (
-    <div className="h-[calc(100vh-11rem)] lg:h-[calc(100vh-8rem)] flex flex-col">
+    <div className="h-[calc(100vh-11.5rem)] lg:h-[calc(100vh-8rem)] flex flex-col">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 lg:mb-6 shrink-0">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">WhatsApp</h1>
-          <p className="text-gray-600">Gerencie suas conversas</p>
+          <h1 className="text-2xl font-bold text-brand-dark">WhatsApp</h1>
+          <p className="text-brand-muted">Gerencie suas conversas</p>
         </div>
         <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4">
           <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
@@ -52,21 +52,21 @@ export default function WhatsAppPage() {
           </div>
           <button
             onClick={() => setIsConfigModalOpen(true)}
-            className="min-h-[44px] lg:min-h-0 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-sm font-medium"
+            className="min-h-[44px] lg:min-h-0 px-4 py-2 bg-brand-card border border-brand-border rounded-full hover:bg-brand-bg text-sm font-medium text-brand-dark"
           >
             Configurar
           </button>
         </div>
       </div>
 
-      <div className="bg-white rounded-lg border border-gray-200 flex-1 min-h-0 flex overflow-hidden">
+      <div className="bg-brand-card rounded-2xl border border-brand-border flex-1 min-h-0 flex overflow-hidden">
         {/* Conversations List */}
-        <div className={`${mobileShowChat ? 'hidden lg:flex' : 'flex'} w-full lg:w-80 border-r border-gray-200 flex-col min-w-0`}>
-          <div className="p-3 sm:p-4 border-b border-gray-200">
+        <div className={`${mobileShowChat ? 'hidden lg:flex' : 'flex'} w-full lg:w-80 border-r border-brand-border flex-col min-w-0`}>
+          <div className="p-3 sm:p-4 border-b border-brand-border">
             <input
               type="text"
               placeholder="Buscar conversa..."
-              className="w-full min-h-[44px] lg:min-h-0 px-4 py-2 border border-gray-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+              className="w-full min-h-[44px] lg:min-h-0 px-4 py-2 border border-brand-border rounded-xl text-base sm:text-sm focus:ring-2 focus:ring-brand-dark focus:border-transparent"
             />
           </div>
           <div className="flex-1 overflow-y-auto">
@@ -74,23 +74,23 @@ export default function WhatsAppPage() {
               <button
                 key={conv.id}
                 onClick={() => handleSelectConversation(conv.id)}
-                className={`w-full min-h-[44px] p-4 text-left hover:bg-gray-50 border-b border-gray-100 ${
-                  selectedConversation === conv.id ? 'bg-purple-50' : ''
+                className={`w-full min-h-[44px] p-4 text-left hover:bg-brand-bg/60 border-b border-brand-border ${
+                  selectedConversation === conv.id ? 'bg-brand-goldSoft/60' : ''
                 }`}
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 font-medium shrink-0">
+                  <div className="w-10 h-10 bg-brand-dark rounded-full flex items-center justify-center text-brand-gold font-medium shrink-0">
                     {conv.clientName.split(' ').map(n => n[0]).join('')}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-medium text-gray-800 truncate">{conv.clientName}</p>
-                      <span className="text-xs text-gray-500 shrink-0">{conv.time}</span>
+                      <p className="font-medium text-brand-dark truncate">{conv.clientName}</p>
+                      <span className="text-xs text-brand-muted shrink-0">{conv.time}</span>
                     </div>
-                    <p className="text-sm text-gray-500 truncate">{conv.lastMessage}</p>
+                    <p className="text-sm text-brand-muted truncate">{conv.lastMessage}</p>
                   </div>
                   {conv.unread > 0 && (
-                    <span className="w-5 h-5 bg-purple-600 text-white text-xs rounded-full flex items-center justify-center shrink-0">
+                    <span className="w-5 h-5 bg-brand-dark text-brand-gold text-xs font-semibold rounded-full flex items-center justify-center shrink-0">
                       {conv.unread}
                     </span>
                   )}
@@ -104,53 +104,53 @@ export default function WhatsAppPage() {
         {selectedConv ? (
           <div className={`${mobileShowChat ? 'flex' : 'hidden lg:flex'} flex-1 flex-col min-w-0`}>
             {/* Chat Header */}
-            <div className="p-3 sm:p-4 border-b border-gray-200 flex items-center justify-between gap-2">
+            <div className="p-3 sm:p-4 border-b border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 <button
                   type="button"
                   onClick={() => setMobileShowChat(false)}
-                  className="lg:hidden min-h-[44px] px-2.5 py-2 text-sm font-medium text-purple-600 hover:bg-purple-50 rounded-lg shrink-0 flex items-center gap-1"
+                  className="lg:hidden min-h-[44px] px-2.5 py-2 text-sm font-medium text-brand-dark hover:bg-brand-bg rounded-full shrink-0 flex items-center gap-1"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                   </svg>
                   Voltar
                 </button>
-                <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 font-medium shrink-0">
+                <div className="w-10 h-10 bg-brand-dark rounded-full flex items-center justify-center text-brand-gold font-medium shrink-0">
                   {selectedConv.clientName.split(' ').map(n => n[0]).join('')}
                 </div>
                 <div className="min-w-0">
-                  <p className="font-medium text-gray-800 truncate">{selectedConv.clientName}</p>
-                  <p className="text-xs text-gray-500 truncate">Ultima mensagem: {selectedConv.time}</p>
+                  <p className="font-medium text-brand-dark truncate">{selectedConv.clientName}</p>
+                  <p className="text-xs text-brand-muted truncate">Ultima mensagem: {selectedConv.time}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <button className="hidden sm:inline-flex min-h-[44px] lg:min-h-0 px-3 py-1.5 text-sm text-purple-600 hover:bg-purple-50 rounded-lg items-center">
+              <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                <button className="min-h-[44px] lg:min-h-0 px-3 py-1.5 text-sm border border-brand-border text-brand-dark hover:bg-brand-bg rounded-full font-medium">
                   Ver perfil
                 </button>
-                <button className="min-h-[44px] lg:min-h-0 px-3 py-1.5 text-sm bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                <button className="min-h-[44px] lg:min-h-0 px-3 py-1.5 text-sm bg-brand-dark text-white rounded-full hover:bg-brand-dark/90 font-medium">
                   Agendar
                 </button>
               </div>
             </div>
 
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4 bg-gray-50">
+            <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4 bg-brand-bg">
               {mockMessages.map((msg) => (
                 <div
                   key={msg.id}
                   className={`flex ${msg.direction === 'outbound' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[85%] sm:max-w-[70%] px-4 py-2 rounded-2xl ${
+                    className={`max-w-[85%] sm:max-w-[70%] px-4 py-2.5 rounded-2xl ${
                       msg.direction === 'outbound'
-                        ? 'bg-purple-600 text-white rounded-br-md'
-                        : 'bg-white text-gray-800 rounded-bl-md border border-gray-200'
+                        ? 'bg-brand-dark text-white rounded-br-md'
+                        : 'bg-brand-card text-brand-dark rounded-bl-md border border-brand-border'
                     }`}
                   >
                     <p className="text-sm sm:text-base">{msg.content}</p>
                     <p className={`text-xs mt-1 ${
-                      msg.direction === 'outbound' ? 'text-purple-200' : 'text-gray-400'
+                      msg.direction === 'outbound' ? 'text-brand-gold' : 'text-brand-muted'
                     }`}>
                       {msg.time}
                     </p>
@@ -160,18 +160,18 @@ export default function WhatsAppPage() {
             </div>
 
             {/* Input */}
-            <div className="p-3 sm:p-4 border-t border-gray-200">
+            <div className="p-3 sm:p-4 border-t border-brand-border bg-brand-card">
               <div className="flex items-center gap-2 sm:gap-4">
                 <input
                   type="text"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Digite sua mensagem..."
-                  className="flex-1 min-w-0 min-h-[44px] px-4 py-2 sm:py-3 text-base sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="flex-1 min-w-0 min-h-[44px] px-4 py-2 sm:py-3 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                 />
                 <button
                   disabled={!message.trim()}
-                  className="min-h-[44px] px-4 sm:px-6 py-2 sm:py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0"
+                  className="min-h-[44px] px-4 sm:px-6 py-2 sm:py-3 bg-brand-dark text-white rounded-full hover:bg-brand-dark/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 font-medium"
                 >
                   Enviar
                 </button>
@@ -179,7 +179,7 @@ export default function WhatsAppPage() {
             </div>
           </div>
         ) : (
-          <div className="hidden lg:flex flex-1 items-center justify-center text-gray-500">
+          <div className="hidden lg:flex flex-1 items-center justify-center text-brand-muted">
             Selecione uma conversa
           </div>
         )}

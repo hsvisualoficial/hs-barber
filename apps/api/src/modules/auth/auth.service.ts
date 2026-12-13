@@ -76,7 +76,7 @@ export class AuthService {
       const systemWhatsApp = getSystemWhatsAppService();
       await systemWhatsApp.sendText({
         number: normalizedPhone,
-        text: `🔐 Seu código de acesso bela360:\n\n*${otp}*\n\nVálido por ${this.OTP_EXPIRY_MINUTES} minutos.\n\nSe você não solicitou este código, ignore esta mensagem.`,
+        text: `🔐 Seu código de acesso HS Barber:\n\n*${otp}*\n\nVálido por ${this.OTP_EXPIRY_MINUTES} minutos.\n\nSe você não solicitou este código, ignore esta mensagem.`,
       });
       logger.info({ phone: normalizedPhone }, 'OTP sent via system WhatsApp');
     } catch (error) {

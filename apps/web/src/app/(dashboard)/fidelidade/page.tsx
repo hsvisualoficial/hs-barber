@@ -84,10 +84,10 @@ export default function FidelidadePage() {
   }, []);
 
   const tierColors = {
-    BRONZE: 'text-amber-700 bg-amber-100',
-    SILVER: 'text-gray-500 bg-gray-100',
-    GOLD: 'text-yellow-600 bg-yellow-100',
-    DIAMOND: 'text-purple-600 bg-purple-100',
+    BRONZE: 'text-brand-dark bg-brand-goldSoft',
+    SILVER: 'text-brand-dark bg-brand-bg border border-brand-border',
+    GOLD: 'text-brand-dark bg-brand-gold/40',
+    DIAMOND: 'text-brand-gold bg-brand-dark',
   };
 
   const tierLabels = {
@@ -145,18 +145,18 @@ export default function FidelidadePage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Gift className="h-6 w-6 text-purple-500" />
+          <h1 className="text-2xl font-bold text-brand-dark flex items-center gap-2">
+            <Gift className="h-6 w-6 text-brand-dark" />
             Programa de Fidelidade
           </h1>
-          <p className="text-sm sm:text-base text-muted-foreground">
+          <p className="text-sm sm:text-base text-brand-muted">
             Gerencie pontos, recompensas e fidelizacao de clientes
           </p>
         </div>
 
         <button
           onClick={() => setShowNewReward(true)}
-          className="w-full sm:w-auto min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+          className="w-full sm:w-auto min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-5 py-2 bg-brand-dark text-white rounded-full hover:bg-brand-dark/90 font-medium"
         >
           <Plus className="h-4 w-4" />
           Nova Recompensa
@@ -165,60 +165,60 @@ export default function FidelidadePage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-card rounded-lg border p-4">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">Clientes no Programa</p>
-            <Users className="h-4 w-4 text-purple-500" />
+            <p className="text-sm text-brand-muted">Clientes no Programa</p>
+            <Users className="h-4 w-4 text-brand-dark" />
           </div>
-          <p className="text-2xl font-bold">{stats?.totalClients}</p>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-2xl font-bold text-brand-dark">{stats?.totalClients}</p>
+          <p className="text-xs text-brand-muted mt-1">
             clientes ativos
           </p>
         </div>
 
-        <div className="bg-card rounded-lg border p-4">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">Pontos Ativos</p>
-            <Star className="h-4 w-4 text-yellow-500" />
+            <p className="text-sm text-brand-muted">Pontos Ativos</p>
+            <Star className="h-4 w-4 text-brand-dark" />
           </div>
-          <p className="text-2xl font-bold text-yellow-600">
+          <p className="text-2xl font-bold text-brand-dark">
             {stats?.totalPointsActive?.toLocaleString()}
           </p>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-xs text-brand-muted mt-1">
             em circulacao
           </p>
         </div>
 
-        <div className="bg-card rounded-lg border p-4">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">Pontos Resgatados</p>
-            <Gift className="h-4 w-4 text-green-500" />
+            <p className="text-sm text-brand-muted">Pontos Resgatados</p>
+            <Gift className="h-4 w-4 text-brand-dark" />
           </div>
-          <p className="text-2xl font-bold text-green-600">
+          <p className="text-2xl font-bold text-brand-dark">
             {stats?.totalPointsRedeemed?.toLocaleString()}
           </p>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-xs text-brand-muted mt-1">
             total historico
           </p>
         </div>
 
-        <div className="bg-card rounded-lg border p-4">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">Clientes VIP</p>
-            <Crown className="h-4 w-4 text-purple-500" />
+            <p className="text-sm text-brand-muted">Clientes VIP</p>
+            <Crown className="h-4 w-4 text-brand-dark" />
           </div>
-          <p className="text-2xl font-bold text-purple-600">
+          <p className="text-2xl font-bold text-brand-dark">
             {(stats?.tierDistribution.GOLD || 0) + (stats?.tierDistribution.DIAMOND || 0)}
           </p>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-xs text-brand-muted mt-1">
             Ouro + Diamante
           </p>
         </div>
       </div>
 
       {/* Tier Distribution */}
-      <div className="bg-card rounded-lg border p-6">
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+      <div className="bg-brand-card rounded-2xl border border-brand-border p-5 sm:p-6">
+        <h2 className="text-lg font-semibold text-brand-dark mb-4 flex items-center gap-2">
           <Award className="h-5 w-5" />
           Distribuicao por Nivel
         </h2>
@@ -228,9 +228,9 @@ export default function FidelidadePage() {
               <div className={`inline-flex items-center justify-center w-16 h-16 rounded-full ${tierColors[tier]} mb-2`}>
                 <Crown className="h-8 w-8" />
               </div>
-              <p className="font-semibold">{tierLabels[tier]}</p>
-              <p className="text-2xl font-bold">{stats?.tierDistribution[tier]}</p>
-              <p className="text-xs text-muted-foreground">clientes</p>
+              <p className="font-semibold text-brand-dark">{tierLabels[tier]}</p>
+              <p className="text-2xl font-bold text-brand-dark">{stats?.tierDistribution[tier]}</p>
+              <p className="text-xs text-brand-muted">clientes</p>
             </div>
           ))}
         </div>
@@ -238,26 +238,26 @@ export default function FidelidadePage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Rewards */}
-        <div className="bg-card rounded-lg border p-6">
-          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-brand-dark mb-4 flex items-center gap-2">
             <Gift className="h-5 w-5" />
             Recompensas Disponiveis
           </h2>
           <div className="space-y-3">
             {rewards.map((reward) => (
-              <div key={reward.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+              <div key={reward.id} className="flex items-center justify-between p-3 bg-brand-bg rounded-xl">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-purple-100 rounded-lg">
-                    <Gift className="h-5 w-5 text-purple-600" />
+                  <div className="p-2 bg-brand-dark rounded-xl">
+                    <Gift className="h-5 w-5 text-brand-gold" />
                   </div>
                   <div>
-                    <p className="font-medium">{reward.name}</p>
-                    <p className="text-sm text-muted-foreground">{reward.description}</p>
+                    <p className="font-medium text-brand-dark">{reward.name}</p>
+                    <p className="text-sm text-brand-muted">{reward.description}</p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="font-bold text-purple-600">{reward.pointsCost} pts</p>
-                  <p className="text-xs text-muted-foreground">{reward.totalRedemptions} resgates</p>
+                  <p className="font-bold text-brand-dark">{reward.pointsCost} pts</p>
+                  <p className="text-xs text-brand-muted">{reward.totalRedemptions} resgates</p>
                 </div>
               </div>
             ))}
@@ -265,23 +265,23 @@ export default function FidelidadePage() {
         </div>
 
         {/* Recent Redemptions */}
-        <div className="bg-card rounded-lg border p-6">
-          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-brand-dark mb-4 flex items-center gap-2">
             <TrendingUp className="h-5 w-5" />
             Resgates Recentes
           </h2>
           <div className="space-y-3">
             {recentRedemptions.map((redemption) => (
-              <div key={redemption.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+              <div key={redemption.id} className="flex items-center justify-between p-3 bg-brand-bg rounded-xl">
                 <div>
-                  <p className="font-medium">{redemption.client.name}</p>
-                  <p className="text-sm text-muted-foreground">{redemption.reward.name}</p>
+                  <p className="font-medium text-brand-dark">{redemption.client.name}</p>
+                  <p className="text-sm text-brand-muted">{redemption.reward.name}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-mono text-sm bg-green-100 text-green-700 px-2 py-1 rounded">
+                  <p className="font-mono text-sm bg-brand-dark text-brand-gold px-2.5 py-1 rounded-full">
                     {redemption.couponCode}
                   </p>
-                  <p className="text-xs text-muted-foreground mt-1">-{redemption.pointsUsed} pts</p>
+                  <p className="text-xs text-brand-muted mt-1">-{redemption.pointsUsed} pts</p>
                 </div>
               </div>
             ))}
@@ -290,27 +290,27 @@ export default function FidelidadePage() {
       </div>
 
       {/* Program Settings Preview */}
-      <div className="bg-card rounded-lg border p-6">
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+      <div className="bg-brand-card rounded-2xl border border-brand-border p-5 sm:p-6">
+        <h2 className="text-lg font-semibold text-brand-dark mb-4 flex items-center gap-2">
           <Target className="h-5 w-5" />
           Configuracoes do Programa
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="p-4 bg-muted/50 rounded-lg text-center">
-            <p className="text-sm text-muted-foreground">Pontos por R$1</p>
-            <p className="text-2xl font-bold">1</p>
+          <div className="p-4 bg-brand-bg rounded-2xl text-center">
+            <p className="text-sm text-brand-muted">Pontos por R$1</p>
+            <p className="text-2xl font-bold text-brand-dark">1</p>
           </div>
-          <div className="p-4 bg-muted/50 rounded-lg text-center">
-            <p className="text-sm text-muted-foreground">Prata a partir de</p>
-            <p className="text-2xl font-bold">100 pts</p>
+          <div className="p-4 bg-brand-bg rounded-2xl text-center">
+            <p className="text-sm text-brand-muted">Prata a partir de</p>
+            <p className="text-2xl font-bold text-brand-dark">100 pts</p>
           </div>
-          <div className="p-4 bg-muted/50 rounded-lg text-center">
-            <p className="text-sm text-muted-foreground">Ouro a partir de</p>
-            <p className="text-2xl font-bold">500 pts</p>
+          <div className="p-4 bg-brand-bg rounded-2xl text-center">
+            <p className="text-sm text-brand-muted">Ouro a partir de</p>
+            <p className="text-2xl font-bold text-brand-dark">500 pts</p>
           </div>
-          <div className="p-4 bg-muted/50 rounded-lg text-center">
-            <p className="text-sm text-muted-foreground">Diamante a partir de</p>
-            <p className="text-2xl font-bold">1000 pts</p>
+          <div className="p-4 bg-brand-bg rounded-2xl text-center">
+            <p className="text-sm text-brand-muted">Diamante a partir de</p>
+            <p className="text-2xl font-bold text-brand-dark">1000 pts</p>
           </div>
         </div>
       </div>
@@ -318,36 +318,36 @@ export default function FidelidadePage() {
       {/* New Reward Modal */}
       {showNewReward && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4">
-          <div className="bg-card rounded-lg p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-bold mb-4">Nova Recompensa</h2>
+          <div className="bg-brand-card border border-brand-border rounded-2xl p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <h2 className="text-xl font-bold text-brand-dark mb-4">Nova Recompensa</h2>
             <form onSubmit={handleSubmitNewReward} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Nome da recompensa *</label>
+                <label className="block text-sm font-medium text-brand-dark mb-1">Nome da recompensa *</label>
                 <input
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                   placeholder="Ex: Desconto 15%"
                   required
-                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Descricao</label>
+                <label className="block text-sm font-medium text-brand-dark mb-1">Descricao</label>
                 <textarea
                   value={formData.description}
                   onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                   placeholder="Descreva a recompensa..."
                   rows={2}
-                  className="w-full px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full px-4 py-2 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Tipo de recompensa</label>
+                <label className="block text-sm font-medium text-brand-dark mb-1">Tipo de recompensa</label>
                 <select
                   value={formData.type}
                   onChange={(e) => setFormData(prev => ({ ...prev, type: e.target.value }))}
-                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                 >
                   <option value="DISCOUNT_PERCENT">Desconto Percentual (%)</option>
                   <option value="DISCOUNT_AMOUNT">Desconto em Reais (R$)</option>
@@ -357,7 +357,7 @@ export default function FidelidadePage() {
               </div>
               <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Custo em pontos *</label>
+                  <label className="block text-sm font-medium text-brand-dark mb-1">Custo em pontos *</label>
                   <input
                     type="number"
                     value={formData.pointsCost || ''}
@@ -365,11 +365,11 @@ export default function FidelidadePage() {
                     placeholder="100"
                     min="1"
                     required
-                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">
+                  <label className="block text-sm font-medium text-brand-dark mb-1">
                     {formData.type === 'DISCOUNT_PERCENT' ? 'Desconto (%)' : 'Valor (R$)'}
                   </label>
                   <input
@@ -379,7 +379,7 @@ export default function FidelidadePage() {
                     placeholder={formData.type === 'DISCOUNT_PERCENT' ? '10' : '50'}
                     min="0"
                     step={formData.type === 'DISCOUNT_PERCENT' ? '1' : '0.01'}
-                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                   />
                 </div>
               </div>
@@ -388,14 +388,14 @@ export default function FidelidadePage() {
                   type="button"
                   onClick={handleCloseModal}
                   disabled={saving}
-                  className="flex-1 min-h-[44px] px-4 py-2 border text-muted-foreground rounded-lg hover:bg-muted"
+                  className="flex-1 min-h-[44px] px-4 py-2 border border-brand-border text-brand-dark rounded-full hover:bg-brand-bg"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 min-h-[44px] px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50"
+                  className="flex-1 min-h-[44px] px-4 py-2 bg-brand-dark text-white rounded-full hover:bg-brand-dark/90 disabled:opacity-50"
                 >
                   {saving ? 'Salvando...' : 'Criar Recompensa'}
                 </button>

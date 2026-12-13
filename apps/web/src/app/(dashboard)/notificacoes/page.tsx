@@ -139,17 +139,17 @@ function getStatusLabel(status: string) {
 function getTypeLabel(type: string) {
   switch (type) {
     case 'reminder':
-      return { label: 'Lembrete', color: 'bg-purple-100 text-purple-700' };
+      return { label: 'Lembrete', color: 'bg-brand-goldSoft text-brand-dark' };
     case 'confirmation':
       return { label: 'Confirmacao', color: 'bg-green-100 text-green-700' };
     case 'birthday':
-      return { label: 'Aniversario', color: 'bg-pink-100 text-pink-700' };
+      return { label: 'Aniversario', color: 'bg-brand-dark text-brand-gold' };
     case 'reactivation':
-      return { label: 'Reativacao', color: 'bg-orange-100 text-orange-700' };
+      return { label: 'Reativacao', color: 'bg-yellow-100 text-yellow-800' };
     case 'confirmation_request':
-      return { label: 'Pedir Confirmacao', color: 'bg-blue-100 text-blue-700' };
+      return { label: 'Pedir Confirmacao', color: 'bg-brand-bg text-brand-dark border border-brand-border' };
     default:
-      return { label: 'Mensagem', color: 'bg-gray-100 text-gray-700' };
+      return { label: 'Mensagem', color: 'bg-brand-bg text-brand-muted' };
   }
 }
 
@@ -183,10 +183,10 @@ export default function NotificacoesPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Notificacoes</h1>
-          <p className="text-gray-600">Acompanhe os lembretes e mensagens automaticas</p>
+          <h1 className="text-2xl font-bold text-brand-dark">Notificacoes</h1>
+          <p className="text-brand-muted">Acompanhe os lembretes e mensagens automaticas</p>
         </div>
-        <button className="w-full sm:w-auto min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+        <button className="w-full sm:w-auto min-h-[44px] lg:min-h-0 flex items-center justify-center gap-2 px-5 py-2 bg-brand-dark text-white rounded-full hover:bg-brand-dark/90 transition-colors font-medium">
           <RefreshCw className="w-4 h-4" />
           Atualizar
         </button>
@@ -194,63 +194,63 @@ export default function NotificacoesPage() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 min-w-0">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-4 sm:p-6 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs sm:text-sm font-medium text-gray-500">Lembretes Hoje</span>
-            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-purple-100 rounded-lg flex items-center justify-center shrink-0">
-              <Bell className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
+            <span className="text-xs sm:text-sm font-medium text-brand-muted">Lembretes Hoje</span>
+            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-brand-goldSoft rounded-xl flex items-center justify-center shrink-0">
+              <Bell className="w-4 h-4 sm:w-5 sm:h-5 text-brand-dark" />
             </div>
           </div>
-          <p className="text-2xl sm:text-3xl font-bold text-gray-800 mt-3 sm:mt-4">{stats.todayReminders}</p>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">mensagens enviadas</p>
+          <p className="text-2xl sm:text-3xl font-bold text-brand-dark mt-3 sm:mt-4">{stats.todayReminders}</p>
+          <p className="text-xs sm:text-sm text-brand-muted mt-1">mensagens enviadas</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 min-w-0">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-4 sm:p-6 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs sm:text-sm font-medium text-gray-500">Confirmacoes</span>
-            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-green-100 rounded-lg flex items-center justify-center shrink-0">
-              <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
+            <span className="text-xs sm:text-sm font-medium text-brand-muted">Confirmacoes</span>
+            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-green-100 rounded-xl flex items-center justify-center shrink-0">
+              <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-700" />
             </div>
           </div>
-          <p className="text-2xl sm:text-3xl font-bold text-gray-800 mt-3 sm:mt-4">{stats.todayConfirmations}</p>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">clientes confirmaram</p>
+          <p className="text-2xl sm:text-3xl font-bold text-brand-dark mt-3 sm:mt-4">{stats.todayConfirmations}</p>
+          <p className="text-xs sm:text-sm text-brand-muted mt-1">clientes confirmaram</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 min-w-0">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-4 sm:p-6 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs sm:text-sm font-medium text-gray-500">Taxa de Entrega</span>
-            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-blue-100 rounded-lg flex items-center justify-center shrink-0">
-              <Send className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
+            <span className="text-xs sm:text-sm font-medium text-brand-muted">Taxa de Entrega</span>
+            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-brand-goldSoft rounded-xl flex items-center justify-center shrink-0">
+              <Send className="w-4 h-4 sm:w-5 sm:h-5 text-brand-dark" />
             </div>
           </div>
-          <p className="text-2xl sm:text-3xl font-bold text-gray-800 mt-3 sm:mt-4">{stats.deliveredRate}%</p>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">mensagens entregues</p>
+          <p className="text-2xl sm:text-3xl font-bold text-brand-dark mt-3 sm:mt-4">{stats.deliveredRate}%</p>
+          <p className="text-xs sm:text-sm text-brand-muted mt-1">mensagens entregues</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 min-w-0">
+        <div className="bg-brand-card rounded-2xl border border-brand-border p-4 sm:p-6 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs sm:text-sm font-medium text-gray-500">Taxa de Leitura</span>
-            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-pink-100 rounded-lg flex items-center justify-center shrink-0">
-              <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5 text-pink-600" />
+            <span className="text-xs sm:text-sm font-medium text-brand-muted">Taxa de Leitura</span>
+            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-brand-goldSoft rounded-xl flex items-center justify-center shrink-0">
+              <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5 text-brand-dark" />
             </div>
           </div>
-          <p className="text-2xl sm:text-3xl font-bold text-gray-800 mt-3 sm:mt-4">{stats.readRate}%</p>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">mensagens lidas</p>
+          <p className="text-2xl sm:text-3xl font-bold text-brand-dark mt-3 sm:mt-4">{stats.readRate}%</p>
+          <p className="text-xs sm:text-sm text-brand-muted mt-1">mensagens lidas</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Recent Messages */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200">
-          <div className="p-4 border-b border-gray-200">
+        <div className="lg:col-span-2 bg-brand-card rounded-2xl border border-brand-border">
+          <div className="p-4 border-b border-brand-border">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold text-gray-800">Mensagens Recentes</h2>
+              <h2 className="text-lg font-semibold text-brand-dark">Mensagens Recentes</h2>
               <div className="flex items-center gap-2 w-full sm:w-auto">
-                <Filter className="w-4 h-4 text-gray-400 shrink-0" />
+                <Filter className="w-4 h-4 text-brand-muted shrink-0" />
                 <select
                   value={filter}
                   onChange={(e) => setFilter(e.target.value as any)}
-                  className="w-full sm:w-auto min-h-[44px] lg:min-h-0 text-base sm:text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full sm:w-auto min-h-[44px] lg:min-h-0 text-base sm:text-sm border border-brand-border rounded-xl px-3 py-1.5 focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                 >
                   <option value="all">Todas</option>
                   <option value="reminder">Lembretes</option>
@@ -261,29 +261,29 @@ export default function NotificacoesPage() {
               </div>
             </div>
           </div>
-          <div className="divide-y divide-gray-100 max-h-[500px] overflow-y-auto">
+          <div className="divide-y divide-brand-border max-h-[500px] overflow-y-auto">
             {filteredMessages.map((message) => {
               const typeInfo = getTypeLabel(message.type);
               return (
-                <div key={message.id} className="p-4 hover:bg-gray-50 transition-colors">
+                <div key={message.id} className="p-4 hover:bg-brand-bg/50 transition-colors">
                   <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 font-medium shrink-0">
+                    <div className="w-10 h-10 bg-brand-dark rounded-full flex items-center justify-center text-brand-gold font-medium shrink-0">
                       {message.clientName.split(' ').map(n => n[0]).join('')}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className="font-medium text-gray-800">{message.clientName}</span>
+                        <span className="font-medium text-brand-dark">{message.clientName}</span>
                         <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${typeInfo.color}`}>
                           {typeInfo.label}
                         </span>
                       </div>
-                      <p className="text-sm text-gray-600 line-clamp-2">{message.content}</p>
+                      <p className="text-sm text-brand-muted line-clamp-2">{message.content}</p>
                       <div className="flex items-center gap-4 mt-2">
-                        <span className="text-xs text-gray-400">{formatDateTime(message.createdAt)}</span>
+                        <span className="text-xs text-brand-muted">{formatDateTime(message.createdAt)}</span>
                         <div className="flex items-center gap-1">
                           {getStatusIcon(message.status)}
                           <span className={`text-xs ${
-                            message.status === 'failed' ? 'text-red-500' : 'text-gray-500'
+                            message.status === 'failed' ? 'text-red-500' : 'text-brand-muted'
                           }`}>
                             {getStatusLabel(message.status)}
                           </span>
@@ -298,19 +298,19 @@ export default function NotificacoesPage() {
         </div>
 
         {/* Scheduled Notifications */}
-        <div className="bg-white rounded-xl border border-gray-200">
-          <div className="p-4 border-b border-gray-200">
-            <h2 className="text-lg font-semibold text-gray-800">Proximos Envios</h2>
-            <p className="text-sm text-gray-500">Notificacoes agendadas</p>
+        <div className="bg-brand-card rounded-2xl border border-brand-border">
+          <div className="p-4 border-b border-brand-border">
+            <h2 className="text-lg font-semibold text-brand-dark">Proximos Envios</h2>
+            <p className="text-sm text-brand-muted">Notificacoes agendadas</p>
           </div>
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-brand-border">
             {mockScheduledNotifications.map((notification) => {
               const typeInfo = getTypeLabel(notification.type);
               return (
                 <div key={notification.id} className="p-4">
                   <div className="flex items-center gap-3 mb-2">
-                    <Clock className="w-4 h-4 text-purple-500" />
-                    <span className="text-sm font-medium text-purple-600">
+                    <Clock className="w-4 h-4 text-brand-dark" />
+                    <span className="text-sm font-medium text-brand-dark">
                       {formatTime(notification.scheduledFor)}
                     </span>
                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${typeInfo.color}`}>
@@ -319,12 +319,12 @@ export default function NotificacoesPage() {
                   </div>
                   <div className="ml-7">
                     <div className="flex items-center gap-2">
-                      <User className="w-4 h-4 text-gray-400" />
-                      <span className="text-sm font-medium text-gray-800">{notification.clientName}</span>
+                      <User className="w-4 h-4 text-brand-muted" />
+                      <span className="text-sm font-medium text-brand-dark">{notification.clientName}</span>
                     </div>
                     <div className="flex items-center gap-2 mt-1">
-                      <Calendar className="w-4 h-4 text-gray-400" />
-                      <span className="text-sm text-gray-600">
+                      <Calendar className="w-4 h-4 text-brand-muted" />
+                      <span className="text-sm text-brand-muted">
                         {notification.service} - {formatDateTime(notification.appointmentTime)}
                       </span>
                     </div>
@@ -333,8 +333,8 @@ export default function NotificacoesPage() {
               );
             })}
           </div>
-          <div className="p-4 border-t border-gray-200">
-            <p className="text-sm text-gray-500 text-center">
+          <div className="p-4 border-t border-brand-border">
+            <p className="text-sm text-brand-muted text-center">
               Lembretes sao enviados automaticamente 24h e 2h antes do horario agendado
             </p>
           </div>
