@@ -1,0 +1,118 @@
+/* Celular primeiro. Botões do mesmo tipo têm o mesmo tamanho. */
+.pagina { max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; color: #1f1d1d; }
+.pagina h1, .pagina h2, .pagina p { margin: 0; }
+
+.titulo { display: flex; flex-direction: column; gap: 14px; }
+.titulo h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.topoAcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+
+.primario, .secundario {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.primario { border: 1px solid #b30f1b; background: #b30f1b; color: #fff; font-weight: 700; }
+.primario:hover { background: #9c0b16; }
+.secundario { border: 1px solid #dcd8d8; background: #fff; color: #1f1d1d; font-weight: 600; }
+.secundario:hover { border-color: #b30f1b; }
+.primario:disabled, .secundario:disabled { opacity: 0.55; cursor: default; }
+.pagina button:focus-visible, .pagina a:focus-visible { outline: 2px solid #b30f1b; outline-offset: 2px; }
+
+.exportar { position: relative; }
+.menu { position: absolute; z-index: 20; top: 54px; left: 0; right: 0; background: #fff; border: 1px solid #ece8e8; border-radius: 12px; padding: 4px; box-shadow: 0 12px 30px rgba(31, 29, 29, 0.14); }
+.menu button { width: 100%; height: 44px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: 15px; cursor: pointer; }
+.menu button:hover { background: #fdecee; }
+
+.numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.numeros div { display: flex; flex-direction: column; padding: 12px; background: #fff; border: 1px solid #ece8e8; border-radius: 16px; }
+.numeros strong { font-size: 26px; font-weight: 700; }
+.numeros span { font-size: 13px; line-height: 1.3; color: #5f5959; }
+
+.busca, .gaveta input:not([type='file']), .gaveta textarea {
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid #dcd8d8;
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  color: #1f1d1d;
+}
+.gaveta textarea { height: 88px; padding: 12px 14px; resize: none; }
+.busca:focus, .gaveta input:focus, .gaveta textarea:focus { outline: 0; border-color: #b30f1b; box-shadow: 0 0 0 3px rgba(179, 15, 27, 0.14); }
+
+.vazio { padding: 28px 0; text-align: center; color: #5f5959; }
+.falha { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #fdecee; border-radius: 16px; color: #8f0b15; }
+
+.cartoes { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.cartoes li { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: 16px; background: #fff; border: 1px solid #ece8e8; border-radius: 16px; min-width: 0; }
+.quem { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.quem div { display: flex; flex-direction: column; min-width: 0; }
+.quem strong { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.quem span { font-size: 13px; color: #5f5959; }
+.foto { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: #fdecee; color: #8f0b15; font-weight: 700; font-size: 15px; object-fit: cover; }
+.quem .foto { font-size: 15px; color: #8f0b15; }
+.grande { width: 80px; height: 80px; font-size: 26px; }
+.acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+
+.tabela { display: none; }
+.mais { align-self: center; max-width: 220px; flex: none; }
+
+.aviso { position: fixed; z-index: 45; left: 16px; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); padding: 14px; border-radius: 12px; background: #1f1d1d; color: #fff; text-align: center; }
+
+.fundo { position: fixed; inset: 0; z-index: 60; background: rgba(31, 29, 29, 0.45); }
+.gaveta { position: absolute; inset: 0; box-sizing: border-box; overflow-y: auto; padding: calc(18px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); background: #fdfcfc; }
+.gaveta h2 { font-size: 24px; font-weight: 700; margin-bottom: 14px; }
+.gaveta form { display: flex; flex-direction: column; gap: 11px; }
+.gaveta label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+.linhaFoto { display: flex; align-items: center; gap: 16px; }
+.linhaFoto > div { display: flex; flex-direction: column; gap: 8px; width: 160px; }
+.linhaFoto .secundario { height: 44px; }
+.dupla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.dupla button { height: 52px; }
+.excluir { height: 44px; border: 0; background: transparent; color: #b30f1b; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.confirmar { padding: 14px; border-radius: 16px; background: #fdecee; color: #8f0b15; font-size: 14px; }
+.erro { color: #b30f1b; font-size: 14px; }
+
+@media (min-width: 700px) {
+  .titulo { flex-direction: row; align-items: center; justify-content: space-between; }
+  .topoAcoes { grid-template-columns: repeat(2, 220px); }
+  .cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .busca { max-width: 360px; }
+  .gaveta { left: auto; width: 460px; padding: 24px 32px; }
+}
+
+@media (min-width: 1024px) {
+  .pagina { gap: 24px; }
+  .titulo h1 { font-size: 32px; }
+  .numeros { gap: 16px; }
+  .numeros div { padding: 18px 22px; }
+  .numeros strong { font-size: 34px; }
+  .aviso { left: auto; right: 32px; bottom: 32px; }
+}
+
+/* A tabela só entra quando há largura de sobra ao lado do menu. */
+@media (min-width: 1200px) {
+  .cartoes { display: none; }
+  .tabela { display: block; background: #fff; border: 1px solid #ece8e8; border-radius: 16px; overflow: hidden; }
+  .tabela table { width: 100%; border-collapse: collapse; }
+  .tabela th, .tabela td { padding: 14px 20px; text-align: left; vertical-align: middle; font-weight: 400; }
+  .tabela thead th { padding-top: 12px; padding-bottom: 12px; font-size: 12px; font-weight: 600; color: #5f5959; }
+  .tabela thead th:last-child { text-align: right; }
+  .tabela tbody tr > * { border-top: 1px solid #ece8e8; }
+  .tabela .acoes { grid-template-columns: repeat(2, 110px); justify-content: end; }
+  .tabela .secundario { height: 44px; font-size: 14px; }
+}

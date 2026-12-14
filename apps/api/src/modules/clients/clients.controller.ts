@@ -5,10 +5,13 @@ import { clientsService } from './clients.service';
 const createClientSchema = z.object({
   name: z.string().min(2).max(100),
   phone: z.string().min(10).max(15),
-  email: z.string().email().optional(),
-  birthDate: z.string().datetime().optional().transform(val => val ? new Date(val) : undefined),
+  email: z.string().email().nullable().optional(),
+  birthDate: z.string().datetime().nullable().optional()
+    .transform(val => val ? new Date(val) : val === null ? null : undefined),
   notes: z.string().max(1000).optional(),
   preferredProfessionalId: z.string().cuid().optional(),
+  // Foto já reduzida no navegador (JPEG). null remove.
+  photo: z.string().max(100_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/).nullable().optional(),
 });
 
 const updateClientSchema = createClientSchema.partial();
@@ -31,8 +34,10 @@ export class ClientsController {
   async create(req: Request, res: Response, next: NextFunction) {
     try {
       const businessId = req.user!.businessId;
-      const data = createClientSchema.parse(req.body);
+      const { photo, ...data } = createClientSchema.parse(req.body);
+      await clientsService.ensurePhoneIsFree(businessId, data.phone);
       const client = await clientsService.createOrGet({ businessId, ...data });
+      if (photo) await clientsService.setPhoto(client.id, businessId, photo);
 
       res.status(201).json({
         success: true,
@@ -70,6 +75,18 @@ export class ClientsController {
   }
 
   /**
+   * Números do topo da tela de clientes
+   */
+  async getSummary(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = await clientsService.getSummary(req.user!.businessId);
+      res.json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
    * Get client by ID
    */
   async getById(req: Request, res: Response, next: NextFunction) {
@@ -92,8 +109,9 @@ export class ClientsController {
   async update(req: Request, res: Response, next: NextFunction) {
     try {
       const { id } = req.params;
-      const data = updateClientSchema.parse(req.body);
+      const { photo, ...data } = updateClientSchema.parse(req.body);
       const client = await clientsService.update(id, req.user!.businessId, data);
+      if (photo !== undefined) await clientsService.setPhoto(id, req.user!.businessId, photo);
 
       res.json({
         success: true,

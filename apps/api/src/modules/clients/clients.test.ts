@@ -109,3 +109,20 @@ describe('Clientes', () => {
     }
   );
 });
+
+describe('Clientes: foto, busca e WhatsApp repetido', () => {
+  beforeEach(() => seed({ client: [{ ...own }, { ...other }] }));
+
+  it('recusa WhatsApp já cadastrado, com ou sem o 55', async () => {
+    const response = await request('POST', '/api/clients', { name: 'Outra', phone: '55' + own.phone });
+    expect(response.status).toBe(409);
+    expect(writes).toHaveLength(0);
+  });
+
+  it('não grava foto em cliente de outro negócio nem aceita outro formato', async () => {
+    const photo = 'data:image/jpeg;base64,AAAA';
+    expect((await request('PUT', '/api/clients/' + other.id, { photo })).status).toBe(404);
+    expect((await request('PUT', '/api/clients/' + own.id, { photo: 'data:image/svg+xml;base64,AAAA' })).status).toBe(400);
+    expect(writes).toHaveLength(0);
+  });
+});

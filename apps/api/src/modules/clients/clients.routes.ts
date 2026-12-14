@@ -4,6 +4,7 @@ import { clientsController } from './clients.controller';
 const router: Router = Router();
 
 router.get('/', (req, res, next) => clientsController.getAll(req, res, next));
+router.get('/summary', (req, res, next) => clientsController.getSummary(req, res, next));
 router.get('/birthdays', (req, res, next) => clientsController.getUpcomingBirthdays(req, res, next));
 router.get('/inactive', (req, res, next) => clientsController.getInactiveClients(req, res, next));
 router.get('/:id', (req, res, next) => clientsController.getById(req, res, next));

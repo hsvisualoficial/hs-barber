@@ -263,6 +263,7 @@ model Client {
   business     Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
   appointments Appointment[]
   messages     Message[]
+  photo        ClientPhoto?
 
   // Epic 6-10 relations
   automationLogs     AutomationLog[]
@@ -280,6 +281,16 @@ model Client {
   @@index([phone])
   @@index([businessId, lastVisitAt])
   @@map("clients")
+}
+
+// Foto do cliente em tabela própria, para não pesar as outras consultas.
+model ClientPhoto {
+  clientId  String   @id
+  data      String
+  updatedAt DateTime @updatedAt
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("client_photos")
 }
 
 model Appointment {

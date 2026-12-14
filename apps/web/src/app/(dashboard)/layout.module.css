@@ -1,0 +1,39 @@
+/* Menu em bordô: à esquerda no computador, no rodapé no celular. */
+.fundo { min-height: 100vh; min-height: 100dvh; background: #f8f6f6; color: #1f1d1d; }
+
+.lateral { display: none; }
+.lateral img { width: 200px; margin: 0 auto 16px; }
+.item { display: flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 600; color: #5f5959; }
+.item:hover { background: #fdecee; }
+
+.coluna { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.topo { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: calc(10px + env(safe-area-inset-top)) 20px 10px; background: #fff; border-bottom: 1px solid #ece8e8; }
+.topo img { width: 150px; }
+.quem { display: none; }
+.principal { flex: 1; min-width: 0; padding: 20px 20px calc(104px + env(safe-area-inset-bottom)); }
+
+.rodape { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 4px 12px calc(10px + env(safe-area-inset-bottom)); pointer-events: none; }
+.rodape nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 6px; background: #fff; border: 1px solid #ece8e8; border-radius: 20px; box-shadow: 0 8px 24px rgba(31, 29, 29, 0.1); pointer-events: auto; }
+.aba { display: flex; align-items: center; justify-content: center; height: 56px; min-width: 0; border: 0; border-radius: 14px; background: transparent; font: inherit; font-size: 11px; font-weight: 600; color: #5f5959; cursor: pointer; }
+/* Depois de .item e .aba, para vencer as cores deles. */
+.ativo, .ativo:hover { background: #b30f1b; color: #fff; }
+
+.mais { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: #f8f6f6; }
+.mais header { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px; background: #fff; border-bottom: 1px solid #ece8e8; }
+.mais h2 { font-size: 18px; font-weight: 700; }
+.fechar, .sair { height: 44px; padding: 0 18px; border: 1px solid #dcd8d8; border-radius: 12px; background: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.grade { flex: 1; align-content: start; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 16px; }
+.grade a { display: flex; align-items: center; justify-content: center; height: 72px; padding: 0 6px; text-align: center; background: #fff; border: 1px solid #ece8e8; border-radius: 16px; font-size: 13px; font-weight: 600; }
+.grade a.ativo { background: #b30f1b; border-color: #b30f1b; }
+.pe { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #ece8e8; }
+.pe button { width: 100%; height: 50px; }
+
+@media (min-width: 1024px) {
+  .lateral { position: fixed; top: 0; bottom: 0; left: 0; z-index: 30; display: flex; flex-direction: column; gap: 3px; width: 248px; box-sizing: border-box; padding: 18px 14px; overflow-y: auto; background: #fff; border-right: 1px solid #ece8e8; }
+  .coluna { padding-left: 248px; }
+  .topo { justify-content: flex-end; padding: 10px 32px; }
+  .topo > img { display: none; }
+  .quem { display: flex; align-items: center; gap: 16px; min-width: 0; font-size: 14px; color: #5f5959; }
+  .principal { padding: 32px; }
+  .rodape, .mais { display: none; }
+}

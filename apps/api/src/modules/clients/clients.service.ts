@@ -6,8 +6,8 @@ interface CreateClientDTO {
   businessId: string;
   name: string;
   phone: string;
-  email?: string;
-  birthDate?: Date;
+  email?: string | null;
+  birthDate?: Date | null;
   notes?: string;
   preferredProfessionalId?: string;
 }
@@ -15,8 +15,8 @@ interface CreateClientDTO {
 interface UpdateClientDTO {
   name?: string;
   phone?: string;
-  email?: string;
-  birthDate?: Date;
+  email?: string | null;
+  birthDate?: Date | null;
   notes?: string;
   preferredProfessionalId?: string;
 }
@@ -87,9 +87,11 @@ export class ClientsService {
     const where: any = { businessId };
 
     if (filters.search) {
+      // Sem número na busca, não filtra por telefone ("" casaria com todo mundo).
+      const digits = filters.search.replace(/\D/g, '');
       where.OR = [
         { name: { contains: filters.search, mode: 'insensitive' } },
-        { phone: { contains: filters.search.replace(/\D/g, '') } },
+        ...(digits ? [{ phone: { contains: digits } }] : []),
         { email: { contains: filters.search, mode: 'insensitive' } },
       ];
     }
@@ -115,6 +117,7 @@ export class ClientsService {
       prisma.client.findMany({
         where,
         include: {
+          photo: { select: { data: true } },
           appointments: {
             where: appointmentScope(businessId),
             take: 5,
@@ -190,6 +193,7 @@ export class ClientsService {
    */
   async update(id: string, businessId: string, data: UpdateClientDTO): Promise<any> {
     await requireClient(businessId, id);
+    if (data.phone) await this.ensurePhoneIsFree(businessId, data.phone, id);
     if (data.preferredProfessionalId) {
       await requireProfessional(businessId, data.preferredProfessionalId);
     }
@@ -208,6 +212,44 @@ export class ClientsService {
     });
 
     return client;
+  }
+
+  /** Um WhatsApp por cliente, com ou sem o 55 na frente. */
+  async ensurePhoneIsFree(businessId: string, phone: string, exceptId?: string): Promise<void> {
+    const digits = phone.replace(/\D/g, '');
+    const local = digits.length > 11 && digits.startsWith('55') ? digits.slice(2) : digits;
+    const existing = await prisma.client.findFirst({
+      where: {
+        businessId,
+        phone: { in: [local, `55${local}`] },
+        ...(exceptId && { id: { not: exceptId } }),
+      },
+    });
+    // No cadastro, o contato "Novo Cliente" criado pelo WhatsApp só ganha o nome.
+    if (existing && (exceptId || existing.name !== 'Novo Cliente')) {
+      throw new AppError(`Já existe um cliente com este WhatsApp: ${existing.name}`, 409);
+    }
+  }
+
+  async setPhoto(clientId: string, businessId: string, data: string | null): Promise<void> {
+    await requireClient(businessId, clientId);
+    if (data === null) {
+      await prisma.clientPhoto.deleteMany({ where: { clientId } });
+      return;
+    }
+    await prisma.clientPhoto.upsert({ where: { clientId }, create: { clientId, data }, update: { data } });
+  }
+
+  async getSummary(businessId: string, now = new Date()) {
+    const cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const month = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', month: 'numeric' }).format(now));
+    const [total, inactive30, birthdays] = await Promise.all([
+      prisma.client.count({ where: { businessId } }),
+      prisma.client.count({ where: { businessId, totalAppointments: { gt: 0 }, lastVisitAt: { lt: cutoff } } }),
+      prisma.client.findMany({ where: { businessId, birthDate: { not: null } }, select: { birthDate: true } }),
+    ]);
+    const birthdaysThisMonth = birthdays.filter(c => c.birthDate!.getUTCMonth() + 1 === month).length;
+    return { total, inactive30, birthdaysThisMonth };
   }
 
   /**
