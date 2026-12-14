@@ -1,3 +1,4 @@
+import { WALKIN_PHONE } from '../../common/walkin';
 import { z } from 'zod';
 import { Queue } from 'bullmq';
 import { prisma, logger, bullmqConnection } from '../../config';
@@ -170,6 +171,9 @@ export class MarketingService {
         }
         break;
     }
+
+    // "Cliente avulso" da agenda não é uma pessoa: nunca recebe campanha.
+    where.phone = { not: WALKIN_PHONE };
 
     let clients = await prisma.client.findMany({
       where,

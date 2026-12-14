@@ -1,6 +1,7 @@
 import { prisma, logger } from '../../config';
 import { AppError } from '../../common/errors';
 import { appointmentScope, requireClient, requireProfessional } from '../../common/tenant';
+import { WALKIN_PHONE } from '../../common/walkin';
 
 interface CreateClientDTO {
   businessId: string;
@@ -84,7 +85,8 @@ export class ClientsService {
     page = 1,
     limit = 20
   ): Promise<{ clients: any[]; total: number; pages: number }> {
-    const where: any = { businessId };
+    // "Cliente avulso" da agenda não é um cadastro: fica fora da lista.
+    const where: any = { businessId, phone: { not: WALKIN_PHONE } };
 
     if (filters.search) {
       // Sem número na busca, não filtra por telefone ("" casaria com todo mundo).
@@ -244,7 +246,7 @@ export class ClientsService {
     const cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     const month = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', month: 'numeric' }).format(now));
     const [total, inactive30, birthdays] = await Promise.all([
-      prisma.client.count({ where: { businessId } }),
+      prisma.client.count({ where: { businessId, phone: { not: WALKIN_PHONE } } }),
       prisma.client.count({ where: { businessId, totalAppointments: { gt: 0 }, lastVisitAt: { lt: cutoff } } }),
       prisma.client.findMany({ where: { businessId, birthDate: { not: null } }, select: { birthDate: true } }),
     ]);
@@ -296,6 +298,9 @@ export class ClientsService {
    */
   async updateStats(clientId: string, businessId: string): Promise<void> {
     await requireClient(businessId, clientId);
+    // Sem cadastro não há histórico: assim o avulso nunca entra em lista de retorno ou campanha por visita.
+    const who = await prisma.client.findUnique({ where: { id: clientId, businessId }, select: { phone: true } });
+    if (who?.phone === WALKIN_PHONE) return;
     const appointments = await prisma.appointment.findMany({
       where: {
         ...appointmentScope(businessId),
@@ -310,7 +315,7 @@ export class ClientsService {
 
     const totalAppointments = appointments.length;
     const totalSpent = appointments.reduce(
-      (sum, app) => sum + Number(app.service.price),
+      (sum, app) => sum + Number(app.price ?? app.service.price),
       0
     );
     const lastVisitAt = appointments[0]?.startTime || null;

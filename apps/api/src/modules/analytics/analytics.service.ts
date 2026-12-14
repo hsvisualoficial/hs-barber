@@ -65,7 +65,7 @@ export class AnalyticsService {
       completed: todayAppointments.filter(a => a.status === 'COMPLETED').length,
       revenue: todayAppointments
         .filter(a => a.status === 'COMPLETED')
-        .reduce((sum, a) => sum + Number(a.service.price), 0),
+        .reduce((sum, a) => sum + Number(a.price ?? a.service.price), 0),
     };
 
     // Week stats
@@ -88,7 +88,7 @@ export class AnalyticsService {
     const weekStats = {
       appointments: weekAppointments.length,
       newClients: weekNewClients,
-      revenue: weekAppointments.reduce((sum, a) => sum + Number(a.service.price), 0),
+      revenue: weekAppointments.reduce((sum, a) => sum + Number(a.price ?? a.service.price), 0),
     };
 
     // Month stats
@@ -121,7 +121,7 @@ export class AnalyticsService {
     const monthStats = {
       appointments: monthAppointments.length,
       newClients: monthNewClients,
-      revenue: monthAppointments.reduce((sum, a) => sum + Number(a.service.price), 0),
+      revenue: monthAppointments.reduce((sum, a) => sum + Number(a.price ?? a.service.price), 0),
       topServices,
     };
 
@@ -161,7 +161,7 @@ export class AnalyticsService {
     });
 
     const averageTicket = completedAppointments.length > 0
-      ? completedAppointments.reduce((sum, a) => sum + Number(a.service.price), 0) /
+      ? completedAppointments.reduce((sum, a) => sum + Number(a.price ?? a.service.price), 0) /
         completedAppointments.length
       : 0;
 
@@ -198,7 +198,7 @@ export class AnalyticsService {
       const date = a.startTime.toISOString().split('T')[0];
       const current = dailyMap.get(date) || { revenue: 0, count: 0 };
       dailyMap.set(date, {
-        revenue: current.revenue + Number(a.service.price),
+        revenue: current.revenue + Number(a.price ?? a.service.price),
         count: current.count + 1,
       });
     });
@@ -239,7 +239,7 @@ export class AnalyticsService {
       serviceMap.set(a.serviceId, {
         ...current,
         count: current.count + 1,
-        revenue: current.revenue + Number(a.service.price),
+        revenue: current.revenue + Number(a.price ?? a.service.price),
       });
     });
 
@@ -277,7 +277,7 @@ export class AnalyticsService {
       profMap.set(a.professionalId, {
         ...current,
         appointments: current.appointments + 1,
-        revenue: current.revenue + Number(a.service.price),
+        revenue: current.revenue + Number(a.price ?? a.service.price),
       });
     });
 
@@ -425,7 +425,7 @@ export class AnalyticsService {
         completedCount: appointments.filter(a => a.status === 'COMPLETED').length,
         totalRevenue: appointments
           .filter(a => a.status === 'COMPLETED')
-          .reduce((sum, a) => sum + Number(a.service.price), 0),
+          .reduce((sum, a) => sum + Number(a.price ?? a.service.price), 0),
         newClients,
         returningClients,
         messagesSent,
@@ -441,7 +441,7 @@ export class AnalyticsService {
         completedCount: appointments.filter(a => a.status === 'COMPLETED').length,
         totalRevenue: appointments
           .filter(a => a.status === 'COMPLETED')
-          .reduce((sum, a) => sum + Number(a.service.price), 0),
+          .reduce((sum, a) => sum + Number(a.price ?? a.service.price), 0),
         newClients,
         returningClients,
         messagesSent,

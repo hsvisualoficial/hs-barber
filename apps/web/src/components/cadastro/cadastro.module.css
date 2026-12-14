@@ -27,6 +27,9 @@
 .escolhas > div button { min-height: 48px; padding: 4px 8px; border: 1px solid #dcd8d8; border-radius: 12px; background: #fff; color: #1f1d1d; font: inherit; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
 .escolhas > div button[aria-pressed='true'] { border-color: #b30f1b; background: #fdecee; color: #8f0b15; }
 .escolhas button:focus-visible { outline: 2px solid #b30f1b; outline-offset: 2px; }
+.escolhas > div.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.escolhas > div.quatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.escolhas small { display: block; font-size: 12px; font-weight: 400; color: #5f5959; }
 .todos { margin-top: 4px; min-height: 36px; border: 0; background: transparent; color: #b30f1b; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 
 .modelos { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }

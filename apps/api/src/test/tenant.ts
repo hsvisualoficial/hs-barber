@@ -150,6 +150,7 @@ function delegate(model: string) {
 }
 
 export const prisma: Row = new Proxy({
+  $executeRaw: vi.fn(async () => 0),
   $transaction: vi.fn(async (fn: any): Promise<any> =>
     typeof fn === 'function' ? fn(prisma) : Promise.all(fn)),
 } as Row, {

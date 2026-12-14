@@ -105,6 +105,7 @@ model Business {
   clients         Client[]
   appointments    Appointment[]
   workingHours    WorkingHours[]
+  timeBlocks      TimeBlock[]
   messages        Message[]
   messageTemplates MessageTemplate[]
 
@@ -166,6 +167,7 @@ model User {
   appointments Appointment[] @relation("ProfessionalAppointments")
   services     ServiceProfessional[]
   workingHours WorkingHours[]
+  timeBlocks   TimeBlock[]
 
   // Epic 6-10 relations
   waitlistEntries    Waitlist[]
@@ -317,6 +319,11 @@ model Appointment {
   endTime        DateTime
   status         AppointmentStatus @default(PENDING)
 
+  // Agenda: outros serviços no mesmo horário, valor combinado e nome do cliente sem cadastro
+  extraServiceIds String[]  @default([])
+  price           Decimal?  @db.Decimal(10, 2)
+  walkInName      String?
+
   // Notes
   notes          String?
   cancellationReason String?
@@ -371,6 +378,25 @@ model WorkingHours {
   @@index([businessId])
   @@index([professionalId])
   @@map("working_hours")
+}
+
+// Almoço fora do padrão, folga, compromisso: tempo em que não se marca cliente.
+model TimeBlock {
+  id             String   @id @default(cuid())
+  businessId     String
+  professionalId String?  // null = todos
+  date           String   // AAAA-MM-DD (hora de Brasília)
+  startTime      String   // HH:MM
+  endTime        String
+  reason         String
+  weekly         Boolean  @default(false) // repete no mesmo dia da semana
+  createdAt      DateTime @default(now())
+
+  business       Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  professional   User?    @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, date])
+  @@map("time_blocks")
 }
 
 // ============================================

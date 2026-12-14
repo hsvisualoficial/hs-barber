@@ -112,6 +112,10 @@ export function Gaveta(props: {
   ocupado: boolean;
   aoFechar: () => void;
   aoSalvar: () => void;
+  /** Texto do botão principal. */
+  salvar?: string;
+  /** Painéis que têm os próprios botões. */
+  semRodape?: boolean;
   children: ReactNode;
 }) {
   const { aoFechar } = props;
@@ -141,14 +145,16 @@ export function Gaveta(props: {
               {props.erro}
             </p>
           )}
-          <div className={base.dupla}>
-            <button type="button" className={base.secundario} onClick={aoFechar}>
-              Cancelar
-            </button>
-            <button type="submit" className={base.primario} disabled={props.ocupado}>
-              {props.ocupado ? 'Salvando…' : 'Salvar'}
-            </button>
-          </div>
+          {!props.semRodape && (
+            <div className={base.dupla}>
+              <button type="button" className={base.secundario} onClick={aoFechar}>
+                Cancelar
+              </button>
+              <button type="submit" className={base.primario} disabled={props.ocupado}>
+                {props.ocupado ? 'Salvando…' : (props.salvar ?? 'Salvar')}
+              </button>
+            </div>
+          )}
         </form>
       </section>
     </div>
@@ -158,7 +164,8 @@ export function Gaveta(props: {
 /** Botões de escolha: o mesmo controle para várias opções ou uma só. */
 export function Escolhas(props: {
   titulo: string;
-  opcoes: { id: string; nome: string }[];
+  opcoes: { id: string; nome: string; detalhe?: string }[];
+  colunas?: 3 | 4;
   marcadas: string[];
   aoTocar: (id: string) => void;
   aoMarcarTodos?: () => void;
@@ -168,10 +175,11 @@ export function Escolhas(props: {
     <fieldset className={estilos.escolhas}>
       <legend>{props.titulo}</legend>
       {!props.opcoes.length && <p>{props.vazio}</p>}
-      <div>
+      <div className={props.colunas === 3 ? estilos.tres : props.colunas === 4 ? estilos.quatro : undefined}>
         {props.opcoes.map((o) => (
           <button key={o.id} type="button" aria-pressed={props.marcadas.includes(o.id)} onClick={() => props.aoTocar(o.id)}>
             {o.nome}
+            {o.detalhe && <small>{o.detalhe}</small>}
           </button>
         ))}
       </div>

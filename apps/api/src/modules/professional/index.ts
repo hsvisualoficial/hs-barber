@@ -1,3 +1,4 @@
+import { WALKIN_PHONE } from '../../common/walkin';
 import { Router, Request, Response } from 'express';
 import { AppError } from '../../common/errors';
 import { appointmentScope, requireReferences } from '../../common/tenant';
@@ -860,6 +861,7 @@ router.post('/marketing/send', async (req: Request, res: Response) => {
       targetClients = await prisma.client.findMany({
         where: {
           businessId,
+          phone: { not: WALKIN_PHONE },
           appointments: {
             some: { ...appointmentScope(businessId), professionalId: userId },
           },

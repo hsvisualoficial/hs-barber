@@ -71,7 +71,7 @@ export function mostrarTelefone(telefone: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}`;
 }
 
-function linkWhatsApp(telefone: string) {
+export function linkWhatsApp(telefone: string) {
   const d = digitos(telefone);
   return `https://wa.me/${d.length <= 11 ? `55${d}` : d}`;
 }
