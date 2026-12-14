@@ -26,11 +26,12 @@ interface Achado {
   name: string;
   phone: string;
   photo?: { data: string } | null;
+  blocked?: boolean;
 }
 
 type Quem =
   | { tipo: 'buscar' }
-  | { tipo: 'cadastrado'; id: string; name: string }
+  | { tipo: 'cadastrado'; id: string; name: string; blocked?: boolean }
   | { tipo: 'novo'; nome: string; telefone: string }
   | { tipo: 'avulso'; nome: string };
 
@@ -165,11 +166,11 @@ export function FormHorario(props: {
           <>
             <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome ou telefone" aria-label="Buscar cliente" autoComplete="off" />
             {achados?.map((c) => (
-              <button key={c.id} type="button" className={estilos.achado} onClick={() => setQuem({ tipo: 'cadastrado', id: c.id, name: c.name })}>
+              <button key={c.id} type="button" className={estilos.achado} onClick={() => setQuem({ tipo: 'cadastrado', id: c.id, name: c.name, blocked: c.blocked })}>
                 <Foto nome={c.name} foto={c.photo?.data} />
                 <span className={estilos.texto}>
                   <strong>{c.name}</strong>
-                  <span>{mostrarTelefone(c.phone)}</span>
+                  <span>{mostrarTelefone(c.phone)}{c.blocked ? ' · Bloqueado' : ''}</span>
                 </span>
               </button>
             ))}
@@ -189,6 +190,9 @@ export function FormHorario(props: {
             <p className={estilos.fixo}>{quem.name}</p>
             <button type="button" className={base.secundario} onClick={() => setQuem({ tipo: 'buscar' })}>Trocar</button>
           </div>
+        )}
+        {!remarcando && quem.tipo === 'cadastrado' && quem.blocked && !erro.startsWith('Cliente bloqueado') && (
+          <p className={base.erro} role="alert">Cliente bloqueado. Para marcar, mude para “Liberado” na tela Clientes.</p>
         )}
         {quem.tipo === 'novo' && (
           <>

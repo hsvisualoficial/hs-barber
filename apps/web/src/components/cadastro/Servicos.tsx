@@ -2,10 +2,10 @@
 
 import { dinheiro, dinheiroDe, valorDe } from '@/lib/formatos';
 import { useCallback, useState } from 'react';
-import { Foto } from '@/components/clientes/Clientes';
+import { Foto, reduzirFoto } from '@/components/clientes/Clientes';
 import base from '../clientes/Clientes.module.css';
 import estilos from './cadastro.module.css';
-import { alternar, chamar, Escolhas, Etiqueta, Gaveta, Pagina, SITUACOES, useAviso, useDados } from './comum';
+import { alternar, chamar, Escolhas, Etiqueta, Gaveta, LinhaFoto, Pagina, SITUACOES, useAviso, useDados } from './comum';
 
 interface Servico {
   id: string;
@@ -15,6 +15,8 @@ interface Servico {
   category: string | null;
   returnDays: number | null;
   isActive: boolean;
+  description: string | null;
+  photo?: { data: string } | null;
   professionals: { professionalId: string }[];
 }
 
@@ -34,6 +36,11 @@ interface Ficha {
   retorno: string;
   quem: string[];
   ativo: boolean;
+  descricao: string;
+  foto: string | null;
+  fotoMudou: boolean;
+  /** Digitando o nome de uma categoria própria. */
+  novaCategoria: boolean;
 }
 
 const CATEGORIAS = ['Cabelo', 'Barba', 'Combo', 'Sobrancelha', 'Unhas', 'Estética', 'Massagem', 'Outros'];
@@ -63,6 +70,20 @@ function tempo(minutos: number) {
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 
+function Miniatura({ foto, grande }: { foto?: string | null; grande?: boolean }) {
+  const classe = grande ? `${estilos.mini} ${estilos.miniGrande}` : estilos.mini;
+  // eslint-disable-next-line @next/next/no-img-element
+  if (foto) return <img className={classe} src={foto} alt="" />;
+  return (
+    <span className={classe} aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+        <rect x="3" y="6" width="18" height="13" rx="3" />
+        <circle cx="12" cy="12.5" r="3.2" />
+      </svg>
+    </span>
+  );
+}
+
 export function Servicos() {
   const buscar = useCallback(async () => {
     const [servicos, equipe, negocio] = await Promise.all([
@@ -78,12 +99,17 @@ export function Servicos() {
   const [erroFicha, setErroFicha] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const fechar = useCallback(() => setFicha(null), []);
+  const [filtro, setFiltro] = useState('');
 
   const servicos = dados?.servicos ?? [];
   const equipe = (dados?.equipe ?? []).filter((m) => m.isActive);
   const ativos = servicos.filter((s) => s.isActive);
   const media = ativos.length ? ativos.reduce((t, s) => t + Number(s.price), 0) / ativos.length : 0;
   const modelos = dados && !servicos.length ? MODELOS[dados.tipo] : undefined;
+  const usadas = [...new Set(servicos.map((s) => s.category).filter((c): c is string => !!c))];
+  // Se a categoria filtrada deixar de existir, volta para todas.
+  const escolhida = usadas.includes(filtro) ? filtro : '';
+  const visiveis = escolhida ? servicos.filter((s) => s.category === escolhida) : servicos;
   const quemFaz = (s: Servico) => equipe.filter((m) => s.professionals.some((p) => p.professionalId === m.id));
 
   function abrir(s: Servico | null) {
@@ -97,10 +123,24 @@ export function Servicos() {
       retorno: s?.returnDays ? String(s.returnDays) : '',
       quem: s?.professionals.map((p) => p.professionalId) ?? [],
       ativo: s?.isActive ?? true,
+      descricao: s?.description ?? '',
+      foto: s?.photo?.data ?? null,
+      fotoMudou: false,
+      novaCategoria: false,
     });
   }
 
   const mudar = (parte: Partial<Ficha>) => setFicha((f) => (f ? { ...f, ...parte } : f));
+
+  async function escolherFoto(arquivo: File) {
+    try {
+      const foto = await reduzirFoto(arquivo);
+      mudar({ foto, fotoMudou: true });
+      setErroFicha('');
+    } catch {
+      setErroFicha('Não consegui abrir essa imagem. Tente uma foto JPG ou PNG.');
+    }
+  }
 
   async function salvar() {
     if (!ficha) return;
@@ -123,7 +163,9 @@ export function Servicos() {
         method: ficha.id ? 'PUT' : 'POST',
         body: JSON.stringify({
           name: ficha.nome.trim(),
-          category: ficha.categoria || null,
+          category: ficha.categoria.trim() || null,
+          description: ficha.descricao.trim(),
+          ...(ficha.fotoMudou && { photo: ficha.foto }),
           duration: duracao,
           price: preco,
           returnDays: retorno,
@@ -174,7 +216,7 @@ export function Servicos() {
     </button>
   );
 
-  const categorias = ficha?.categoria && !CATEGORIAS.includes(ficha.categoria) ? [ficha.categoria, ...CATEGORIAS] : CATEGORIAS;
+  const categorias = [...new Set([...CATEGORIAS.slice(0, -1), ...usadas, 'Outros'])];
 
   return (
     <Pagina
@@ -207,11 +249,21 @@ export function Servicos() {
 
       {!!servicos.length && (
         <>
+          {!!usadas.length && (
+            <div className={estilos.filtros} role="group" aria-label="Filtrar por categoria">
+              {['', ...usadas].map((c) => (
+                <button key={c} type="button" aria-pressed={escolhida === c} onClick={() => setFiltro(c)}>
+                  {c || 'Todas'}
+                </button>
+              ))}
+            </div>
+          )}
           <ul className={base.cartoes}>
-            {servicos.map((s) => (
+            {visiveis.map((s) => (
               <li key={s.id}>
                 <div className={estilos.linha}>
-                  <div className={estilos.texto}>
+                  <Miniatura foto={s.photo?.data} />
+                  <div className={`${estilos.texto} ${estilos.cresce}`}>
                     <strong>{s.name}</strong>
                     <span>
                       {s.category ? `${s.category} · ` : ''}
@@ -237,11 +289,16 @@ export function Servicos() {
                 </tr>
               </thead>
               <tbody>
-                {servicos.map((s) => (
+                {visiveis.map((s) => (
                   <tr key={s.id}>
                     <th scope="row">
-                      <strong>{s.name}</strong>
-                      {s.category && <span className={estilos.categoria}>{s.category}</span>}
+                      <div className={estilos.comFoto}>
+                        <Miniatura foto={s.photo?.data} />
+                        <div className={estilos.texto}>
+                          <strong>{s.name}</strong>
+                          {s.category && <span className={estilos.categoria}>{s.category}</span>}
+                        </div>
+                      </div>
                     </th>
                     <td>{tempo(s.duration)}</td>
                     <td className={estilos.preco}>{reais(s.price)}</td>
@@ -276,24 +333,33 @@ export function Servicos() {
           aoFechar={fechar}
           aoSalvar={salvar}
         >
+          <LinhaFoto
+            amostra={<Miniatura foto={ficha.foto} grande />}
+            temFoto={!!ficha.foto}
+            aoEscolher={escolherFoto}
+            aoRemover={() => mudar({ foto: null, fotoMudou: true })}
+          />
           <label>
             Nome do serviço
             <input value={ficha.nome} maxLength={100} onChange={(e) => mudar({ nome: e.target.value })} placeholder="Ex.: Corte masculino" autoComplete="off" />
           </label>
           <div className={estilos.par}>
             <label>
-              Categoria (opcional)
-              <select value={ficha.categoria} onChange={(e) => mudar({ categoria: e.target.value })}>
-                <option value="">Sem categoria</option>
-                {categorias.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
+              Categoria
+              {ficha.novaCategoria ? (
+                <input value={ficha.categoria} maxLength={40} autoFocus onChange={(e) => mudar({ categoria: e.target.value })} placeholder="Nome da categoria" autoComplete="off" />
+              ) : (
+                <select value={ficha.categoria} onChange={(e) => mudar({ categoria: e.target.value })}>
+                  <option value="">Sem categoria</option>
+                  {categorias.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              )}
             </label>
-            <label>
-              Retorno em dias (opcional)
-              <input inputMode="numeric" value={ficha.retorno} maxLength={3} onChange={(e) => mudar({ retorno: e.target.value.replace(/\D/g, '') })} placeholder="20" autoComplete="off" />
-            </label>
+            <button type="button" className={base.secundario} onClick={() => mudar({ novaCategoria: !ficha.novaCategoria, categoria: '' })}>
+              {ficha.novaCategoria ? 'Ver a lista' : '+ Nova categoria'}
+            </button>
           </div>
           <div className={estilos.par}>
             <label>
@@ -305,8 +371,17 @@ export function Servicos() {
               <input inputMode="numeric" value={ficha.preco} onChange={(e) => mudar({ preco: dinheiro(e.target.value) })} placeholder="0,00" autoComplete="off" />
             </label>
           </div>
+          <label>
+            Retorno em dias (opcional)
+            <input inputMode="numeric" value={ficha.retorno} maxLength={3} onChange={(e) => mudar({ retorno: e.target.value.replace(/\D/g, '') })} placeholder="20" autoComplete="off" />
+          </label>
+          <label>
+            Descrição (opcional)
+            <textarea value={ficha.descricao} maxLength={500} onChange={(e) => mudar({ descricao: e.target.value })} placeholder="Ex.: corte na máquina e tesoura, com lavagem" />
+          </label>
           <Escolhas
             titulo="Quem faz"
+            colunas={3}
             opcoes={equipe.map((m) => ({ id: m.id, nome: m.name }))}
             marcadas={ficha.quem}
             aoTocar={(id) => mudar({ quem: alternar(ficha.quem, id) })}

@@ -125,4 +125,14 @@ describe('Clientes: foto, busca e WhatsApp repetido', () => {
     expect((await request('PUT', '/api/clients/' + own.id, { photo: 'data:image/svg+xml;base64,AAAA' })).status).toBe(400);
     expect(writes).toHaveLength(0);
   });
+
+  it('guarda CPF, Instagram, endereço e bloqueio; liberar apaga o motivo', async () => {
+    const url = '/api/clients/' + own.id;
+    const address = { cep: '13219-500', rua: 'Av. Um', numero: '55', cidade: 'Jundiaí', uf: 'SP' };
+    expect((await request('PUT', url, { cpf: '529.982.247-25', instagram: '@ana', address, blocked: true, blockReason: 'Faltas' })).status).toBe(200);
+    expect(db.client[0]).toMatchObject({ cpf: '52998224725', instagram: '@ana', address, blocked: true, blockReason: 'Faltas' });
+    expect((await request('PUT', url, { blocked: false, cpf: '' })).status).toBe(200);
+    expect(db.client[0]).toMatchObject({ blocked: false, blockReason: null, cpf: null });
+    expect((await request('PUT', url, { cpf: '11111111111' })).status).toBe(400);
+  });
 });

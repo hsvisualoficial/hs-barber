@@ -1,6 +1,7 @@
 import { prisma, logger } from '../../config';
 import { AppointmentStatus } from '@prisma/client';
 import { AppError } from '../../common/errors';
+import { assertNotBlocked } from '../../common/blocked';
 import {
   appointmentScope,
   requireProfessional,
@@ -42,6 +43,7 @@ export class AppointmentsService {
       clientId: data.clientId,
       professionalId: data.professionalId,
     });
+    await assertNotBlocked(data.businessId, data.clientId);
     const service = await requireService(data.businessId, data.serviceId);
 
     // Calculate end time

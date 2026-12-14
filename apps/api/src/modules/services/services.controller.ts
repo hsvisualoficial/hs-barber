@@ -11,6 +11,8 @@ const createServiceSchema = z.object({
   category: z.string().trim().max(40).nullable().optional(),
   returnDays: z.number().int().min(1).max(365).nullable().optional(),
   isActive: z.boolean().optional(),
+  // Foto já reduzida no navegador (JPEG). null remove.
+  photo: z.string().max(100_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/).nullable().optional(),
 });
 
 const updateServiceSchema = createServiceSchema.partial();
@@ -22,8 +24,9 @@ export class ServicesController {
   async create(req: Request, res: Response, next: NextFunction) {
     try {
       const businessId = req.user!.businessId;
-      const data = createServiceSchema.parse(req.body);
+      const { photo, ...data } = createServiceSchema.parse(req.body);
       const service = await servicesService.create({ businessId, ...data });
+      if (photo) await servicesService.setPhoto(service.id, businessId, photo);
 
       res.status(201).json({
         success: true,
@@ -80,8 +83,9 @@ export class ServicesController {
     try {
       const { id } = req.params;
       const businessId = req.user!.businessId;
-      const data = updateServiceSchema.parse(req.body);
+      const { photo, ...data } = updateServiceSchema.parse(req.body);
       const service = await servicesService.update(id, businessId, data);
+      if (photo !== undefined) await servicesService.setPhoto(id, businessId, photo);
 
       res.json({
         success: true,

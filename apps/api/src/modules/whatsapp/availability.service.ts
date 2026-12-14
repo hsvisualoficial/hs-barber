@@ -219,9 +219,11 @@ export async function createAppointment(
       return { success: false, error: 'Serviço não encontrado' };
     }
     const client = await prisma.client.findUnique({
-      where: { id: clientId, businessId }, select: { id: true },
+      where: { id: clientId, businessId }, select: { id: true, blocked: true },
     });
     if (!client) return { success: false, error: 'Cliente não encontrado' };
+    // O cliente não recebe o motivo.
+    if (client.blocked) return { success: false, error: 'Não consegui marcar por aqui. Fale com o estabelecimento.' };
 
     const startTime = new Date(`${date}T${time}:00`);
     const endTime = new Date(startTime.getTime() + service.duration * 60 * 1000);

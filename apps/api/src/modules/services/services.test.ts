@@ -64,4 +64,14 @@ describe('Serviços', () => {
     expect(prisma.service.findMany.mock.calls[1][0].include.professionals.where)
       .toEqual({ professional: { businessId: A } });
   });
+
+  it('guarda e remove a foto só do próprio serviço', async () => {
+    const photo = 'data:image/jpeg;base64,aGVsbG8=';
+    expect((await request('PUT', '/api/services/' + other.id, { photo })).status).toBe(404);
+    expect((await request('PUT', '/api/services/' + own.id, { photo })).status).toBe(200);
+    expect(prisma.servicePhoto.upsert.mock.calls[0][0].where).toEqual({ serviceId: own.id });
+    expect((await request('PUT', '/api/services/' + own.id, { photo: null })).status).toBe(200);
+    expect(prisma.servicePhoto.deleteMany).toHaveBeenCalledWith({ where: { serviceId: own.id } });
+    expect((await request('PUT', '/api/services/' + own.id, { photo: 'data:text/html,x' })).status).toBe(400);
+  });
 });

@@ -1,7 +1,7 @@
 'use client';
 
 /** Partes iguais das telas de Equipe e Serviços. */
-import { FormEvent, ReactNode, useCallback, useEffect, useState } from 'react';
+import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { chamarComSessao } from '@/lib/sessao';
 import base from '../clientes/Clientes.module.css';
 import estilos from './cadastro.module.css';
@@ -157,6 +157,40 @@ export function Gaveta(props: {
           )}
         </form>
       </section>
+    </div>
+  );
+}
+
+/** Miniatura da foto com “Escolher foto” e “Remover” do mesmo tamanho. */
+export function LinhaFoto(props: {
+  amostra: ReactNode;
+  temFoto: boolean;
+  aoEscolher: (arquivo: File) => void;
+  aoRemover: () => void;
+}) {
+  const arquivo = useRef<HTMLInputElement>(null);
+  return (
+    <div className={base.linhaFoto}>
+      {props.amostra}
+      <div>
+        <button type="button" className={base.secundario} onClick={() => arquivo.current?.click()}>
+          Escolher foto
+        </button>
+        <button type="button" className={base.secundario} onClick={props.aoRemover} disabled={!props.temFoto}>
+          Remover
+        </button>
+      </div>
+      <input
+        ref={arquivo}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const escolhido = e.target.files?.[0];
+          if (escolhido) props.aoEscolher(escolhido);
+          e.target.value = '';
+        }}
+      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { Prisma, AppointmentStatus } from '@prisma/client';
 import { prisma, logger } from '../../config';
 import { AppError } from '../../common/errors';
+import { assertNotBlocked } from '../../common/blocked';
 import { appointmentScope, requireClient, requireProfessional } from '../../common/tenant';
 import { WALKIN_NAME, WALKIN_PHONE } from '../../common/walkin';
 import { clientsService } from '../clients/clients.service';
@@ -330,7 +331,10 @@ class AgendaService {
   /** A agenda não envia mensagem: os avisos entram junto com o WhatsApp. */
   async create(businessId: string, data: AppointmentInput) {
     await this.requireActive(businessId, data.professionalId);
-    if (data.clientId) await requireClient(businessId, data.clientId);
+    if (data.clientId) {
+      await requireClient(businessId, data.clientId);
+      await assertNotBlocked(businessId, data.clientId);
+    }
     const service = await this.chosenServices(businessId, data.serviceIds);
     const clientId = data.clientId || (await this.walkInClient(businessId));
     const start = at(data.date, data.time);
@@ -389,6 +393,8 @@ class AgendaService {
     const time = data.time ?? timeOf(current.startTime);
     const start = at(date, time);
     const moved = start.getTime() !== current.startTime.getTime();
+    // Trocar o dia ou a hora é marcar de novo.
+    if (moved) await assertNotBlocked(businessId, current.clientId);
 
     await prisma.$transaction(async (tx) => {
       await this.lock(tx, professionalId);

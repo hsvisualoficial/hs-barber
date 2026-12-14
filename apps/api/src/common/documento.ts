@@ -7,7 +7,7 @@ function digito(base: string, pesos: number[]) {
   return String(resto < 2 ? 0 : 11 - resto);
 }
 
-function cpfValido(v: string) {
+export function cpfValido(v: string) {
   if (!/^\d{11}$/.test(v) || /^(\d)\1{10}$/.test(v)) return false;
   const pesos = (n: number) => Array.from({ length: n }, (_, i) => n + 1 - i);
   const a = digito(v.slice(0, 9), pesos(9));

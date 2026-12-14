@@ -212,6 +212,7 @@ model Service {
 
   // Relations
   business     Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  photo        ServicePhoto?
   professionals ServiceProfessional[]
   appointments Appointment[]
 
@@ -227,6 +228,15 @@ model Service {
   @@index([businessId])
   @@index([businessId, isActive])
   @@map("services")
+}
+
+model ServicePhoto {
+  serviceId String   @id
+  data      String
+  updatedAt DateTime @updatedAt
+  service   Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@map("service_photos")
 }
 
 model UserPhoto {
@@ -261,6 +271,13 @@ model Client {
   email        String?
   birthDate    DateTime?
   notes        String?
+
+  cpf         String?
+  instagram   String?
+  address     Json?
+  // Cliente bloqueado não consegue ser agendado; o motivo só a equipe vê.
+  blocked     Boolean   @default(false)
+  blockReason String?
 
   // Preferences
   preferredProfessionalId String?

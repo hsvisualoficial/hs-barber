@@ -32,12 +32,22 @@
 .escolhas small { display: block; font-size: 12px; font-weight: 400; color: #5f5959; }
 .todos { margin-top: 4px; min-height: 36px; border: 0; background: transparent; color: #b30f1b; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 
+.filtros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; }
+.filtros button { min-height: 44px; padding: 4px 8px; border: 1px solid #dcd8d8; border-radius: 12px; background: #fff; color: #1f1d1d; font: inherit; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
+.filtros button[aria-pressed='true'] { border-color: #b30f1b; background: #fdecee; color: #8f0b15; }
+.mini { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: #fdecee; color: #8f0b15; object-fit: cover; }
+.mini svg { width: 22px; height: 22px; }
+.miniGrande { width: 72px; height: 72px; border-radius: 16px; }
+.comFoto { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.cresce { flex: 1; }
+
 .modelos { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .modelos button { max-width: 280px; }
 .modelos p { font-size: 13px; color: #5f5959; }
 
 @media (min-width: 700px) {
   .novo { width: 220px; }
+  .filtros { grid-template-columns: repeat(auto-fill, 160px); }
 }
 
 @media (min-width: 1200px) {

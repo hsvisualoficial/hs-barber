@@ -1,6 +1,8 @@
 'use client';
 
-import { telefone as formatarTelefone } from '@/lib/formatos';
+import { buscarCep } from '@/lib/consultas';
+import { cep as formatarCep, cpfValido, documento, telefone as formatarTelefone } from '@/lib/formatos';
+import { Escolhas, LinhaFoto } from '@/components/cadastro/comum';
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { chamarComSessao } from '@/lib/sessao';
 import { exportData, ExportFormat, prepareClientExport } from '@/lib/export';
@@ -17,7 +19,24 @@ interface Cliente {
   totalSpent: string | number;
   lastVisitAt: string | null;
   photo?: { data: string } | null;
+  cpf: string | null;
+  instagram: string | null;
+  address: Partial<Endereco> | null;
+  blocked: boolean;
+  blockReason: string | null;
 }
+
+interface Endereco {
+  cep: string;
+  rua: string;
+  numero: string;
+  complemento: string;
+  bairro: string;
+  cidade: string;
+  uf: string;
+}
+
+const SEM_ENDERECO: Endereco = { cep: '', rua: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' };
 
 interface Resumo {
   total: number;
@@ -35,6 +54,11 @@ interface Ficha {
   obs: string;
   foto: string | null;
   fotoMudou: boolean;
+  cpf: string;
+  instagram: string;
+  endereco: Endereco;
+  bloqueado: boolean;
+  motivo: string;
 }
 
 const POR_PAGINA = 100;
@@ -141,7 +165,9 @@ export function Clientes() {
   const [ocupado, setOcupado] = useState(false);
   const [menuExportar, setMenuExportar] = useState(false);
   const pedido = useRef(0);
-  const arquivo = useRef<HTMLInputElement>(null);
+  const [aba, setAba] = useState<'dados' | 'endereco'>('dados');
+  const [notaCep, setNotaCep] = useState('');
+  const ultimoCep = useRef('');
 
   const buscar = useCallback(
     (p: number) => chamar(`?page=${p}&limit=${POR_PAGINA}&search=${encodeURIComponent(busca.trim())}`),
@@ -209,6 +235,9 @@ export function Clientes() {
   function abrir(c: Cliente | null) {
     setErroFicha('');
     setExcluindo(false);
+    setAba('dados');
+    setNotaCep('');
+    ultimoCep.current = '';
     const telefone = c ? mostrarTelefone(c.phone) : '';
     setFicha({
       id: c?.id ?? null,
@@ -220,14 +249,58 @@ export function Clientes() {
       obs: c?.notes ?? '',
       foto: c?.photo?.data ?? null,
       fotoMudou: false,
+      cpf: documento(c?.cpf ?? ''),
+      instagram: c?.instagram ?? '',
+      endereco: { ...SEM_ENDERECO, ...c?.address },
+      bloqueado: c?.blocked ?? false,
+      motivo: c?.blockReason ?? '',
     });
   }
 
   const mudar = (campo: keyof Ficha, valor: string | boolean | null) =>
     setFicha((f) => (f ? { ...f, [campo]: valor } : f));
 
-  async function escolherFoto(f: File | undefined) {
-    if (!f) return;
+  const mudarEndereco = (parte: Partial<Endereco>) =>
+    setFicha((f) => (f ? { ...f, endereco: { ...f.endereco, ...parte } } : f));
+
+  async function procurarCep(valor: string) {
+    const d = digitos(valor);
+    if (d.length !== 8) return setNotaCep('Digite os 8 números do CEP.');
+    ultimoCep.current = d;
+    setNotaCep('Procurando o CEP…');
+    try {
+      const e = await buscarCep(d);
+      if (ultimoCep.current !== d) return;
+      if (!e) return setNotaCep('CEP não encontrado. Confira os números ou preencha o endereço.');
+      // CEP de cidade pequena vem sem rua: nesse caso fica o que já estava.
+      setFicha(
+        (f) =>
+          f && {
+            ...f,
+            endereco: {
+              ...f.endereco,
+              rua: e.rua || f.endereco.rua,
+              bairro: e.bairro || f.endereco.bairro,
+              cidade: e.cidade || f.endereco.cidade,
+              uf: e.uf || f.endereco.uf,
+            },
+          }
+      );
+      setNotaCep(e.rua ? 'Endereço preenchido. Confira o número.' : 'Cidade preenchida. Complete os campos.');
+    } catch {
+      setNotaCep('A busca de CEP está fora do ar. Preencha o endereço.');
+    }
+  }
+
+  function digitarCep(valor: string) {
+    const cep = formatarCep(valor);
+    mudarEndereco({ cep });
+    setNotaCep('');
+    const d = digitos(cep);
+    if (d.length === 8 && d !== ultimoCep.current) procurarCep(d);
+  }
+
+  async function escolherFoto(f: File) {
     try {
       const foto = await reduzirFoto(f);
       setFicha((atual) => (atual ? { ...atual, foto, fotoMudou: true } : atual));
@@ -243,14 +316,21 @@ export function Clientes() {
     const nascimento = paraIso(ficha.nascimento);
     const telefone = digitos(ficha.telefone);
     const trocouTelefone = !ficha.id || ficha.telefone !== ficha.telefoneOriginal;
-    if (ficha.nome.trim().length < 2) return setErroFicha('Escreva o nome do cliente.');
+    // Os campos conferidos ficam na aba Dados.
+    const falhar = (mensagem: string) => {
+      setAba('dados');
+      setErroFicha(mensagem);
+    };
+    if (ficha.nome.trim().length < 2) return falhar('Escreva o nome do cliente.');
     if (trocouTelefone && (telefone.length < 10 || telefone.length > 13)) {
-      return setErroFicha('Confira o WhatsApp: DDD e número.');
+      return falhar('Confira o WhatsApp: DDD e número.');
     }
     if (ficha.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ficha.email.trim())) {
-      return setErroFicha('Confira o e-mail.');
+      return falhar('Confira o e-mail.');
     }
-    if (nascimento === undefined) return setErroFicha('Confira o aniversário: dia/mês/ano.');
+    if (nascimento === undefined) return falhar('Confira o aniversário: dia/mês/ano.');
+    if (ficha.cpf && !cpfValido(ficha.cpf)) return falhar('Confira o CPF.');
+    const temEndereco = Object.values(ficha.endereco).some((v) => v.trim());
 
     const corpo = {
       name: ficha.nome.trim(),
@@ -259,6 +339,11 @@ export function Clientes() {
       email: ficha.email.trim() || (ficha.id ? null : undefined),
       birthDate: nascimento ?? (ficha.id ? null : undefined),
       notes: ficha.obs.trim(),
+      cpf: digitos(ficha.cpf),
+      instagram: ficha.instagram.trim() || null,
+      address: temEndereco ? ficha.endereco : null,
+      blocked: ficha.bloqueado,
+      blockReason: ficha.bloqueado ? ficha.motivo.trim() || null : null,
       ...(ficha.fotoMudou && { photo: ficha.foto }),
     };
 
@@ -413,6 +498,7 @@ export function Clientes() {
                   <Foto nome={c.name} foto={c.photo?.data} />
                   <div>
                     <strong>{c.name}</strong>
+                    {c.blocked && <span className={estilos.bloqueado}>Bloqueado</span>}
                     <span>
                       {mostrarTelefone(c.phone)}
                       {c.lastVisitAt ? ` · ${data(c.lastVisitAt)}` : ''}
@@ -440,7 +526,10 @@ export function Clientes() {
                     <th scope="row">
                       <div className={estilos.quem}>
                         <Foto nome={c.name} foto={c.photo?.data} />
-                        <strong>{c.name}</strong>
+                        <div>
+                          <strong>{c.name}</strong>
+                          {c.blocked && <span className={estilos.bloqueado}>Bloqueado</span>}
+                        </div>
                       </div>
                     </th>
                     <td>{mostrarTelefone(c.phone)}</td>
@@ -468,54 +557,105 @@ export function Clientes() {
           <section className={estilos.gaveta} role="dialog" aria-modal="true" aria-labelledby="titulo-ficha">
             <h2 id="titulo-ficha">{ficha.id ? 'Editar cliente' : 'Novo cliente'}</h2>
             <form onSubmit={salvar} noValidate>
-              <div className={estilos.linhaFoto}>
-                <Foto nome={ficha.nome} foto={ficha.foto} grande />
-                <div>
-                  <button type="button" className={estilos.secundario} onClick={() => arquivo.current?.click()}>
-                    {ficha.foto ? 'Trocar foto' : 'Adicionar foto'}
-                  </button>
-                  {ficha.foto && (
-                    <button
-                      type="button"
-                      className={estilos.secundario}
-                      onClick={() => setFicha({ ...ficha, foto: null, fotoMudou: true })}
-                    >
-                      Remover foto
-                    </button>
-                  )}
-                </div>
-                <input
-                  ref={arquivo}
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  onChange={(e) => {
-                    escolherFoto(e.target.files?.[0]);
-                    e.target.value = '';
-                  }}
-                />
+              <LinhaFoto
+                amostra={<Foto nome={ficha.nome} foto={ficha.foto} grande />}
+                temFoto={!!ficha.foto}
+                aoEscolher={escolherFoto}
+                aoRemover={() => setFicha({ ...ficha, foto: null, fotoMudou: true })}
+              />
+
+              <div className={estilos.abas}>
+                <button type="button" aria-pressed={aba === 'dados'} onClick={() => { setAba('dados'); setErroFicha(''); }}>Dados</button>
+                <button type="button" aria-pressed={aba === 'endereco'} onClick={() => { setAba('endereco'); setErroFicha(''); }}>Endereço</button>
               </div>
 
-              <label>
-                Nome
-                <input value={ficha.nome} maxLength={100} onChange={(e) => mudar('nome', e.target.value)} placeholder="Nome do cliente" autoComplete="off" />
-              </label>
-              <label>
-                WhatsApp
-                <input type="tel" value={ficha.telefone} maxLength={20} onChange={(e) => mudar('telefone', formatarTelefone(e.target.value))} placeholder="(11) 90000-0000" autoComplete="off" />
-              </label>
-              <label>
-                E-mail (opcional)
-                <input type="email" value={ficha.email} onChange={(e) => mudar('email', e.target.value)} placeholder="cliente@email.com" autoComplete="off" />
-              </label>
-              <label>
-                Aniversário (opcional)
-                <input inputMode="numeric" value={ficha.nascimento} onChange={(e) => mudar('nascimento', mascaraData(e.target.value))} placeholder="dd/mm/aaaa" autoComplete="off" />
-              </label>
-              <label>
-                Observações
-                <textarea value={ficha.obs} maxLength={1000} onChange={(e) => mudar('obs', e.target.value)} placeholder="Ex.: prefere máquina 2 nas laterais" />
-              </label>
+              {aba === 'dados' && (
+                <>
+                  <label>
+                    Nome
+                    <input value={ficha.nome} maxLength={100} onChange={(e) => mudar('nome', e.target.value)} placeholder="Nome do cliente" autoComplete="off" />
+                  </label>
+                  <div className={estilos.metades}>
+                    <label>
+                      WhatsApp
+                      <input type="tel" value={ficha.telefone} maxLength={20} onChange={(e) => mudar('telefone', formatarTelefone(e.target.value))} placeholder="(11) 90000-0000" autoComplete="off" />
+                    </label>
+                    <label>
+                      Aniversário
+                      <input inputMode="numeric" value={ficha.nascimento} onChange={(e) => mudar('nascimento', mascaraData(e.target.value))} placeholder="dd/mm/aaaa" autoComplete="off" />
+                    </label>
+                    <label>
+                      CPF (opcional)
+                      <input inputMode="numeric" value={ficha.cpf} onChange={(e) => mudar('cpf', documento(digitos(e.target.value).slice(0, 11)))} placeholder="000.000.000-00" autoComplete="off" />
+                    </label>
+                    <label>
+                      Instagram (opcional)
+                      <input value={ficha.instagram} maxLength={60} onChange={(e) => mudar('instagram', e.target.value)} placeholder="@perfil" autoComplete="off" autoCapitalize="none" />
+                    </label>
+                  </div>
+                  <label>
+                    E-mail (opcional)
+                    <input type="email" value={ficha.email} onChange={(e) => mudar('email', e.target.value)} placeholder="cliente@email.com" autoComplete="off" />
+                  </label>
+                  <label>
+                    Observações
+                    <textarea value={ficha.obs} maxLength={1000} onChange={(e) => mudar('obs', e.target.value)} placeholder="Ex.: prefere máquina 2 nas laterais" />
+                  </label>
+                  <Escolhas
+                    titulo="Agendamento"
+                    opcoes={[{ id: 'sim', nome: 'Liberado' }, { id: 'nao', nome: 'Bloqueado' }]}
+                    marcadas={[ficha.bloqueado ? 'nao' : 'sim']}
+                    aoTocar={(id) => mudar('bloqueado', id === 'nao')}
+                  />
+                  {ficha.bloqueado && (
+                    <label>
+                      Motivo (só a sua equipe vê)
+                      <input value={ficha.motivo} maxLength={200} onChange={(e) => mudar('motivo', e.target.value)} placeholder="Ex.: faltou 3 vezes sem avisar" autoComplete="off" />
+                    </label>
+                  )}
+                </>
+              )}
+
+              {aba === 'endereco' && (
+                <>
+                  <div className={estilos.metades}>
+                    <label>
+                      CEP
+                      <input inputMode="numeric" value={ficha.endereco.cep} onChange={(e) => digitarCep(e.target.value)} placeholder="00000-000" autoComplete="off" />
+                    </label>
+                    <button type="button" className={estilos.secundario} onClick={() => procurarCep(ficha.endereco.cep)}>Buscar pelo CEP</button>
+                  </div>
+                  {notaCep && <p className={estilos.nota} role="status">{notaCep}</p>}
+                  <label>
+                    Rua
+                    <input value={ficha.endereco.rua} maxLength={120} onChange={(e) => mudarEndereco({ rua: e.target.value })} placeholder="Nome da rua" autoComplete="off" />
+                  </label>
+                  <div className={estilos.metades}>
+                    <label>
+                      Número
+                      <input value={ficha.endereco.numero} maxLength={20} onChange={(e) => mudarEndereco({ numero: e.target.value })} placeholder="123" autoComplete="off" />
+                    </label>
+                    <label>
+                      Complemento
+                      <input value={ficha.endereco.complemento} maxLength={60} onChange={(e) => mudarEndereco({ complemento: e.target.value })} placeholder="Apto" autoComplete="off" />
+                    </label>
+                  </div>
+                  <label>
+                    Bairro
+                    <input value={ficha.endereco.bairro} maxLength={80} onChange={(e) => mudarEndereco({ bairro: e.target.value })} autoComplete="off" />
+                  </label>
+                  <div className={estilos.metades}>
+                    <label>
+                      Cidade
+                      <input value={ficha.endereco.cidade} maxLength={80} onChange={(e) => mudarEndereco({ cidade: e.target.value })} autoComplete="off" />
+                    </label>
+                    <label>
+                      Estado
+                      <input value={ficha.endereco.uf} maxLength={2} onChange={(e) => mudarEndereco({ uf: e.target.value.replace(/[^a-z]/gi, '').toUpperCase() })} placeholder="SP" autoComplete="off" />
+                    </label>
+                  </div>
+                </>
+              )}
 
               {erroFicha && <p className={estilos.erro} role="alert">{erroFicha}</p>}
 

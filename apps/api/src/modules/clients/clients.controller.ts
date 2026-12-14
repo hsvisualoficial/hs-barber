@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
+import { cpfValido } from '../../common/documento';
 import { clientsService } from './clients.service';
 
 const createClientSchema = z.object({
@@ -10,6 +11,21 @@ const createClientSchema = z.object({
     .transform(val => val ? new Date(val) : val === null ? null : undefined),
   notes: z.string().max(1000).optional(),
   preferredProfessionalId: z.string().cuid().optional(),
+  cpf: z.string().transform(v => v.replace(/\D/g, ''))
+    .refine(v => !v || cpfValido(v), 'CPF inválido')
+    .transform(v => v || null).nullable().optional(),
+  instagram: z.string().trim().max(60).transform(v => v || null).nullable().optional(),
+  address: z.object({
+    cep: z.string().trim().max(9),
+    rua: z.string().trim().max(120),
+    numero: z.string().trim().max(20),
+    complemento: z.string().trim().max(60),
+    bairro: z.string().trim().max(80),
+    cidade: z.string().trim().max(80),
+    uf: z.string().trim().max(2),
+  }).partial().nullable().optional(),
+  blocked: z.boolean().optional(),
+  blockReason: z.string().trim().max(200).transform(v => v || null).nullable().optional(),
   // Foto já reduzida no navegador (JPEG). null remove.
   photo: z.string().max(100_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/).nullable().optional(),
 });

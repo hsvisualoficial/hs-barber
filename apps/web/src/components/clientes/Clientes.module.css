@@ -63,6 +63,7 @@
 .quem div { display: flex; flex-direction: column; min-width: 0; }
 .quem strong { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
 .quem span { font-size: 13px; color: #5f5959; }
+.quem .bloqueado { color: #8f0b15; font-weight: 600; }
 .foto { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: #fdecee; color: #8f0b15; font-weight: 700; font-size: 15px; object-fit: cover; }
 .quem .foto { font-size: 15px; color: #8f0b15; }
 .grande { width: 80px; height: 80px; font-size: 26px; }
@@ -79,8 +80,13 @@
 .gaveta form { display: flex; flex-direction: column; gap: 11px; }
 .gaveta label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
 .linhaFoto { display: flex; align-items: center; gap: 16px; }
-.linhaFoto > div { display: flex; flex-direction: column; gap: 8px; width: 160px; }
-.linhaFoto .secundario { height: 44px; }
+.linhaFoto > div { display: grid; flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.abas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.abas button { height: 48px; border: 1px solid #dcd8d8; border-radius: 12px; background: #fff; color: #1f1d1d; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.abas button[aria-pressed='true'] { border-color: #b30f1b; background: #b30f1b; color: #fff; }
+.metades { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.metades label { min-width: 0; }
+.nota { font-size: 13px; color: #5f5959; }
 .dupla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
 .dupla button { height: 52px; }
 .excluir { height: 44px; border: 0; background: transparent; color: #b30f1b; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }

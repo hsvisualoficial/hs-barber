@@ -96,4 +96,17 @@ describe('Agenda', () => {
     const fechado = week.map((d) => ({ ...d, open: false }));
     expect((await request('PUT', '/api/agenda/hours', { ...hours, week: fechado })).status).toBe(400);
   });
+
+  it('não marca nem remarca cliente bloqueado, mas deixa anotar e cancelar', async () => {
+    db.client[0] = { ...client, blocked: true, blockReason: 'Faltou 3 vezes' };
+    const res = await request('POST', '/api/agenda/appointments', booking);
+    expect(res.status).toBe(409);
+    expect(res.body.error.message).toContain('Faltou 3 vezes');
+    db.appointment.push(stored());
+    const id = 'cappointment001';
+    expect((await request('PUT', `/api/agenda/appointments/${id}`, { time: '15:00' })).status).toBe(409);
+    expect((await request('PUT', `/api/agenda/appointments/${id}`, { notes: 'ligar antes' })).status).toBe(200);
+    expect((await request('POST', `/api/agenda/appointments/${id}/status`, { status: 'CANCELLED' })).status).toBe(200);
+    expect(db.appointment).toHaveLength(1);
+  });
 });

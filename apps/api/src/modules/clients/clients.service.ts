@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma, logger } from '../../config';
 import { AppError } from '../../common/errors';
 import { appointmentScope, requireClient, requireProfessional } from '../../common/tenant';
@@ -11,6 +12,11 @@ interface CreateClientDTO {
   birthDate?: Date | null;
   notes?: string;
   preferredProfessionalId?: string;
+  cpf?: string | null;
+  instagram?: string | null;
+  address?: Record<string, string> | null;
+  blocked?: boolean;
+  blockReason?: string | null;
 }
 
 interface UpdateClientDTO {
@@ -20,6 +26,11 @@ interface UpdateClientDTO {
   birthDate?: Date | null;
   notes?: string;
   preferredProfessionalId?: string;
+  cpf?: string | null;
+  instagram?: string | null;
+  address?: Record<string, string> | null;
+  blocked?: boolean;
+  blockReason?: string | null;
 }
 
 interface ClientFilters {
@@ -27,6 +38,19 @@ interface ClientFilters {
   hasAppointments?: boolean;
   lastVisitAfter?: Date;
   lastVisitBefore?: Date;
+}
+
+/** Só o que foi enviado; o endereço vazio apaga a coluna. */
+function details(data: UpdateClientDTO) {
+  return {
+    ...(data.cpf !== undefined && { cpf: data.cpf }),
+    ...(data.instagram !== undefined && { instagram: data.instagram }),
+    ...(data.address !== undefined && { address: data.address ?? Prisma.DbNull }),
+    ...(data.blocked !== undefined && { blocked: data.blocked }),
+    ...(data.blockReason !== undefined && { blockReason: data.blockReason }),
+    // Liberou, o motivo antigo não fica guardado.
+    ...(data.blocked === false && { blockReason: null }),
+  };
 }
 
 export class ClientsService {
@@ -52,7 +76,7 @@ export class ClientsService {
       if (client.name === 'Novo Cliente' && data.name !== 'Novo Cliente') {
         client = await prisma.client.update({
           where: { id: client.id, businessId: data.businessId },
-          data: { name: data.name },
+          data: { name: data.name, ...details(data) },
         });
       }
       return client;
@@ -68,6 +92,7 @@ export class ClientsService {
         birthDate: data.birthDate,
         notes: data.notes,
         preferredProfessionalId: data.preferredProfessionalId,
+        ...details(data),
       },
     });
 
@@ -207,6 +232,7 @@ export class ClientsService {
         ...(data.email !== undefined && { email: data.email }),
         ...(data.birthDate !== undefined && { birthDate: data.birthDate }),
         ...(data.notes !== undefined && { notes: data.notes }),
+        ...details(data),
         ...(data.preferredProfessionalId !== undefined && {
           preferredProfessionalId: data.preferredProfessionalId,
         }),

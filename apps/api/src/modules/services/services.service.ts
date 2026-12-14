@@ -93,6 +93,15 @@ export class ServicesService {
   /**
    * Get all services for a business
    */
+  async setPhoto(serviceId: string, businessId: string, data: string | null): Promise<void> {
+    await requireService(businessId, serviceId);
+    if (data === null) {
+      await prisma.servicePhoto.deleteMany({ where: { serviceId } });
+      return;
+    }
+    await prisma.servicePhoto.upsert({ where: { serviceId }, create: { serviceId, data }, update: { data } });
+  }
+
   async getAll(businessId: string, includeInactive = false): Promise<any[]> {
     const services = await prisma.service.findMany({
       where: {
@@ -100,6 +109,7 @@ export class ServicesService {
         ...(includeInactive ? {} : { isActive: true }),
       },
       include: {
+        photo: { select: { data: true } },
         professionals: {
           where: { professional: { businessId } },
           include: {
