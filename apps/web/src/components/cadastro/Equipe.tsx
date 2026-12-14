@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from 'react';
 import { digitos, Foto, mostrarTelefone, reduzirFoto } from '@/components/clientes/Clientes';
 import base from '../clientes/Clientes.module.css';
 import estilos from './cadastro.module.css';
+import { AcessoEquipe } from './AcessoEquipe';
 import { alternar, chamar, Escolhas, Etiqueta, Gaveta, Pagina, SITUACOES, useAviso, useDados } from './comum';
 
 interface Membro {
@@ -16,6 +17,8 @@ interface Membro {
   isActive: boolean;
   photo: string | null;
   serviceIds: string[];
+  email: string | null;
+  hasAccess: boolean;
 }
 
 interface Servico {
@@ -269,6 +272,9 @@ export function Equipe() {
               marcadas={[ficha.ativo ? 'sim' : 'nao']}
               aoTocar={(id) => mudar({ ativo: id === 'sim' })}
             />
+          )}
+          {ficha.id && !ficha.dono && (
+            <AcessoEquipe key={ficha.id} membro={equipe.find((m) => m.id === ficha.id)!} aoMudar={carregar} />
           )}
         </Gaveta>
       )}

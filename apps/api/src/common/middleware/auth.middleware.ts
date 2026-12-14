@@ -5,6 +5,7 @@ import { AuthenticationError, NotFoundError, AuthorizationError } from '../error
 import type { JWTPayload } from '@bela360/shared';
 import { UserRole } from '@prisma/client';
 import { loadSession } from './session';
+import { isStaff, staffMayCall } from '../staff';
 
 function issuedBeforePasswordChange(token: unknown, changedAt?: Date | null): boolean {
   const iat = (token as { iat?: number }).iat;
@@ -77,10 +78,22 @@ export async function authMiddleware(
       throw new AuthorizationError('Senha provisória detectada. Você deve alterar sua senha antes de continuar.');
     }
 
+    // Vale o papel que está no banco agora, não o que estava quando o token saiu.
+    const role = user.role ?? decoded.role;
+    if (isStaff(role)) {
+      // Sem acesso liberado pelo dono, nem o código por WhatsApp serve.
+      if (user.passwordHash === null) {
+        throw new AuthenticationError('Seu acesso não está liberado.');
+      }
+      if (!staffMayCall(req.method, req.originalUrl ?? '')) {
+        throw new AuthorizationError('Seu acesso não permite isto.');
+      }
+    }
+
     req.user = {
       userId: decoded.userId,
       businessId: decoded.businessId,
-      role: decoded.role,
+      role,
     };
 
     next();

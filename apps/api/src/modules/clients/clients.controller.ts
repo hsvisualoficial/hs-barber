@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { cpfValido } from '../../common/documento';
 import { clientsService } from './clients.service';
+import { staffId } from '../../common/staff';
+import { staffClients } from './clients.staff';
 
 const createClientSchema = z.object({
   name: z.string().min(2).max(100),
@@ -52,6 +54,12 @@ export class ClientsController {
       const businessId = req.user!.businessId;
       const { photo, ...data } = createClientSchema.parse(req.body);
       await clientsService.ensurePhoneIsFree(businessId, data.phone);
+      if (staffId(req)) {
+        // Só nome e WhatsApp: o resto da ficha é do dono.
+        const { id, name, phone } = await clientsService.createOrGet({ businessId, name: data.name, phone: data.phone });
+        res.status(201).json({ success: true, data: { id, name, phone } });
+        return;
+      }
       const client = await clientsService.createOrGet({ businessId, ...data });
       if (photo) await clientsService.setPhoto(client.id, businessId, photo);
 
@@ -72,6 +80,16 @@ export class ClientsController {
       const businessId = req.user!.businessId;
       const filters = filtersSchema.parse(req.query);
       const { page, limit, ...filterParams } = filters;
+      const only = staffId(req);
+      if (only) {
+        const mine = await staffClients.list(businessId, only, filters.search, page, limit);
+        res.json({
+          success: true,
+          data: mine.clients,
+          pagination: { page, limit, total: mine.total, pages: Math.ceil(mine.total / limit) },
+        });
+        return;
+      }
 
       const result = await clientsService.getAll(businessId, filterParams, page, limit);
 
@@ -108,7 +126,10 @@ export class ClientsController {
   async getById(req: Request, res: Response, next: NextFunction) {
     try {
       const { id } = req.params;
-      const client = await clientsService.getById(id, req.user!.businessId);
+      const only = staffId(req);
+      const client = only
+        ? await staffClients.get(req.user!.businessId, only, id)
+        : await clientsService.getById(id, req.user!.businessId);
 
       res.json({
         success: true,

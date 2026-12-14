@@ -2,6 +2,7 @@ import { Request, Response, NextFunction, ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { AppError, ValidationError } from '../errors';
 import { logger } from '../../config';
+import { ocultar } from '../ocultar';
 import type { ApiResponse } from '@bela360/shared';
 
 export const errorHandler: ErrorRequestHandler = (
@@ -16,8 +17,8 @@ export const errorHandler: ErrorRequestHandler = (
       error: err,
       path: req.path,
       method: req.method,
-      body: req.body,
-      query: req.query,
+      body: ocultar(req.body),
+      query: ocultar(req.query),
     },
     'Request error'
   );

@@ -4,6 +4,11 @@ const nextConfig = {
   output: 'standalone',
   transpilePackages: ['@bela360/shared'],
 
+  // A área antiga do profissional virou a mesma entrada de todos.
+  async redirects() {
+    return [{ source: '/profissional/:path*', destination: '/', permanent: false }];
+  },
+
   // Disable x-powered-by header
   poweredByHeader: false,
 

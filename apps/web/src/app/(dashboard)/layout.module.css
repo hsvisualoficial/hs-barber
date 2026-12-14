@@ -15,6 +15,7 @@
 
 .rodape { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 4px 12px calc(10px + env(safe-area-inset-bottom)); pointer-events: none; }
 .rodape nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 6px; background: #fff; border: 1px solid #ece8e8; border-radius: 20px; box-shadow: 0 8px 24px rgba(31, 29, 29, 0.1); pointer-events: auto; }
+.rodape nav.quatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .aba { display: flex; align-items: center; justify-content: center; height: 56px; min-width: 0; border: 0; border-radius: 14px; background: transparent; font: inherit; font-size: 11px; font-weight: 600; color: #5f5959; cursor: pointer; }
 /* Depois de .item e .aba, para vencer as cores deles. */
 .ativo, .ativo:hover { background: #b30f1b; color: #fff; }

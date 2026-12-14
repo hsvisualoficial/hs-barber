@@ -28,6 +28,8 @@
 .primario:disabled, .secundario:disabled { opacity: 0.55; cursor: default; }
 .pagina button:focus-visible, .pagina a:focus-visible { outline: 2px solid #b30f1b; outline-offset: 2px; }
 
+.topoAcoes.um { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 700px) { .topoAcoes.um { grid-template-columns: 220px; } }
 .exportar { position: relative; }
 .menu { position: absolute; z-index: 20; top: 54px; left: 0; right: 0; background: #fff; border: 1px solid #ece8e8; border-radius: 12px; padding: 4px; box-shadow: 0 12px 30px rgba(31, 29, 29, 0.14); }
 .menu button { width: 100%; height: 44px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: 15px; cursor: pointer; }
@@ -113,6 +115,7 @@
 /* A tabela só entra quando há largura de sobra ao lado do menu. */
 @media (min-width: 1200px) {
   .cartoes { display: none; }
+  .cartoes.sempre { display: grid; }
   .tabela { display: block; background: #fff; border: 1px solid #ece8e8; border-radius: 16px; overflow: hidden; }
   .tabela table { width: 100%; border-collapse: collapse; }
   .tabela th, .tabela td { padding: 14px 20px; text-align: left; vertical-align: middle; font-weight: 400; }

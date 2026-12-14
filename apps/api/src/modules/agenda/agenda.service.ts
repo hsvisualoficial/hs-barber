@@ -135,12 +135,19 @@ class AgendaService {
     });
   }
 
-  /** Tudo o que a tela precisa para mostrar um dia. */
-  async day(businessId: string, date: string) {
+  /** Colaborador só mexe na própria agenda. */
+  private own(professionalId: string | undefined, only?: string) {
+    if (only && professionalId && professionalId !== only) {
+      throw new AppError('Você só mexe na sua própria agenda', 403);
+    }
+  }
+
+  /** Tudo o que a tela precisa para mostrar um dia. `only` limita a um profissional. */
+  async day(businessId: string, date: string, only?: string) {
     const [hours, members, services, appointments, blocks] = await Promise.all([
       this.dayHours(businessId, date),
       prisma.user.findMany({
-        where: { businessId, role: { in: [...MEMBER_ROLES] } },
+        where: { businessId, role: { in: [...MEMBER_ROLES] }, ...(only && { id: only }) },
         select: {
           id: true,
           name: true,
@@ -154,8 +161,9 @@ class AgendaService {
       this.appointmentsOn(prisma, businessId, date),
       this.blocksOn(prisma, businessId, date),
     ]);
+    const mine = only ? appointments.filter((a) => a.professionalId === only) : appointments;
     const names = new Map(services.map((s) => [s.id, s.name]));
-    const busy = new Set(appointments.map((a) => a.professionalId));
+    const busy = new Set(mine.map((a) => a.professionalId));
 
     return {
       date,
@@ -178,7 +186,7 @@ class AgendaService {
         returnDays: s.returnDays ?? null,
         active: s.isActive,
       })),
-      appointments: appointments.map((a) => {
+      appointments: mine.map((a) => {
         const serviceIds = [a.serviceId, ...(a.extraServiceIds ?? [])];
         const walkIn = a.client.phone === WALKIN_PHONE;
         return {
@@ -203,7 +211,7 @@ class AgendaService {
               },
         };
       }),
-      blocks: blocks.map((b) => ({
+      blocks: blocks.filter((b) => !only || !b.professionalId || b.professionalId === only).map((b) => ({
         id: b.id,
         professionalId: b.professionalId,
         time: b.startTime,
@@ -241,8 +249,10 @@ class AgendaService {
 
   async free(
     businessId: string,
-    q: { date: string; professionalId: string; duration: number; ignoreId?: string }
+    q: { date: string; professionalId: string; duration: number; ignoreId?: string },
+    only?: string
   ): Promise<string[]> {
+    this.own(q.professionalId, only);
     await requireProfessional(businessId, q.professionalId);
     const { hours, spans } = await this.spans(prisma, businessId, q.professionalId, q.date, q.ignoreId);
     if (!hours.open) return [];
@@ -329,7 +339,8 @@ class AgendaService {
   }
 
   /** A agenda não envia mensagem: os avisos entram junto com o WhatsApp. */
-  async create(businessId: string, data: AppointmentInput) {
+  async create(businessId: string, data: AppointmentInput, only?: string) {
+    this.own(data.professionalId, only);
     await this.requireActive(businessId, data.professionalId);
     if (data.clientId) {
       await requireClient(businessId, data.clientId);
@@ -364,15 +375,18 @@ class AgendaService {
     return { id: created.id };
   }
 
-  private async find(businessId: string, id: string) {
-    const found = await prisma.appointment.findFirst({ where: { id, ...appointmentScope(businessId) } });
+  private async find(businessId: string, id: string, only?: string) {
+    const found = await prisma.appointment.findFirst({
+      where: { id, ...appointmentScope(businessId), ...(only && { professionalId: only }) },
+    });
     if (!found) throw new AppError('Agendamento não encontrado', 404);
     return found;
   }
 
   /** Remarcar, trocar serviço ou profissional, ou só anotar uma observação. */
-  async update(businessId: string, id: string, data: Partial<AppointmentInput>) {
-    const current = await this.find(businessId, id);
+  async update(businessId: string, id: string, data: Partial<AppointmentInput>, only?: string) {
+    this.own(data.professionalId, only);
+    const current = await this.find(businessId, id, only);
     const moves = !!(data.date || data.time || data.professionalId || data.serviceIds);
     if (moves && !['PENDING', 'CONFIRMED'].includes(current.status)) {
       throw new AppError('Este horário já foi encerrado. Reabra antes de remarcar.', 409);
@@ -419,8 +433,13 @@ class AgendaService {
     return { id };
   }
 
-  async setStatus(businessId: string, id: string, data: { status: AppointmentStatus; reason?: string }) {
-    const current = await this.find(businessId, id);
+  async setStatus(
+    businessId: string,
+    id: string,
+    data: { status: AppointmentStatus; reason?: string },
+    only?: string
+  ) {
+    const current = await this.find(businessId, id, only);
     if (current.status === 'CANCELLED') throw new AppError('Este horário foi cancelado', 409);
     const previous = current.status;
     const closed = previous === 'COMPLETED' || previous === 'NO_SHOW';

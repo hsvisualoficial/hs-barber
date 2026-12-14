@@ -1,4 +1,5 @@
-import { prisma, logger } from '../../config';
+import { prisma, redis, logger } from '../../config';
+import { authService } from '../auth/auth.service';
 import { AppError } from '../../common/errors';
 import { requireProfessional } from '../../common/tenant';
 
@@ -26,14 +27,17 @@ class TeamService {
         role: true,
         commission: true,
         isActive: true,
+        email: true,
+        passwordHash: true,
         photo: { select: { data: true } },
         services: { where: { service: { businessId } }, select: { serviceId: true } },
       },
       orderBy: { createdAt: 'asc' },
     });
 
-    return members.map(({ photo, services, commission, ...member }) => ({
+    return members.map(({ photo, services, commission, passwordHash, ...member }) => ({
       ...member,
+      hasAccess: !!passwordHash,
       commission: commission === null || commission === undefined ? null : Number(commission),
       photo: photo?.data ?? null,
       serviceIds: (services ?? []).map((s) => s.serviceId),
@@ -112,6 +116,48 @@ class TeamService {
     });
 
     return { id };
+  }
+
+  /** Libera (ou refaz) o acesso. A senha provisória é devolvida uma única vez. */
+  async grantAccess(id: string, businessId: string, email: string) {
+    const member = await this.collaborator(id, businessId);
+    if (!member.isActive) throw new AppError('Ative este cadastro antes de liberar o acesso', 400);
+    // Um e-mail só entra em um lugar, inclusive o do gestor geral.
+    const [user, manager] = await Promise.all([
+      prisma.user.findFirst({
+        where: { id: { not: id }, email: { equals: email, mode: 'insensitive' }, passwordHash: { not: null } },
+        select: { id: true },
+      }),
+      prisma.manager.findFirst({ where: { email: { equals: email, mode: 'insensitive' } }, select: { id: true } }),
+    ]);
+    if (user || manager) throw new AppError('Este e-mail já é usado para entrar em outro cadastro', 409);
+
+    await prisma.user.update({ where: { id, businessId }, data: { email } });
+    const password = await authService.setProvisionalPassword(id, businessId);
+    return { email, password };
+  }
+
+  async removeAccess(id: string, businessId: string) {
+    await this.collaborator(id, businessId);
+    await prisma.user.update({
+      where: { id, businessId },
+      data: { passwordHash: null, passwordSalt: null, passwordProvisional: false },
+    });
+    await redis.del(`refresh:${id}`);
+    logger.info({ businessId, professionalId: id }, 'Team member access removed');
+    return { id };
+  }
+
+  private async collaborator(id: string, businessId: string) {
+    await requireProfessional(businessId, id);
+    const member = await prisma.user.findUnique({
+      where: { id, businessId },
+      select: { role: true, isActive: true },
+    });
+    if (!member || member.role === 'OWNER' || member.role === 'ADMIN') {
+      throw new AppError('O acesso do dono não é mudado por aqui', 400);
+    }
+    return member;
   }
 
   private async saveRelations(

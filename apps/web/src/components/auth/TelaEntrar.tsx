@@ -106,7 +106,7 @@ export function TelaEntrar() {
     localStorage.setItem('accessToken', dados.accessToken);
     localStorage.setItem('refreshToken', dados.refreshToken);
     localStorage.setItem('userRole', dados.user.role);
-    router.push(dados.user.role === 'PROFESSIONAL' ? '/profissional/meu-painel' : '/dashboard');
+    router.push('/dashboard');
   }
 
   async function executar(acao: () => Promise<void>) {
@@ -161,7 +161,7 @@ export function TelaEntrar() {
       }
       const atual = await obterSessao();
       if (atual && !atual.user.passwordProvisional) {
-        router.replace(atual.user.role === 'PROFESSIONAL' ? '/profissional/meu-painel' : '/dashboard');
+        router.replace('/dashboard');
       }
     }
     seguir().catch(() => {});

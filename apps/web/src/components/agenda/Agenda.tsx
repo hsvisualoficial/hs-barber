@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { CSSProperties, useCallback, useState } from 'react';
+import { CSSProperties, useCallback, useEffect, useState } from 'react';
+import { usePapel } from '@/lib/papel';
 import { Foto } from '@/components/clientes/Clientes';
 import { chamar, useAviso, useDados } from '@/components/cadastro/comum';
 import base from '../clientes/Clientes.module.css';
@@ -27,6 +28,9 @@ export function Agenda() {
   const [painel, setPainel] = useState<Painel>(null);
   const [escolhido, setEscolhido] = useState('');
   const [aviso, setAviso] = useAviso();
+  const { colaborador } = usePapel();
+  // Bloqueios são do dono; o colaborador só vê.
+  const verBloqueio = (bloqueio: Bloqueio) => !colaborador && setPainel({ tipo: 'bloqueio', bloqueio });
   const buscar = useCallback(() => chamar<Dia>(`/api/agenda?date=${data}`), [data]);
   const { dados, erro, carregar } = useDados(buscar);
 
@@ -124,6 +128,14 @@ export function Agenda() {
     </span>
   );
 
+  // "Marcar horário", vindo do Início, já abre o formulário.
+  const pronto = !!dia;
+  useEffect(() => {
+    if (!pronto || !window.location.search.includes('novo=1')) return;
+    window.history.replaceState(null, '', '/agenda');
+    setPainel({ tipo: 'novo', inicio: { data: hoje() } });
+  }, [pronto]);
+
   const fechado = dia && !dia.hours.open && !horarios.length;
 
   return (
@@ -164,12 +176,16 @@ export function Agenda() {
           <button type="button" className={`${base.primario} ${estilos.novo}`} onClick={() => novo()} disabled={!dia}>
             + Novo horário
           </button>
-          <Link className={base.secundario} href="/estabelecimento?aba=horarios">
-            Horários
-          </Link>
-          <button type="button" className={base.secundario} onClick={() => setPainel({ tipo: 'bloquear' })} disabled={!dia}>
-            Bloquear horário
-          </button>
+          {!colaborador && (
+            <>
+              <Link className={base.secundario} href="/estabelecimento?aba=horarios">
+                Horários
+              </Link>
+              <button type="button" className={base.secundario} onClick={() => setPainel({ tipo: 'bloquear' })} disabled={!dia}>
+                Bloquear horário
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -238,7 +254,7 @@ export function Agenda() {
                         type="button"
                         className={estilos.pausa}
                         style={posicao(b.time, b.end)}
-                        onClick={() => setPainel({ tipo: 'bloqueio', bloqueio: b })}
+                        onClick={() => verBloqueio(b)}
                       >
                         <b>Bloqueado</b> {b.reason}
                       </button>
@@ -313,7 +329,7 @@ export function Agenda() {
                     const b = i.bloqueio;
                     return (
                       <li key={b.id}>
-                        <button type="button" className={estilos.parado} onClick={() => setPainel({ tipo: 'bloqueio', bloqueio: b })}>
+                        <button type="button" className={estilos.parado} onClick={() => verBloqueio(b)}>
                           <span>{b.time}</span>
                           <span>
                             {b.reason} até {b.end}

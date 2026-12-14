@@ -96,6 +96,8 @@ describe('authMiddleware', () => {
     );
 
     mockReq.headers.authorization = `Bearer ${token}`;
+    mockReq.method = 'GET';
+    mockReq.originalUrl = '/api/agenda?date=2026-12-14';
 
     await authMiddleware(mockReq, mockRes, mockNext);
 

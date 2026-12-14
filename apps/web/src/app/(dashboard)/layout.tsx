@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { figtree } from '@/lib/fontes';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { Papel } from '@/lib/papel';
 import { Aguarde } from '@/components/auth/Aguarde';
 import { useSessao } from '@/lib/useSessao';
 import { chamarComSessao } from '@/lib/sessao';
@@ -35,6 +36,14 @@ const bottomBarItems = [
   { name: 'Financeiro', href: '/financeiro' },
 ];
 
+// O colaborador tem só o que é dele, tudo na barra de baixo.
+const itensColaborador = [
+  { name: 'Início', href: '/dashboard' },
+  { name: 'Agenda', href: '/agenda' },
+  { name: 'Clientes', href: '/clientes' },
+  { name: 'Minha conta', href: '/conta' },
+];
+
 const bottomBarHrefs = new Set(bottomBarItems.map((item) => item.href));
 const moreItems = navigation.filter((item) => !bottomBarHrefs.has(item.href));
 
@@ -45,7 +54,8 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
-  const { sessao, falhou, conferir, sair } = useSessao('painel');
+  const { sessao, falhou, conferir, sair } = useSessao();
+  const router = useRouter();
 
   const dono = sessao?.user.role === 'OWNER' || sessao?.user.role === 'ADMIN';
   const [marca, setMarca] = useState<{ nome: string; logo: string | null } | null>(null);
@@ -61,19 +71,28 @@ export default function DashboardLayout({
     return () => window.removeEventListener(MUDOU, mudou);
   }, [dono]);
 
-  if (!sessao) return <Aguarde falhou={falhou} tentar={conferir} />;
-
   const ativo = (href: string) => pathname === href || pathname.startsWith(href + '/');
+  const colaborador = !!sessao && !dono;
+  // O servidor já recusa; aqui é só para não mostrar uma tela vazia.
+  const fora = colaborador && !itensColaborador.some((item) => ativo(item.href));
+  useEffect(() => {
+    if (fora) router.replace('/dashboard');
+  }, [fora, router]);
+
+  if (!sessao || fora) return <Aguarde falhou={falhou} tentar={conferir} />;
+
   const visivel = (item: { href: string }) => dono || item.href !== '/estabelecimento';
   const nome = marca?.nome ?? sessao.business.name;
   const emMais = moreItems.some((item) => ativo(item.href));
+  const lateral = colaborador ? itensColaborador : navigation.filter(visivel);
+  const barra = colaborador ? itensColaborador : bottomBarItems;
 
   return (
     <div className={`${figtree.className} ${estilos.fundo}`}>
       <aside className={estilos.lateral}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/auth/logo.png" alt="HS Barber" />
-        {navigation.filter(visivel).map((item) => (
+        {lateral.map((item) => (
           <Link key={item.href} href={item.href} className={`${estilos.item} ${ativo(item.href) ? estilos.ativo : ''}`} aria-current={ativo(item.href) ? 'page' : undefined}>
             {item.name}
           </Link>
@@ -93,19 +112,23 @@ export default function DashboardLayout({
             <button type="button" className={estilos.sair} onClick={sair}>Sair</button>
           </div>
         </header>
-        <main className={estilos.principal}>{children}</main>
+        <main className={estilos.principal}>
+          <Papel.Provider value={{ colaborador }}>{children}</Papel.Provider>
+        </main>
       </div>
 
       <div className={estilos.rodape}>
-        <nav aria-label="Navegação principal">
-          {bottomBarItems.map((item) => (
+        <nav aria-label="Navegação principal" className={colaborador ? estilos.quatro : undefined}>
+          {barra.map((item) => (
             <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)} className={`${estilos.aba} ${!moreOpen && ativo(item.href) ? estilos.ativo : ''}`}>
               {item.name}
             </Link>
           ))}
-          <button type="button" onClick={() => setMoreOpen((v) => !v)} className={`${estilos.aba} ${moreOpen || emMais ? estilos.ativo : ''}`} aria-expanded={moreOpen}>
-            Mais
-          </button>
+          {!colaborador && (
+            <button type="button" onClick={() => setMoreOpen((v) => !v)} className={`${estilos.aba} ${moreOpen || emMais ? estilos.ativo : ''}`} aria-expanded={moreOpen}>
+              Mais
+            </button>
+          )}
         </nav>
       </div>
 
@@ -113,7 +136,7 @@ export default function DashboardLayout({
         <div className={estilos.mais}>
           <header>
             <h2>{nome}</h2>
-            <button type="button" className={estilos.fechar} onClick={() => setMoreOpen(false)}>Fechar</button>
+            <button type="button" className={estilos.sair} onClick={sair}>Sair</button>
           </header>
           <div className={estilos.grade}>
             {moreItems.filter(visivel).map((item) => (
@@ -123,7 +146,7 @@ export default function DashboardLayout({
             ))}
           </div>
           <div className={estilos.pe}>
-            <button type="button" className={estilos.sair} onClick={sair}>Sair</button>
+            <button type="button" className={estilos.fechar} onClick={() => setMoreOpen(false)}>Voltar</button>
           </div>
         </div>
       )}

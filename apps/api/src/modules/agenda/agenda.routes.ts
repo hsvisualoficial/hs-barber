@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { ownerOnly } from '../../common/owner';
+import { staffId } from '../../common/staff';
 import { agendaService } from './agenda.service';
 import { isDate, isTime } from './agenda.time';
 
@@ -85,13 +86,13 @@ const run =
 
 const router: Router = Router();
 
-router.get('/', run((b, req) => agendaService.day(b, date.parse(req.query.date))));
-router.get('/free', run((b, req) => agendaService.free(b, free.parse(req.query))));
-router.post('/appointments', run((b, req) => agendaService.create(b, appointment.parse(req.body)), 201));
-router.put('/appointments/:id', run((b, req) => agendaService.update(b, req.params.id, change.parse(req.body))));
+router.get('/', run((b, req) => agendaService.day(b, date.parse(req.query.date), staffId(req))));
+router.get('/free', run((b, req) => agendaService.free(b, free.parse(req.query), staffId(req))));
+router.post('/appointments', run((b, req) => agendaService.create(b, appointment.parse(req.body), staffId(req)), 201));
+router.put('/appointments/:id', run((b, req) => agendaService.update(b, req.params.id, change.parse(req.body), staffId(req))));
 router.post(
   '/appointments/:id/status',
-  run((b, req) => agendaService.setStatus(b, req.params.id, status.parse(req.body)))
+  run((b, req) => agendaService.setStatus(b, req.params.id, status.parse(req.body), staffId(req)))
 );
 router.post('/blocks', run((b, req) => agendaService.addBlock(b, block.parse(req.body)), 201));
 router.delete('/blocks/:id', run((b, req) => agendaService.removeBlock(b, req.params.id)));

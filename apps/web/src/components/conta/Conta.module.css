@@ -1,0 +1,6 @@
+.conta h1 { font-size: 24px; font-weight: 700; }
+.conta > button { width: 100%; max-width: 480px; }
+.quem { max-width: 480px; padding: 16px; background: #fff; border: 1px solid #ece8e8; border-radius: 16px; }
+.quem strong, .quem span { display: block; }
+.quem span { font-size: 13px; color: #5f5959; }
+.semana li { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #ece8e8; font-size: 14px; }
