@@ -12,6 +12,7 @@ const navigation = [
   { name: 'Dashboard', href: '/dashboard' },
   { name: 'Agenda', href: '/agenda' },
   { name: 'Clientes', href: '/clientes' },
+  { name: 'Equipe', href: '/equipe' },
   { name: 'Serviços', href: '/servicos' },
   { name: 'Lista de Espera', href: '/lista-espera' },
   { name: 'Fidelidade', href: '/fidelidade' },

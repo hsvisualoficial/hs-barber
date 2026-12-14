@@ -9,6 +9,9 @@ interface CreateServiceDTO {
   duration: number;
   price: number;
   professionalIds?: string[];
+  category?: string | null;
+  returnDays?: number | null;
+  isActive?: boolean;
 }
 
 interface UpdateServiceDTO {
@@ -18,6 +21,8 @@ interface UpdateServiceDTO {
   price?: number;
   isActive?: boolean;
   professionalIds?: string[];
+  category?: string | null;
+  returnDays?: number | null;
 }
 
 export class ServicesService {
@@ -51,7 +56,9 @@ export class ServicesService {
         description: data.description,
         duration: data.duration,
         price: String(data.price),
-        isActive: true,
+        category: data.category,
+        returnDays: data.returnDays,
+        isActive: data.isActive ?? true,
         ...(data.professionalIds && {
           professionals: {
             createMany: {
@@ -189,6 +196,8 @@ export class ServicesService {
           ...(data.description !== undefined && { description: data.description }),
           ...(data.duration && { duration: data.duration }),
           ...(data.price !== undefined && { price: String(data.price) }),
+          ...(data.category !== undefined && { category: data.category }),
+          ...(data.returnDays !== undefined && { returnDays: data.returnDays }),
           ...(data.isActive !== undefined && { isActive: data.isActive }),
           ...(data.professionalIds && {
             professionals: {

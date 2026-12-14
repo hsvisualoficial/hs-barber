@@ -1,0 +1,49 @@
+/* Complementa os estilos da tela de Clientes. */
+.novo { display: grid; }
+.ativo, .inativo { display: inline-block; flex: none; box-sizing: border-box; width: 96px; padding: 4px 0; border-radius: 99px; text-align: center; font-size: 13px; font-weight: 600; }
+.ativo { background: #e7f4ec; color: #14633a; }
+.inativo { background: #f0eded; color: #5f5959; }
+
+.linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.texto { display: flex; flex-direction: column; min-width: 0; }
+.texto strong { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.texto span, .categoria { font-size: 13px; color: #5f5959; }
+.categoria { display: block; font-weight: 400; }
+.pilha { display: flex; align-items: center; }
+.pilha > span[title] + span[title] { margin-left: -8px; }
+.pilha > span[title] > * { width: 34px; height: 34px; border: 2px solid #fff; box-sizing: border-box; font-size: 12px; }
+.resto { margin-left: 6px; font-size: 13px; font-weight: 600; color: #5f5959; }
+.preco { font-weight: 700; }
+
+.par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.par select, .gavetaSelect { width: 100%; height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #dcd8d8; border-radius: 12px; background: #fff; font: inherit; font-size: 16px; font-weight: 400; color: #1f1d1d; }
+.par select:focus { outline: 0; border-color: #b30f1b; box-shadow: 0 0 0 3px rgba(179, 15, 27, 0.14); }
+.ajuda { margin: 0; font-size: 12px; color: #5f5959; }
+
+.escolhas { border: 0; margin: 0; padding: 0; min-width: 0; }
+.escolhas legend { margin-bottom: 6px; padding: 0; font-size: 13px; font-weight: 600; }
+.escolhas p { margin: 0; font-size: 13px; color: #5f5959; }
+.escolhas > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.escolhas > div button { min-height: 48px; padding: 4px 8px; border: 1px solid #dcd8d8; border-radius: 12px; background: #fff; color: #1f1d1d; font: inherit; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
+.escolhas > div button[aria-pressed='true'] { border-color: #b30f1b; background: #fdecee; color: #8f0b15; }
+.escolhas button:focus-visible { outline: 2px solid #b30f1b; outline-offset: 2px; }
+.todos { margin-top: 4px; min-height: 36px; border: 0; background: transparent; color: #b30f1b; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+.modelos { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.modelos button { max-width: 280px; }
+.modelos p { font-size: 13px; color: #5f5959; }
+
+@media (min-width: 700px) {
+  .novo { width: 220px; }
+}
+
+@media (min-width: 1200px) {
+  .fixa { table-layout: fixed; }
+  .fixa thead th:nth-child(1) { width: 26%; }
+  .fixa thead th:nth-child(2) { width: 18%; }
+  .fixa thead th:nth-child(3) { width: 14%; }
+  .fixa thead th:nth-child(4) { width: 14%; }
+  .fixa thead th:nth-child(5) { width: 14%; }
+  .fixa tbody td:last-child { text-align: right; }
+  .fixa td button { width: 110px; margin-left: auto; }
+}

@@ -8,11 +8,12 @@ const createServiceSchema = z.object({
   duration: z.number().min(5).max(480), // 5 min to 8 hours
   price: z.number().min(0),
   professionalIds: z.array(z.string().cuid()).optional(),
-});
-
-const updateServiceSchema = createServiceSchema.partial().extend({
+  category: z.string().trim().max(40).nullable().optional(),
+  returnDays: z.number().int().min(1).max(365).nullable().optional(),
   isActive: z.boolean().optional(),
 });
+
+const updateServiceSchema = createServiceSchema.partial();
 
 export class ServicesController {
   /**

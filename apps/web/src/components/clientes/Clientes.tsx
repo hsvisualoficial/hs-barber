@@ -57,7 +57,7 @@ async function chamar(caminho: string, opcoes: RequestInit = {}) {
   return json;
 }
 
-const digitos = (v: string) => v.replace(/\D/g, '');
+export const digitos = (v: string) => v.replace(/\D/g, '');
 
 /** Sem o 55 do país, que o WhatsApp costuma gravar. */
 function local(telefone: string) {
@@ -65,7 +65,7 @@ function local(telefone: string) {
   return d.length > 11 && d.startsWith('55') ? d.slice(2) : d;
 }
 
-function mostrarTelefone(telefone: string) {
+export function mostrarTelefone(telefone: string) {
   const d = local(telefone);
   if (d.length < 10) return telefone;
   return `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}`;
@@ -79,7 +79,7 @@ function linkWhatsApp(telefone: string) {
 const data = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '—';
 
-const iniciais = (nome: string) => {
+export const iniciais = (nome: string) => {
   // "Carlos (barba)" vira "C", não "C(".
   const p = nome.trim().split(/\s+/).filter((palavra) => /^\p{L}/u.test(palavra));
   return ((p[0]?.[0] ?? '') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
@@ -101,7 +101,7 @@ function paraIso(v: string): string | null | undefined {
 }
 
 /** Corta em quadrado e reduz, para a foto de celular ficar leve. */
-async function reduzirFoto(arquivo: File): Promise<string> {
+export async function reduzirFoto(arquivo: File): Promise<string> {
   const url = URL.createObjectURL(arquivo);
   try {
     const img = new Image();
@@ -120,7 +120,7 @@ async function reduzirFoto(arquivo: File): Promise<string> {
   }
 }
 
-function Foto({ nome, foto, grande }: { nome: string; foto?: string | null; grande?: boolean }) {
+export function Foto({ nome, foto, grande }: { nome: string; foto?: string | null; grande?: boolean }) {
   const classe = grande ? `${estilos.foto} ${estilos.grande}` : estilos.foto;
   // eslint-disable-next-line @next/next/no-img-element
   return foto ? <img className={classe} src={foto} alt="" /> : <span className={classe} aria-hidden="true">{iniciais(nome) || '?'}</span>;
