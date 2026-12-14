@@ -150,6 +150,11 @@ export class ManagerService {
     if (emailInUse) {
       throw new AppError('Este e-mail já é usado para entrar em outro cadastro', 409);
     }
+    // A entrada é uma só: o e-mail do gestor não pode ser também o de um dono.
+    const emailDoGestor = await prisma.manager.findUnique({ where: { email: ownerEmail } });
+    if (emailDoGestor) {
+      throw new AppError('Este é o e-mail do gestor. Use outro e-mail para o dono', 409);
+    }
 
     // Generate provisional password for owner
     const provisionalPassword = generateProvisionalPassword();

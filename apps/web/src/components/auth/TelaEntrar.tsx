@@ -3,12 +3,11 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Figtree } from 'next/font/google';
-import { chamarComSessao, obterSessao } from '@/lib/sessao';
+import { chamarComSessao, limparSessao, obterSessao } from '@/lib/sessao';
 import estilos from './TelaEntrar.module.css';
 
 const figtree = Figtree({ subsets: ['latin'], weight: ['400', '600', '700'] });
 
-type Tipo = 'estabelecimento' | 'gestor';
 type Passo = 'entrar' | 'trocar';
 
 async function chamar(caminho: string, corpo: unknown, token?: string) {
@@ -28,7 +27,9 @@ async function chamar(caminho: string, corpo: unknown, token?: string) {
 
   const json = await resposta.json().catch(() => null);
   if (!resposta.ok || !json?.success) {
-    throw new Error(json?.error?.message || json?.message || 'Não foi possível concluir. Tente de novo.');
+    throw Object.assign(new Error(json?.error?.message || json?.message || 'Não foi possível concluir. Tente de novo.'), {
+      status: resposta.status,
+    });
   }
   return json.data;
 }
@@ -72,11 +73,18 @@ function CampoSenha(props: {
   );
 }
 
-export function TelaEntrar({ tipo }: { tipo: Tipo }) {
+/** Uma entrada para todos: o e-mail e a senha dizem se é estabelecimento ou gestor. */
+async function autenticar(corpo: { email: string; password: string }) {
+  try {
+    return { gestor: false, dados: await chamar('login', corpo) };
+  } catch (e) {
+    if ((e as { status?: number }).status !== 401) throw e;
+    return { gestor: true, dados: await chamar('manager/login', corpo) };
+  }
+}
+
+export function TelaEntrar() {
   const router = useRouter();
-  const gestor = tipo === 'gestor';
-  const rotaLogin = gestor ? 'manager/login' : 'login';
-  const rotaTroca = gestor ? 'manager/change-password' : 'change-password';
 
   const [passo, setPasso] = useState<Passo>('entrar');
   const [email, setEmail] = useState('');
@@ -84,12 +92,14 @@ export function TelaEntrar({ tipo }: { tipo: Tipo }) {
   const [nova, setNova] = useState('');
   const [repetida, setRepetida] = useState('');
   const [token, setToken] = useState('');
+  const [gestor, setGestor] = useState(false);
   const [erro, setErro] = useState('');
   const [ajuda, setAjuda] = useState(false);
   const [enviando, setEnviando] = useState(false);
 
-  function concluir(dados: any) {
-    if (gestor) {
+  function concluir(comoGestor: boolean, dados: any) {
+    limparSessao(comoGestor ? 'usuario' : 'gestor');
+    if (comoGestor) {
       localStorage.setItem('managerAccessToken', dados.accessToken);
       localStorage.setItem('managerRefreshToken', dados.refreshToken);
       router.push('/gestor/painel');
@@ -116,13 +126,14 @@ export function TelaEntrar({ tipo }: { tipo: Tipo }) {
   function entrar(e: React.FormEvent) {
     e.preventDefault();
     executar(async () => {
-      const dados = await chamar(rotaLogin, { email: email.trim(), password: senha });
-      const provisoria = gestor ? dados.manager.isProvisional : dados.user.isProvisional;
+      const { gestor: comoGestor, dados } = await autenticar({ email: email.trim(), password: senha });
+      const provisoria = comoGestor ? dados.manager.isProvisional : dados.user.isProvisional;
       if (provisoria) {
+        setGestor(comoGestor);
         setToken(dados.accessToken);
         setPasso('trocar');
       } else {
-        concluir(dados);
+        concluir(comoGestor, dados);
       }
     });
   }
@@ -133,9 +144,9 @@ export function TelaEntrar({ tipo }: { tipo: Tipo }) {
     if (nova !== repetida) return setErro('As duas senhas não são iguais.');
     if (nova === senha) return setErro('A nova senha precisa ser diferente da provisória.');
     executar(async () => {
-      await chamar(rotaTroca, { currentPassword: senha, newPassword: nova }, token);
+      await chamar(gestor ? 'manager/change-password' : 'change-password', { currentPassword: senha, newPassword: nova }, token);
       // A troca encerra a sessão: entra de novo com a senha nova.
-      concluir(await chamar(rotaLogin, { email: email.trim(), password: nova }));
+      concluir(gestor, await chamar(gestor ? 'manager/login' : 'login', { email: email.trim(), password: nova }));
       setSenha('');
       setNova('');
       setRepetida('');
@@ -145,12 +156,10 @@ export function TelaEntrar({ tipo }: { tipo: Tipo }) {
   // Quem já está conectado não precisa digitar a senha de novo.
   useEffect(() => {
     async function seguir() {
-      if (gestor) {
-        if (!localStorage.getItem('managerAccessToken')) return;
+      if (localStorage.getItem('managerAccessToken')) {
         const r = await chamarComSessao('gestor', '/api/auth/manager/me');
         const j = r.ok ? await r.json() : null;
-        if (j?.success && !j.data.manager.isProvisional) router.replace('/gestor/painel');
-        return;
+        if (j?.success && !j.data.manager.isProvisional) return router.replace('/gestor/painel');
       }
       const atual = await obterSessao();
       if (atual && !atual.user.passwordProvisional) {
@@ -158,7 +167,7 @@ export function TelaEntrar({ tipo }: { tipo: Tipo }) {
       }
     }
     seguir().catch(() => {});
-  }, [gestor, router]);
+  }, [router]);
 
   return (
     <main className={`${estilos.pagina} ${figtree.className}`}>
@@ -170,8 +179,8 @@ export function TelaEntrar({ tipo }: { tipo: Tipo }) {
         {passo === 'entrar' && (
           <form onSubmit={entrar} className={estilos.form}>
             <div>
-              <h1>{gestor ? 'Acesso do gestor' : 'Entrar'}</h1>
-              <p className={estilos.sub}>{gestor ? 'Administração geral do sistema.' : 'Acesse o painel da sua barbearia.'}</p>
+              <h1>Entrar</h1>
+              <p className={estilos.sub}>Acesse o seu painel.</p>
             </div>
             <div className={estilos.grupo}>
               <label htmlFor="email">E-mail</label>
@@ -185,7 +194,7 @@ export function TelaEntrar({ tipo }: { tipo: Tipo }) {
             </div>
             {ajuda && (
               <p className={estilos.aviso}>
-                {gestor ? 'Peça o suporte técnico para redefinir a senha do gestor.' : 'Peça uma senha provisória ao gestor do sistema.'}
+                Peça uma senha provisória a quem administra o sistema.
               </p>
             )}
             {erro && <p className={estilos.erro} role="alert">{erro}</p>}

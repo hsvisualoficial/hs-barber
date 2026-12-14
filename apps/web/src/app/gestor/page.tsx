@@ -1,5 +1,6 @@
-import { TelaEntrar } from '@/components/auth/TelaEntrar';
+import { redirect } from 'next/navigation';
 
+// A entrada é uma só; este endereço antigo continua funcionando.
 export default function PaginaGestor() {
-  return <TelaEntrar tipo="gestor" />;
+  redirect('/');
 }

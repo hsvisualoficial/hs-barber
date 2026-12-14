@@ -94,7 +94,7 @@ export function PainelGestor() {
 
   const irParaEntrada = useCallback(() => {
     limparSessao('gestor');
-    router.replace('/gestor');
+    router.replace('/');
   }, [router]);
 
   const chamar = useCallback(
@@ -143,7 +143,7 @@ export function PainelGestor() {
 
   useEffect(() => {
     if (!localStorage.getItem('managerAccessToken')) {
-      router.replace('/gestor');
+      router.replace('/');
       return;
     }
     carregar();
