@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Figtree } from 'next/font/google';
 import estilos from './TelaEntrar.module.css';
@@ -8,7 +8,7 @@ import estilos from './TelaEntrar.module.css';
 const figtree = Figtree({ subsets: ['latin'], weight: ['400', '600', '700'] });
 
 type Tipo = 'estabelecimento' | 'gestor';
-type Passo = 'entrar' | 'trocar' | 'gestor-ok';
+type Passo = 'entrar' | 'trocar';
 
 async function chamar(caminho: string, corpo: unknown, token?: string) {
   let resposta: Response;
@@ -91,7 +91,7 @@ export function TelaEntrar({ tipo }: { tipo: Tipo }) {
     if (gestor) {
       localStorage.setItem('managerAccessToken', dados.accessToken);
       localStorage.setItem('managerRefreshToken', dados.refreshToken);
-      setPasso('gestor-ok');
+      router.push('/gestor/painel');
       return;
     }
     localStorage.setItem('accessToken', dados.accessToken);
@@ -141,13 +141,17 @@ export function TelaEntrar({ tipo }: { tipo: Tipo }) {
     });
   }
 
-  function sair() {
-    localStorage.removeItem('managerAccessToken');
-    localStorage.removeItem('managerRefreshToken');
-    setEmail('');
-    setSenha('');
-    setPasso('entrar');
-  }
+  // Gestor que já está conectado vai direto para o painel.
+  useEffect(() => {
+    const salvo = gestor ? localStorage.getItem('managerAccessToken') : null;
+    if (!salvo) return;
+    fetch('/api/auth/manager/me', { headers: { Authorization: `Bearer ${salvo}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j?.success && !(j.data?.manager ?? j.data)?.isProvisional) router.replace('/gestor/painel');
+      })
+      .catch(() => {});
+  }, [gestor, router]);
 
   return (
     <main className={`${estilos.pagina} ${figtree.className}`}>
@@ -193,16 +197,6 @@ export function TelaEntrar({ tipo }: { tipo: Tipo }) {
             {erro && <p className={estilos.erro} role="alert">{erro}</p>}
             <button type="submit" className={estilos.botao} disabled={enviando}>{enviando ? 'Salvando...' : 'Salvar e entrar'}</button>
           </form>
-        )}
-
-        {passo === 'gestor-ok' && (
-          <div className={estilos.form}>
-            <div>
-              <h1>Tudo certo</h1>
-              <p className={estilos.sub}>Seu acesso de gestor está funcionando. O painel chega na próxima etapa.</p>
-            </div>
-            <button type="button" className={estilos.botao} onClick={sair}>Sair</button>
-          </div>
         )}
       </div>
 

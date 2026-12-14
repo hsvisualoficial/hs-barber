@@ -51,6 +51,12 @@ export class ManagerService {
           whatsappConnected: true,
           createdAt: true,
           updatedAt: true,
+          users: {
+            where: { role: UserRole.OWNER },
+            select: { id: true, name: true, email: true, phone: true },
+            orderBy: { createdAt: 'asc' },
+            take: 1,
+          },
           _count: {
             select: {
               users: true,

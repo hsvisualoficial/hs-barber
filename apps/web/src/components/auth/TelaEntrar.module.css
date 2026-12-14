@@ -137,7 +137,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: right bottom;
+    object-position: right top;
   }
   .canto, .busto { display: none; }
   .logo { width: clamp(300px, 27vw, 420px); margin-top: clamp(32px, 7vh, 72px); margin-left: -40px; }
