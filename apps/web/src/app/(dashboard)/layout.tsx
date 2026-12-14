@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Aguarde } from '@/components/auth/Aguarde';
+import { useSessao } from '@/lib/useSessao';
 
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
@@ -39,6 +41,10 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
+  const { sessao, falhou, conferir, sair } = useSessao('painel');
+
+  if (!sessao) return <Aguarde falhou={falhou} tentar={conferir} />;
+  const inicial = sessao.user.name.trim().charAt(0).toUpperCase();
 
   const currentNav = navigation.find(
     (item) => pathname === item.href || pathname.startsWith(item.href + '/')
@@ -97,12 +103,15 @@ export default function DashboardLayout({
               {currentTitle}
             </h2>
           </div>
-          <button className="hidden lg:flex items-center text-sm text-brand-muted hover:text-brand-dark transition-colors">
+          <div className="hidden lg:flex items-center gap-4 min-w-0">
+          <span className="text-sm text-brand-muted truncate max-w-xs">{sessao.business.name}</span>
+          <button type="button" onClick={sair} className="flex items-center text-sm text-brand-muted hover:text-brand-dark transition-colors">
             <span className="w-8 h-8 bg-brand-dark rounded-full flex items-center justify-center text-brand-gold font-medium mr-2">
-              U
+              {inicial}
             </span>
             Sair
           </button>
+          </div>
         </header>
         <main className="flex-1 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:p-8 lg:pb-8">
           {children}
@@ -229,11 +238,11 @@ export default function DashboardLayout({
           <div className="p-4 bg-brand-card border-t border-brand-border shrink-0">
             <button
               type="button"
-              onClick={() => setMoreOpen(false)}
+              onClick={sair}
               className="w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-brand-dark text-sm font-medium text-white hover:bg-brand-dark/90"
             >
               <span className="w-6 h-6 bg-white/15 rounded-full flex items-center justify-center text-brand-gold font-medium text-xs">
-                U
+                {inicial}
               </span>
               Sair
             </button>

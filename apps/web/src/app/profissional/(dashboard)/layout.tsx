@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
+import { Aguarde } from '@/components/auth/Aguarde';
+import { useSessao } from '@/lib/useSessao';
 import {
   Calendar,
   DollarSign,
@@ -45,47 +46,16 @@ export default function ProfessionalLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const [user, setUser] = useState<UserInfo | null>(null);
+  const { sessao, falhou, conferir, sair: handleLogout } = useSessao('profissional');
+  const user = sessao as unknown as UserInfo | null;
 
-  useEffect(() => {
-    // Check authentication
-    const token = localStorage.getItem('accessToken');
-    const role = localStorage.getItem('userRole');
-
-    if (!token || role !== 'PROFESSIONAL') {
-      router.push('/profissional');
-      return;
-    }
-
-    // Get user info
-    fetch('/api/auth/me', {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error('Unauthorized');
-        return res.json();
-      })
-      .then((data) => setUser(data.data))
-      .catch(() => {
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('userRole');
-        router.push('/profissional');
-      });
-  }, [router]);
-
-  const handleLogout = () => {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('userRole');
-    router.push('/profissional');
-  };
 
   const currentNav = navigation.find(
     (item) => pathname === item.href || pathname.startsWith(item.href + '/')
   );
   const currentTitle = currentNav?.name || 'Meu Painel';
+
+  if (!sessao) return <Aguarde falhou={falhou} tentar={conferir} />;
 
   return (
     <div className="min-h-screen bg-brand-bg text-brand-dark">

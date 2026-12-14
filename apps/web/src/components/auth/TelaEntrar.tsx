@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Figtree } from 'next/font/google';
+import { chamarComSessao, obterSessao } from '@/lib/sessao';
 import estilos from './TelaEntrar.module.css';
 
 const figtree = Figtree({ subsets: ['latin'], weight: ['400', '600', '700'] });
@@ -141,16 +142,22 @@ export function TelaEntrar({ tipo }: { tipo: Tipo }) {
     });
   }
 
-  // Gestor que já está conectado vai direto para o painel.
+  // Quem já está conectado não precisa digitar a senha de novo.
   useEffect(() => {
-    const salvo = gestor ? localStorage.getItem('managerAccessToken') : null;
-    if (!salvo) return;
-    fetch('/api/auth/manager/me', { headers: { Authorization: `Bearer ${salvo}` } })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        if (j?.success && !(j.data?.manager ?? j.data)?.isProvisional) router.replace('/gestor/painel');
-      })
-      .catch(() => {});
+    async function seguir() {
+      if (gestor) {
+        if (!localStorage.getItem('managerAccessToken')) return;
+        const r = await chamarComSessao('gestor', '/api/auth/manager/me');
+        const j = r.ok ? await r.json() : null;
+        if (j?.success && !j.data.manager.isProvisional) router.replace('/gestor/painel');
+        return;
+      }
+      const atual = await obterSessao();
+      if (atual && !atual.user.passwordProvisional) {
+        router.replace(atual.user.role === 'PROFESSIONAL' ? '/profissional/meu-painel' : '/dashboard');
+      }
+    }
+    seguir().catch(() => {});
   }, [gestor, router]);
 
   return (

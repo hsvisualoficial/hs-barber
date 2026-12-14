@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Figtree } from 'next/font/google';
+import { chamarComSessao, limparSessao } from '@/lib/sessao';
 import estilos from './PainelGestor.module.css';
 
 const figtree = Figtree({ subsets: ['latin'], weight: ['400', '600', '700'] });
@@ -92,24 +93,18 @@ export function PainelGestor() {
   const [copiado, setCopiado] = useState(false);
 
   const irParaEntrada = useCallback(() => {
-    localStorage.removeItem('managerAccessToken');
-    localStorage.removeItem('managerRefreshToken');
+    limparSessao('gestor');
     router.replace('/gestor');
   }, [router]);
 
   const chamar = useCallback(
     async (caminho: string, corpo?: unknown) => {
-      const token = localStorage.getItem('managerAccessToken');
       let resposta: Response;
       try {
-        resposta = await fetch(`/api/${caminho}`, {
+        resposta = await chamarComSessao('gestor', `/api/${caminho}`, {
           method: corpo === undefined ? 'GET' : 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            ...(corpo === undefined ? {} : { 'Content-Type': 'application/json' }),
-          },
+          headers: corpo === undefined ? {} : { 'Content-Type': 'application/json' },
           body: corpo === undefined ? undefined : JSON.stringify(corpo),
-          cache: 'no-store',
         });
       } catch {
         throw new Error('Sem conexão. Confira sua internet e tente de novo.');
