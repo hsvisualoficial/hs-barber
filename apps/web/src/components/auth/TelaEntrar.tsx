@@ -2,11 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Figtree } from 'next/font/google';
+import { figtree } from '@/lib/fontes';
 import { chamarComSessao, limparSessao, obterSessao } from '@/lib/sessao';
 import estilos from './TelaEntrar.module.css';
-
-const figtree = Figtree({ subsets: ['latin'], weight: ['400', '600', '700'] });
 
 type Passo = 'entrar' | 'trocar';
 

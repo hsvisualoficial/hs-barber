@@ -2,11 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Figtree } from 'next/font/google';
+import { figtree } from '@/lib/fontes';
 import { chamarComSessao, limparSessao } from '@/lib/sessao';
 import estilos from './PainelGestor.module.css';
-
-const figtree = Figtree({ subsets: ['latin'], weight: ['400', '600', '700'] });
 
 const TIPOS: Record<string, string> = {
   BARBERSHOP: 'Barbearia',

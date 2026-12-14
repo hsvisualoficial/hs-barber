@@ -2,13 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Figtree } from 'next/font/google';
+import { figtree } from '@/lib/fontes';
 import { usePathname } from 'next/navigation';
 import { Aguarde } from '@/components/auth/Aguarde';
 import { useSessao } from '@/lib/useSessao';
 import estilos from './layout.module.css';
-
-const figtree = Figtree({ subsets: ['latin'], weight: ['400', '600', '700'] });
 
 const navigation = [
   { name: 'Dashboard', href: '/dashboard' },
