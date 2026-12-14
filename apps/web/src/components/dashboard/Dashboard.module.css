@@ -1,0 +1,112 @@
+/* Celular primeiro. Cartões e botões do mesmo tipo têm o mesmo tamanho. */
+.topo { display: flex; flex-direction: column; gap: 12px; }
+.topo h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.topo p { font-size: 14px; color: #5f5959; }
+.periodos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.periodos button { height: 44px; font-size: 14px; font-weight: 700; }
+
+.tela .blocos { display: flex; flex-direction: column; gap: 12px; transition: opacity 0.15s; }
+.blocos.carregando { opacity: 0.55; }
+.par { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+.cartao { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 16px; background: #fff; border: 1px solid #ece8e8; border-radius: 16px; }
+.cartao header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.cartao h2 { font-size: 16px; font-weight: 700; }
+.cartao header span, .cartao header a { font-size: 13px; color: #5f5959; white-space: nowrap; }
+.cartao header a { color: #b30f1b; font-weight: 600; }
+.cartao ul { margin: 0; padding: 0; list-style: none; }
+.nada { font-size: 14px; color: #5f5959; }
+
+.numeros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.numeros > * { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 16px; background: #fff; border: 1px solid #ece8e8; border-radius: 16px; }
+.numeros a:hover { border-color: #b30f1b; }
+.numeros span { font-size: 13px; font-weight: 600; color: #5f5959; }
+.numeros strong { font-size: clamp(17px, 5.6vw, 22px); line-height: 1.15; white-space: nowrap; }
+.numeros small { font-size: 13px; font-weight: 600; color: #5f5959; }
+.numeros small.subiu { color: #14633a; }
+.numeros small.caiu { color: #8f0b15; }
+
+.trilho { height: 8px; border-radius: 99px; background: #f0eded; }
+.trilho i { display: block; height: 8px; min-width: 0; border-radius: 99px; }
+
+.passos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.passos li { display: grid; grid-template-columns: 22px minmax(0, 1fr) 116px; align-items: center; gap: 10px; }
+.passos strong { font-size: 14px; }
+.marca, .marcado { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; font-size: 13px; }
+.marca { border: 2px solid #dcd8d8; }
+.marcado { background: #14633a; color: #fff; }
+.fazer, .parado { display: flex; align-items: center; justify-content: center; height: 40px; border: 1px solid #dcd8d8; border-radius: 12px; font-size: 14px; font-weight: 700; }
+.fazer { color: #b30f1b; }
+.fazer:hover { border-color: #b30f1b; }
+.parado { background: #f8f6f6; color: #5f5959; }
+
+.linhas li { display: flex; align-items: center; gap: 12px; min-height: 60px; border-top: 1px solid #ece8e8; }
+.linhas li > div { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 8px 0; }
+.linhas li > div strong { font-size: 14px; overflow-wrap: anywhere; }
+.linhas li > div span { font-size: 13px; color: #5f5959; }
+.hora { width: 46px; flex: none; font-size: 14px; }
+.linhas em { flex: none; width: 104px; padding: 4px 0; border-radius: 99px; text-align: center; font-size: 13px; font-style: normal; font-weight: 600; }
+.confirmado { background: #e7f4ec; color: #14633a; }
+.pendente { background: #fff3dc; color: #7a5200; }
+.concluido { background: #f0eded; color: #5f5959; }
+.faltou { background: #fdecee; color: #8f0b15; }
+.cartao a.zap { flex: none; width: 104px; height: 40px; font-size: 14px; }
+.cartao a.pe { height: 44px; margin-top: auto; font-size: 14px; }
+
+.destaque { font-size: 14px; color: #5f5959; }
+.destaque strong { color: #1f1d1d; font-size: 16px; }
+.barras { display: flex; align-items: flex-end; gap: 2px; margin-top: auto; }
+.barras button { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; height: 172px; padding: 0; border: 0; background: transparent; font: inherit; cursor: pointer; }
+.barras small { font-size: 12px; color: #5f5959; }
+.barras i { width: 100%; max-width: 36px; border-radius: 4px 4px 0 0; background: #257de0; }
+.barras button[aria-pressed='true'] i { background: #1757ac; }
+.barras span { font-size: 11px; font-weight: 600; white-space: nowrap; }
+
+.medidor { display: flex; gap: 2px; height: 14px; overflow: hidden; border-radius: 99px; background: #f0eded; }
+.medidor i { flex-basis: 0; }
+.valores { display: grid; gap: 10px; margin-top: auto !important; }
+.valores li { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; border-radius: 12px; background: #f8f6f6; }
+.valores i { width: 10px; height: 10px; flex: none; border-radius: 50%; }
+.valores span { flex: 1; font-size: 14px; font-weight: 600; }
+.valores strong { font-size: 16px; white-space: nowrap; }
+
+.lista { display: grid; gap: 14px; }
+.lista li { display: flex; flex-direction: column; gap: 6px; }
+.lista li > div:first-child { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.lista strong { min-width: 0; overflow-wrap: anywhere; }
+.lista span { color: #5f5959; white-space: nowrap; }
+
+.calendario { display: flex; flex-direction: column; gap: 14px; }
+.pontas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pontas div { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid #dcd8d8; border-radius: 12px; background: #fff; }
+.pontas div.vez { border-color: #b30f1b; box-shadow: 0 0 0 3px rgba(179, 15, 27, 0.14); }
+.pontas span { font-size: 12px; font-weight: 600; color: #5f5959; }
+.pontas strong { font-size: 15px; }
+.mes { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; text-align: center; }
+.mes strong::first-letter { text-transform: uppercase; }
+.mes button { height: 44px; border: 1px solid #dcd8d8; border-radius: 12px; background: #fff; font: inherit; font-size: 22px; cursor: pointer; }
+.dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.dias span { font-size: 12px; font-weight: 600; color: #5f5959; }
+.dias button { height: 44px; padding: 0; border: 1px solid #ece8e8; border-radius: 10px; background: #fff; color: #1f1d1d; font: inherit; font-size: 15px; cursor: pointer; }
+.dias button.ponta { border-color: #b30f1b; background: #b30f1b; color: #fff; font-weight: 700; }
+.dias button.meio { border-color: #fdecee; background: #fdecee; color: #8f0b15; font-weight: 600; }
+.mes button:disabled, .dias button:disabled { opacity: 0.35; cursor: default; }
+
+@media (min-width: 700px) {
+  .periodos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .passos { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .passos li { display: flex; flex-direction: column; justify-content: space-between; padding: 12px; border: 1px solid #ece8e8; border-radius: 12px; text-align: center; }
+  .fazer, .parado { align-self: stretch; }
+  .numeros strong { font-size: 24px; }
+  .cartao { padding: 20px; }
+}
+
+@media (min-width: 1024px) {
+  .topo h1 { font-size: 32px; }
+  .par { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1280px) {
+  .numeros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .periodos { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}

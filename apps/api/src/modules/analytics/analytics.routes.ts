@@ -4,6 +4,7 @@ import { analyticsController } from './analytics.controller';
 const router: Router = Router();
 
 // Dashboard
+router.get('/overview', (req, res, next) => analyticsController.getOverview(req, res, next));
 router.get('/dashboard', (req, res, next) => analyticsController.getDashboard(req, res, next));
 
 // Reports

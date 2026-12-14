@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
+import { isDate } from '../agenda/agenda.time';
 import { analyticsService } from './analytics.service';
+import { daysBetween, overviewService } from './overview.service';
 
 const dateRangeSchema = z.object({
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).transform(val => new Date(val)),
@@ -11,7 +13,25 @@ const dateRangeSchema = z.object({
   }),
 });
 
+const dia = z.string().refine(isDate, 'Data inválida');
+const periodSchema = z
+  .object({ from: dia, to: dia })
+  .refine((p) => p.from <= p.to, 'A data final vem antes da inicial')
+  .refine((p) => daysBetween(p.from, p.to) < 366, 'Escolha um período de até um ano');
+
 export class AnalyticsController {
+  /** Números do Dashboard no período escolhido. */
+  async getOverview(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { from, to } = periodSchema.parse(req.query);
+      const owner = req.user!.role === 'OWNER' || req.user!.role === 'ADMIN';
+      const data = await overviewService.get(req.user!.businessId, from, to, undefined, owner);
+      res.json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   /**
    * Get dashboard stats
    */
