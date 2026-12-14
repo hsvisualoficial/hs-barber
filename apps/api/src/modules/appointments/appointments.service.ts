@@ -8,7 +8,7 @@ import {
   requireReferences,
   requireService,
 } from '../../common/tenant';
-import { reminderQueue, sendQueue } from '../whatsapp/whatsapp.queue';
+// Os avisos ao cliente saem pela fila do WhatsApp (modules/messages).
 import { clientsService } from '../clients/clients.service';
 
 interface CreateAppointmentDTO {
@@ -81,24 +81,6 @@ export class AppointmentsService {
         business: true,
       },
     });
-
-    // Schedule reminder (24h before)
-    const reminderTime = new Date(data.startTime);
-    reminderTime.setHours(reminderTime.getHours() - 24);
-
-    if (reminderTime > new Date()) {
-      await reminderQueue.add(
-        'send-reminder',
-        { appointmentId: appointment.id, businessId: data.businessId },
-        {
-          delay: reminderTime.getTime() - Date.now(),
-          jobId: `reminder_${appointment.id}`,
-        }
-      );
-    }
-
-    // Send confirmation message
-    await this.sendConfirmationMessage(appointment);
 
     logger.info(
       { businessId: data.businessId, appointmentId: appointment.id },
@@ -264,15 +246,6 @@ export class AppointmentsService {
       },
     });
 
-    // Send confirmation message
-    const message = `Olá ${appointment.client.name}! ✅\n\nSeu agendamento foi confirmado:\n\n📅 ${appointment.startTime.toLocaleDateString('pt-BR')} às ${appointment.startTime.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}\n💇 ${appointment.service.name}\n👤 Com ${appointment.professional.name}\n\nAté lá! 😊`;
-
-    await sendQueue.add('send-message', {
-      businessId: appointment.businessId,
-      phone: appointment.client.phone,
-      message,
-    });
-
     logger.info({ appointmentId: id }, 'Appointment confirmed');
 
     return appointment;
@@ -295,18 +268,6 @@ export class AppointmentsService {
         service: true,
         business: true,
       },
-    });
-
-    // Remove scheduled reminder
-    await reminderQueue.remove(`reminder_${id}`);
-
-    // Send cancellation message
-    const message = `Olá ${appointment.client.name},\n\nSeu agendamento foi cancelado:\n\n📅 ${appointment.startTime.toLocaleDateString('pt-BR')} às ${appointment.startTime.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}\n💇 ${appointment.service.name}\n\n${reason ? `Motivo: ${reason}\n\n` : ''}Esperamos vê-lo(a) em breve! 😊`;
-
-    await sendQueue.add('send-message', {
-      businessId: appointment.businessId,
-      phone: appointment.client.phone,
-      message,
     });
 
     logger.info({ appointmentId: id, reason }, 'Appointment cancelled');
@@ -491,19 +452,6 @@ export class AppointmentsService {
     });
 
     return !!conflict;
-  }
-
-  /**
-   * Send confirmation message after booking
-   */
-  private async sendConfirmationMessage(appointment: any): Promise<void> {
-    const message = `Olá ${appointment.client.name}! 📅\n\nSeu agendamento foi realizado:\n\n📅 ${appointment.startTime.toLocaleDateString('pt-BR')} às ${appointment.startTime.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}\n💇 ${appointment.service.name}\n👤 Com ${appointment.professional.name}\n📍 ${appointment.business.name}\n\nEnviaremos um lembrete 24h antes. 😊`;
-
-    await sendQueue.add('send-message', {
-      businessId: appointment.businessId,
-      phone: appointment.client.phone,
-      message,
-    });
   }
 }
 

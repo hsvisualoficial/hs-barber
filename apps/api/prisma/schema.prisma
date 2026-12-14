@@ -109,6 +109,7 @@ model Business {
   logo            BusinessLogo?
   messages        Message[]
   messageTemplates MessageTemplate[]
+  outbox          OutboxMessage[]
 
   // Epic 6-10 relations
   automations     Automation[]
@@ -294,6 +295,7 @@ model Client {
   // Relations
   business     Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
   appointments Appointment[]
+  outbox       OutboxMessage[]
   messages     Message[]
   photo        ClientPhoto?
 
@@ -478,6 +480,8 @@ model MessageTemplate {
   type         String    // confirmation, reminder, welcome, etc.
   content      String    // Template with variables like {{client_name}}
   isActive     Boolean   @default(true)
+  offsetMinutes Int?
+  activeSince  DateTime?
 
   // Timestamps
   createdAt    DateTime  @default(now())
@@ -489,6 +493,29 @@ model MessageTemplate {
   @@unique([businessId, type])
   @@index([businessId])
   @@map("message_templates")
+}
+
+model OutboxMessage {
+  id            String    @id @default(cuid())
+  businessId    String
+  clientId      String
+  appointmentId String?
+  kind          String    // booking, confirm, reminder, birthday
+  dedupeKey     String
+  scheduledFor  DateTime
+  status        String    @default("PENDING") // PENDING, SENDING, SENT, FAILED, CANCELLED
+  text          String?
+  error         String?
+  sentAt        DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  business      Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  client        Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, dedupeKey])
+  @@index([businessId, status, scheduledFor])
+  @@map("message_outbox")
 }
 
 // ============================================

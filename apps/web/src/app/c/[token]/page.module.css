@@ -1,0 +1,14 @@
+.tela { min-height: 100dvh; display: flex; justify-content: center; align-items: flex-start; box-sizing: border-box; padding: 24px 16px; background: #f8f6f6; color: #1f1d1d; }
+.cartao { width: 100%; max-width: 420px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 22px; background: #fff; border: 1px solid #ece8e8; border-radius: 16px; }
+.cartao h1, .cartao p { margin: 0; }
+.cartao h1 { font-size: 22px; font-weight: 700; }
+.quando { font-size: 30px; font-weight: 700; }
+.fraco { color: #5f5959; font-size: 14px; }
+.botoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.botoes button:only-child { grid-column: 1 / -1; }
+.botoes button { height: 52px; border: 1px solid #dcd8d8; border-radius: 12px; background: #fff; color: #1f1d1d; font: inherit; font-weight: 700; cursor: pointer; }
+.botoes button.principal { border-color: #b30f1b; background: #b30f1b; color: #fff; }
+.botoes button:disabled { opacity: 0.55; }
+.bom, .ruim { padding: 14px; border-radius: 12px; font-weight: 600; text-align: center; }
+.bom { background: #e7f4ec; color: #14633a; }
+.ruim { background: #fdecee; color: #8f0b15; }

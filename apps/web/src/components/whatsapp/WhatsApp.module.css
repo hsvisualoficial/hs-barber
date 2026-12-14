@@ -1,0 +1,51 @@
+/* Celular: três abas. Computador: conexão em cima, mensagens e envios lado a lado. */
+.abas, .filtros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.abas button, .filtros button, .escolha button, .variaveis button { border: 1px solid #dcd8d8; border-radius: 12px; background: #fff; color: #1f1d1d; font: inherit; font-weight: 600; cursor: pointer; }
+.abas button, .filtros button, .escolha button { height: 48px; font-size: 14px; }
+.abas button[aria-pressed='true'], .filtros button[aria-pressed='true'], .escolha button[aria-pressed='true'] { border-color: #b30f1b; background: #b30f1b; color: #fff; }
+
+.secao { display: none; flex-direction: column; gap: 10px; min-width: 0; }
+.visivel { display: flex; }
+.secao h2 { display: none; font-size: 16px; font-weight: 700; }
+
+.cartao { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: #fff; border: 1px solid #ece8e8; border-radius: 16px; }
+.cabeca { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.cabeca > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cabeca strong { font-size: 15px; overflow-wrap: anywhere; }
+.cabeca span, .cabeca > div small { font-size: 13px; color: #5f5959; }
+.selo { flex: none; width: 92px; padding: 4px 0; border-radius: 99px; text-align: center; font-style: normal; font-size: 12px; font-weight: 600; }
+.verde { background: #e7f4ec; color: #14633a; }
+.cinza { background: #efeded; color: #5f5959; }
+.amarelo { background: #fff4dc; color: #6b4700; }
+.vermelho { background: #fdecee; color: #8f0b15; }
+.texto { padding: 10px 12px; border-radius: 12px; background: #f8f6f6; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dupla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dupla > * { font-size: 14px; }
+
+.conectado { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; background: #e7f4ec; border-color: #bfe0cc; color: #14633a; }
+.conectado strong { display: block; }
+.conectado button { width: 100%; }
+.desligado { background: #fdecee; border-color: #f3bfc4; color: #8f0b15; }
+.desligado strong { display: block; }
+.qr { align-items: center; }
+.qr img { width: 240px; max-width: 100%; aspect-ratio: 1; }
+.qr ol { list-style: decimal; margin: 0; padding-left: 20px; align-self: stretch; font-size: 14px; line-height: 1.8; }
+
+.grupo { display: flex; flex-direction: column; gap: 6px; }
+.grupo > span { font-size: 13px; font-weight: 600; }
+.escolha { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.variaveis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.variaveis button { height: 40px; font-size: 13px; }
+.grupo textarea.area { height: 290px; }
+.conversa { display: flex; justify-content: flex-end; padding: 10px; border-radius: 16px; background: #efe7de; }
+.balao { max-width: 86%; padding: 10px 12px; border-radius: 12px; background: #d9fdd3; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (min-width: 1024px) {
+  .abas { display: none; }
+  .secao { display: flex; }
+  .secao h2 { display: block; }
+  .conexao { display: flex; }
+  .colunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+  .conectado button { width: 180px; }
+  .qr img { width: 260px; }
+}

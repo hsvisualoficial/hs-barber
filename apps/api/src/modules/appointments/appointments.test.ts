@@ -62,7 +62,8 @@ describe('Agendamentos', () => {
     const response = await request('POST', path, body);
     expect(response.status).toBe(201);
     expect(response.body.data).toMatchObject({ ...body, businessId: A, startTime: new Date(body.startTime).toISOString() });
-    expect(queued).toHaveBeenCalledWith('send-message', expect.objectContaining({ businessId: A }));
+    // Os avisos saem pela fila do WhatsApp, não por aqui.
+    expect(queued).not.toHaveBeenCalled();
   });
 
   it.each([

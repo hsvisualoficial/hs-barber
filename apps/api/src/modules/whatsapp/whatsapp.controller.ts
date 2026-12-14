@@ -124,12 +124,8 @@ export class WhatsAppController {
       await whatsapp.configureWebhook({
         url: webhookUrl,
         headers: webhookHeaders(businessId, instanceName),
-        events: [
-          'messages.upsert',
-          'messages.update',
-          'connection.update',
-          'qrcode.updated',
-        ],
+        // Sem 'messages.upsert': o sistema não responde sozinho a quem escreve.
+        events: ['connection.update', 'qrcode.updated'],
       });
 
       // Get QR code

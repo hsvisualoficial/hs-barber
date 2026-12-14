@@ -69,11 +69,6 @@ const scheduleWorker = new Worker<ScheduleAutomationsJob>(
 
       for (const business of businesses) {
         try {
-          if (type === 'birthday' || type === 'daily_check') {
-            await automationService.scheduleBirthdayMessages(business.id);
-            logger.info({ businessId: business.id }, 'Birthday messages scheduled');
-          }
-
           if (type === 'reactivation' || type === 'daily_check') {
             await automationService.scheduleReactivationMessages(business.id);
             logger.info({ businessId: business.id }, 'Reactivation messages scheduled');

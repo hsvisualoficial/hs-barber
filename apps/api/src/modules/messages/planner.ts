@@ -1,0 +1,131 @@
+/**
+ * Decide quais mensagens precisam existir na fila, olhando a agenda como ela está agora.
+ * Assim vale para qualquer caminho que marque, mude ou cancele um horário.
+ */
+import { prisma } from '../../config';
+import { appointmentScope } from '../../common/tenant';
+import { WALKIN_PHONE } from '../../common/walkin';
+import { at, dateOf } from '../agenda/agenda.time';
+import { templatesOf, Template, Kind } from './templates';
+
+const MIN = 60_000;
+const HORIZON = 8 * 24 * 60 * MIN;
+/** Quanto uma mensagem pode atrasar e ainda fazer sentido. */
+export const LATE = 120 * MIN;
+
+export const keyOf = (kind: Kind, appointmentId: string, start: Date) => `${kind}:${appointmentId}:${start.getTime()}`;
+
+interface Booked {
+  id: string;
+  clientId: string;
+  status: string;
+  startTime: Date;
+  createdAt: Date;
+}
+
+/** A hora de sair de cada aviso deste horário, ou nada se ele não se aplica. */
+export function dueFor(
+  a: Booked,
+  templates: Record<Kind, Template>,
+  connectedAt: Date,
+  now: Date
+): Array<{ kind: Kind; scheduledFor: Date }> {
+  const due: Array<{ kind: Kind; scheduledFor: Date }> = [];
+  const start = a.startTime.getTime();
+  const created = a.createdAt.getTime();
+  if (start <= now.getTime()) return due;
+
+  const booking = templates.booking;
+  const since = Math.max(connectedAt.getTime(), booking.activeSince?.getTime() ?? 0, now.getTime() - LATE);
+  if (booking.active && created >= since) due.push({ kind: 'booking', scheduledFor: a.createdAt });
+
+  // Quem marcou em cima da hora já sabe do horário: não recebe aviso repetido.
+  const before = (kind: 'confirm' | 'reminder', gap: number) => {
+    const t = templates[kind];
+    const when = start - (t.offsetMinutes ?? 0) * MIN;
+    if (t.active && when > created + gap && when > now.getTime() - 30 * MIN) {
+      due.push({ kind, scheduledFor: new Date(when) });
+    }
+  };
+  if (a.status === 'PENDING') before('confirm', 60 * MIN);
+  before('reminder', 10 * MIN);
+  return due;
+}
+
+export async function plan(businessId: string, connectedAt: Date, now = new Date()): Promise<void> {
+  const templates = await templatesOf(businessId);
+  const open = ['PENDING', 'CONFIRMED'] as const;
+
+  // 1. Tira da fila o que deixou de valer: horário cancelado, remarcado ou mensagem desligada.
+  const pending = await prisma.outboxMessage.findMany({ where: { businessId, status: 'PENDING' } });
+  const ids = pending.flatMap((m) => (m.appointmentId ? [m.appointmentId] : []));
+  const current = ids.length
+    ? await prisma.appointment.findMany({
+        where: { ...appointmentScope(businessId), id: { in: ids } },
+        select: { id: true, status: true, startTime: true },
+      })
+    : [];
+  const stale = pending.filter((m) => {
+    const kind = m.kind as Kind;
+    if (!templates[kind]?.active) return true;
+    if (!m.appointmentId) return false;
+    const a = current.find((c) => c.id === m.appointmentId);
+    if (!a || m.dedupeKey !== keyOf(kind, a.id, a.startTime)) return true;
+    if (!(open as readonly string[]).includes(a.status)) return true;
+    return kind === 'confirm' && a.status !== 'PENDING';
+  });
+  if (stale.length) {
+    await prisma.outboxMessage.deleteMany({ where: { businessId, id: { in: stale.map((m) => m.id) } } });
+  }
+
+  // 2. Coloca o que falta. A chave única impede repetir, inclusive o que foi marcado para não enviar.
+  const appointments = await prisma.appointment.findMany({
+    where: {
+      ...appointmentScope(businessId),
+      status: { in: [...open] },
+      startTime: { gt: now, lte: new Date(now.getTime() + HORIZON) },
+      walkInName: null,
+    },
+    select: {
+      id: true, clientId: true, status: true, startTime: true, createdAt: true,
+      client: { select: { phone: true, blocked: true } },
+    },
+  });
+  const rows = appointments
+    .filter((a) => a.client.phone !== WALKIN_PHONE && !a.client.blocked)
+    .flatMap((a) =>
+      dueFor(a, templates, connectedAt, now).map((d) => ({
+        businessId,
+        clientId: a.clientId,
+        appointmentId: a.id,
+        kind: d.kind,
+        dedupeKey: keyOf(d.kind, a.id, a.startTime),
+        scheduledFor: d.scheduledFor,
+      }))
+    );
+
+  // 3. Aniversariantes do dia, às 9h de Brasília.
+  const today = dateOf(now);
+  if (templates.birthday.active && now < at(today, '20:00')) {
+    const clients = await prisma.client.findMany({
+      where: { businessId, birthDate: { not: null }, blocked: false, phone: { not: WALKIN_PHONE } },
+      select: { id: true, birthDate: true },
+    });
+    const leap = new Date(Date.UTC(Number(today.slice(0, 4)), 1, 29)).getUTCMonth() === 1;
+    for (const c of clients) {
+      let day = c.birthDate!.toISOString().slice(5, 10);
+      if (day === '02-29' && !leap) day = '02-28';
+      if (day !== today.slice(5)) continue;
+      rows.push({
+        businessId,
+        clientId: c.id,
+        appointmentId: null as unknown as string,
+        kind: 'birthday',
+        dedupeKey: `birthday:${c.id}:${today.slice(0, 4)}`,
+        scheduledFor: at(today, '09:00'),
+      });
+    }
+  }
+
+  if (rows.length) await prisma.outboxMessage.createMany({ data: rows, skipDuplicates: true });
+}

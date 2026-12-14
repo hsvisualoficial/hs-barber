@@ -6,6 +6,7 @@ import pinoHttp from 'pino-http';
 import { env, logger } from './config';
 import { errorHandler } from './common/middleware';
 import { whatsappRoutes } from './modules/whatsapp';
+import { messagesRoutes, publicRoutes } from './modules/messages/messages.routes';
 import { authRoutes } from './modules/auth';
 import { businessRoutes } from './modules/business';
 import { servicesRoutes } from './modules/services';
@@ -109,6 +110,8 @@ app.get('/api', (_req: Request, res: Response) => {
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/whatsapp', whatsappRoutes);
+app.use('/api/public', publicRoutes);
+app.use('/api/messages', authMiddleware, messagesRoutes);
 app.use('/api/business', authMiddleware, businessRoutes);
 app.use('/api/services', authMiddleware, servicesRoutes);
 app.use('/api/appointments', authMiddleware, appointmentsRoutes);

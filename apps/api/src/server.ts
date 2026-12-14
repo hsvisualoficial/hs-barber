@@ -3,6 +3,7 @@ import { env, logger, connectDatabase, connectRedis, runMigrations, initManager 
 import { initAutomationWorkers } from './modules/automation';
 import { initWaitlistWorkers } from './modules/waitlist';
 import { initMarketingWorkers } from './modules/marketing';
+import { initMessageSender } from './modules/messages/sender';
 
 const PORT = env.PORT;
 
@@ -24,6 +25,7 @@ async function bootstrap(): Promise<void> {
     initAutomationWorkers();
     initWaitlistWorkers();
     initMarketingWorkers();
+    initMessageSender();
     logger.info('✅ All workers initialized (automation, waitlist, marketing)');
 
     // Start server
