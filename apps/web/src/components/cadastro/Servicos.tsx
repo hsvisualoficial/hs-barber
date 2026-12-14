@@ -1,5 +1,6 @@
 'use client';
 
+import { dinheiro, dinheiroDe, valorDe } from '@/lib/formatos';
 import { useCallback, useState } from 'react';
 import { Foto } from '@/components/clientes/Clientes';
 import base from '../clientes/Clientes.module.css';
@@ -62,13 +63,6 @@ function tempo(minutos: number) {
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 
-/** "1.234,50" e "45" viram número; vazio ou letra viram NaN. */
-function numero(texto: string) {
-  const t = texto.replace(/[R$\s]/g, '');
-  if (!t) return NaN;
-  return Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
-}
-
 export function Servicos() {
   const buscar = useCallback(async () => {
     const [servicos, equipe, negocio] = await Promise.all([
@@ -99,7 +93,7 @@ export function Servicos() {
       nome: s?.name ?? '',
       categoria: s?.category ?? '',
       duracao: s ? String(s.duration) : '',
-      preco: s ? Number(s.price).toFixed(2).replace('.', ',') : '',
+      preco: s ? dinheiroDe(Number(s.price)) : '',
       retorno: s?.returnDays ? String(s.returnDays) : '',
       quem: s?.professionals.map((p) => p.professionalId) ?? [],
       ativo: s?.isActive ?? true,
@@ -111,7 +105,7 @@ export function Servicos() {
   async function salvar() {
     if (!ficha) return;
     const duracao = Number(ficha.duracao);
-    const preco = numero(ficha.preco);
+    const preco = valorDe(ficha.preco);
     const retorno = ficha.retorno.trim() ? Number(ficha.retorno) : null;
     if (ficha.nome.trim().length < 2) return setErroFicha('Escreva o nome do serviço.');
     if (!Number.isInteger(duracao) || duracao < 5 || duracao > 480) {
@@ -308,7 +302,7 @@ export function Servicos() {
             </label>
             <label>
               Preço (R$)
-              <input inputMode="decimal" value={ficha.preco} maxLength={10} onChange={(e) => mudar({ preco: e.target.value })} placeholder="45,00" autoComplete="off" />
+              <input inputMode="numeric" value={ficha.preco} onChange={(e) => mudar({ preco: dinheiro(e.target.value) })} placeholder="0,00" autoComplete="off" />
             </label>
           </div>
           <Escolhas

@@ -1,5 +1,6 @@
 'use client';
 
+import { telefone as formatarTelefone } from '@/lib/formatos';
 import { useCallback, useRef, useState } from 'react';
 import { digitos, Foto, mostrarTelefone, reduzirFoto } from '@/components/clientes/Clientes';
 import base from '../clientes/Clientes.module.css';
@@ -245,7 +246,7 @@ export function Equipe() {
           <div className={estilos.par}>
             <label>
               WhatsApp
-              <input type="tel" value={ficha.telefone} maxLength={20} onChange={(e) => mudar({ telefone: e.target.value })} placeholder="(11) 90000-0000" autoComplete="off" />
+              <input type="tel" value={ficha.telefone} maxLength={20} onChange={(e) => mudar({ telefone: formatarTelefone(e.target.value) })} placeholder="(11) 90000-0000" autoComplete="off" />
             </label>
             <label>
               Comissão (%)

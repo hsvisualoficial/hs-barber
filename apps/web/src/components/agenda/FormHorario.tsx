@@ -1,5 +1,6 @@
 'use client';
 
+import { telefone as formatarTelefone } from '@/lib/formatos';
 import { useEffect, useState } from 'react';
 import { digitos, Foto, mostrarTelefone } from '@/components/clientes/Clientes';
 import { alternar, chamar, Escolhas, Gaveta } from '@/components/cadastro/comum';
@@ -174,7 +175,7 @@ export function FormHorario(props: {
             ))}
             {achados?.length === 0 && <p className={estilos.ajuda}>Nenhum cliente encontrado.</p>}
             <div className={estilos.par}>
-              <button type="button" className={base.secundario} onClick={() => setQuem({ tipo: 'novo', nome: /\d/.test(busca) ? '' : busca, telefone: /\d/.test(busca) ? busca : '' })}>
+              <button type="button" className={base.secundario} onClick={() => setQuem({ tipo: 'novo', nome: /\d/.test(busca) ? '' : busca, telefone: /\d/.test(busca) ? formatarTelefone(busca) : '' })}>
                 + Novo cliente
               </button>
               <button type="button" className={base.secundario} onClick={() => setQuem({ tipo: 'avulso', nome: '' })}>
@@ -192,7 +193,7 @@ export function FormHorario(props: {
         {quem.tipo === 'novo' && (
           <>
             <input value={quem.nome} maxLength={100} onChange={(e) => setQuem({ ...quem, nome: e.target.value })} placeholder="Nome do cliente" aria-label="Nome do cliente" autoComplete="off" />
-            <input type="tel" value={quem.telefone} maxLength={20} onChange={(e) => setQuem({ ...quem, telefone: e.target.value })} placeholder="WhatsApp com DDD" aria-label="WhatsApp do cliente" autoComplete="off" />
+            <input type="tel" value={quem.telefone} maxLength={20} onChange={(e) => setQuem({ ...quem, telefone: formatarTelefone(e.target.value) })} placeholder="WhatsApp com DDD" aria-label="WhatsApp do cliente" autoComplete="off" />
           </>
         )}
         {quem.tipo === 'avulso' && (

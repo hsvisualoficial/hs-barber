@@ -1,5 +1,6 @@
 'use client';
 
+import { CampoDinheiro } from '@/components/CampoDinheiro';
 import { useState, useEffect, useCallback } from 'react';
 import {
   Package,
@@ -477,15 +478,10 @@ export default function EstoquePage() {
               <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-sm font-medium text-brand-dark mb-1">Preco de Custo (R$) *</label>
-                  <input
-                    type="number"
-                    value={formData.costPrice || ''}
-                    onChange={(e) => setFormData(prev => ({ ...prev, costPrice: parseFloat(e.target.value) || 0 }))}
-                    placeholder="0.00"
-                    min="0"
-                    step="0.01"
-                    required
-                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
+                  <CampoDinheiro
+                    valor={formData.costPrice}
+                    aoMudar={(v) => setFormData(prev => ({ ...prev, costPrice: v }))}
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent" required
                   />
                 </div>
                 <div>
@@ -613,13 +609,9 @@ export default function EstoquePage() {
               {movementData.type === 'PURCHASE' && (
                 <div>
                   <label className="block text-sm font-medium text-brand-dark mb-1">Custo Unitario (R$)</label>
-                  <input
-                    type="number"
-                    value={movementData.unitCost || ''}
-                    onChange={(e) => setMovementData(prev => ({ ...prev, unitCost: parseFloat(e.target.value) || 0 }))}
-                    placeholder="0.00"
-                    min="0"
-                    step="0.01"
+                  <CampoDinheiro
+                    valor={movementData.unitCost}
+                    aoMudar={(v) => setMovementData(prev => ({ ...prev, unitCost: v }))}
                     className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                   />
                 </div>

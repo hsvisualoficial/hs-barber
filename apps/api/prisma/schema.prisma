@@ -106,6 +106,7 @@ model Business {
   appointments    Appointment[]
   workingHours    WorkingHours[]
   timeBlocks      TimeBlock[]
+  logo            BusinessLogo?
   messages        Message[]
   messageTemplates MessageTemplate[]
 
@@ -305,6 +306,15 @@ model ClientPhoto {
   client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
   @@map("client_photos")
+}
+
+model BusinessLogo {
+  businessId String   @id
+  data       String
+  updatedAt  DateTime @updatedAt
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("business_logos")
 }
 
 model Appointment {

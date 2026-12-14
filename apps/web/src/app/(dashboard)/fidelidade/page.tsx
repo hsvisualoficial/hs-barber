@@ -1,5 +1,6 @@
 'use client';
 
+import { CampoDinheiro } from '@/components/CampoDinheiro';
 import { useState, useEffect } from 'react';
 import {
   Gift,
@@ -372,7 +373,8 @@ export default function FidelidadePage() {
                   <label className="block text-sm font-medium text-brand-dark mb-1">
                     {formData.type === 'DISCOUNT_PERCENT' ? 'Desconto (%)' : 'Valor (R$)'}
                   </label>
-                  <input
+                  {formData.type === 'DISCOUNT_PERCENT' ? (
+                    <input
                     type="number"
                     value={formData.discountValue || ''}
                     onChange={(e) => setFormData(prev => ({ ...prev, discountValue: parseFloat(e.target.value) || 0 }))}
@@ -381,6 +383,13 @@ export default function FidelidadePage() {
                     step={formData.type === 'DISCOUNT_PERCENT' ? '1' : '0.01'}
                     className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
                   />
+                  ) : (
+                    <CampoDinheiro
+                    valor={formData.discountValue}
+                    aoMudar={(v) => setFormData(prev => ({ ...prev, discountValue: v }))}
+                    className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
+                  />
+                  )}
                 </div>
               </div>
               <div className="flex gap-3 sm:gap-4 pt-4">

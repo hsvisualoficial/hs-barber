@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
+import { ownerOnly } from '../../common/owner';
 import { agendaService } from './agenda.service';
 import { isDate, isTime } from './agenda.time';
 
@@ -49,18 +50,25 @@ const block = z
 
 const hours = z
   .object({
-    days: z.array(z.enum(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'])),
-    startTime: time,
-    endTime: time,
+    week: z
+      .array(
+        z
+          .object({
+            day: z.enum(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']),
+            open: z.boolean(),
+            startTime: time,
+            endTime: time,
+          })
+          .refine((d) => !d.open || d.startTime < d.endTime, 'O fechamento precisa ser depois da abertura')
+      )
+      .length(7)
+      .refine((w) => new Set(w.map((d) => d.day)).size === 7, 'Dia repetido')
+      .refine((w) => w.some((d) => d.open), 'Marque pelo menos um dia aberto'),
     breakStart: time.nullable(),
     breakEnd: time.nullable(),
   })
-  .refine((h) => h.startTime < h.endTime, 'O fechamento precisa ser depois da abertura')
   .refine((h) => !h.breakStart === !h.breakEnd, 'Preencha o começo e o fim do almoço')
-  .refine(
-    (h) => !h.breakStart || (h.breakStart < h.breakEnd! && h.breakStart >= h.startTime && h.breakEnd! <= h.endTime),
-    'O almoço precisa ficar dentro do horário de funcionamento'
-  );
+  .refine((h) => !h.breakStart || h.breakStart < h.breakEnd!, 'O fim do almoço precisa ser depois do começo');
 
 type Handler = (businessId: string, req: Request) => Promise<unknown>;
 
@@ -88,6 +96,12 @@ router.post(
 router.post('/blocks', run((b, req) => agendaService.addBlock(b, block.parse(req.body)), 201));
 router.delete('/blocks/:id', run((b, req) => agendaService.removeBlock(b, req.params.id)));
 router.get('/hours', run((b) => agendaService.getHours(b)));
-router.put('/hours', run((b, req) => agendaService.setHours(b, hours.parse(req.body))));
+router.put(
+  '/hours',
+  run((b, req) => {
+    ownerOnly(req);
+    return agendaService.setHours(b, hours.parse(req.body));
+  })
+);
 
 export { router as agendaRoutes };

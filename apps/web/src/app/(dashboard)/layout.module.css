@@ -9,6 +9,7 @@
 .coluna { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 .topo { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: calc(10px + env(safe-area-inset-top)) 20px 10px; background: #fff; border-bottom: 1px solid #ece8e8; }
 .topo img { width: 150px; }
+.topo img.marca { width: 40px; height: 40px; flex: none; margin-left: auto; object-fit: contain; border-radius: 10px; }
 .quem { display: none; }
 .principal { flex: 1; min-width: 0; padding: 20px 20px calc(104px + env(safe-area-inset-bottom)); }
 
@@ -32,7 +33,8 @@
   .lateral { position: fixed; top: 0; bottom: 0; left: 0; z-index: 30; display: flex; flex-direction: column; gap: 3px; width: 248px; box-sizing: border-box; padding: 18px 14px; overflow-y: auto; background: #fff; border-right: 1px solid #ece8e8; }
   .coluna { padding-left: 248px; }
   .topo { justify-content: flex-end; padding: 10px 32px; }
-  .topo > img { display: none; }
+  .topo > img:not(.marca) { display: none; }
+  .topo img.marca { margin-left: 0; }
   .quem { display: flex; align-items: center; gap: 16px; min-width: 0; font-size: 14px; color: #5f5959; }
   .principal { padding: 32px; }
   .rodape, .mais { display: none; }

@@ -1,11 +1,25 @@
-import { Router } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
+import { ownerOnly } from '../../common/owner';
 import { businessController } from './business.controller';
+import { profileRoutes } from './profile.routes';
 
 const router: Router = Router();
 
+const onlyOwner = (req: Request, _res: Response, next: NextFunction) => {
+  try {
+    ownerOnly(req);
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Antes de '/:id'
+router.use('/profile', profileRoutes);
+
 // Business routes
 router.get('/', (req, res, next) => businessController.getCurrent(req, res, next));
-router.put('/', (req, res, next) => businessController.update(req, res, next));
+router.put('/', onlyOwner, (req, res, next) => businessController.update(req, res, next));
 router.post('/activate', (req, res, next) => businessController.activate(req, res, next));
 
 // Professional routes
@@ -16,7 +30,7 @@ router.delete('/professionals/:id', (req, res, next) => businessController.remov
 
 // Working hours routes
 router.get('/hours', (req, res, next) => businessController.getWorkingHours(req, res, next));
-router.put('/hours', (req, res, next) => businessController.setWorkingHours(req, res, next));
+router.put('/hours', onlyOwner, (req, res, next) => businessController.setWorkingHours(req, res, next));
 
 // Deixar o parâmetro dinâmico depois de /hours e /professionals.
 router.get('/:id', (req, res, next) => businessController.getById(req, res, next));

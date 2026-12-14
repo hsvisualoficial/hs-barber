@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { alternar, chamar, Escolhas, Gaveta } from '@/components/cadastro/comum';
+import { useState } from 'react';
+import { chamar, Escolhas, Gaveta } from '@/components/cadastro/comum';
 import estilos from './Agenda.module.css';
 import { minutos, porExtenso } from './datas';
 import { Bloqueio, Dia } from './tipos';
@@ -9,11 +9,6 @@ import { Bloqueio, Dia } from './tipos';
 type Fechar = { aoFechar: () => void; aoSalvar: (aviso: string) => void };
 
 const MOTIVOS = ['Almoço', 'Folga', 'Compromisso', 'Outro'];
-const SEMANA: [string, string][] = [
-  ['MONDAY', 'Seg'], ['TUESDAY', 'Ter'], ['WEDNESDAY', 'Qua'], ['THURSDAY', 'Qui'],
-  ['FRIDAY', 'Sex'], ['SATURDAY', 'Sáb'], ['SUNDAY', 'Dom'],
-];
-
 function useEnvio() {
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -134,65 +129,6 @@ export function VerBloqueio({ dia, bloqueio: b, aoFechar, aoSalvar }: { dia: Dia
         <div><dt>Repete</dt><dd>{b.weekly ? 'Toda semana' : 'Só este dia'}</dd></div>
       </dl>
       {b.weekly && <p className={estilos.ajuda}>Liberar tira o bloqueio de todas as semanas.</p>}
-    </Gaveta>
-  );
-}
-
-interface Expediente {
-  days: string[];
-  startTime: string;
-  endTime: string;
-  breakStart: string | null;
-  breakEnd: string | null;
-}
-
-export function FormHorarios({ aoFechar, aoSalvar }: Fechar) {
-  const [h, setH] = useState<Expediente | null>(null);
-  const { erro, setErro, ocupado, enviar } = useEnvio();
-
-  useEffect(() => {
-    chamar<Expediente>('/api/agenda/hours').then(setH).catch((e) => setErro((e as Error).message));
-  }, [setErro]);
-
-  const campo = (rotulo: string, chave: 'startTime' | 'endTime' | 'breakStart' | 'breakEnd') => (
-    <label>
-      {rotulo}
-      <input type="time" value={h?.[chave] ?? ''} onChange={(e) => setH((a) => a && { ...a, [chave]: e.target.value || null })} />
-    </label>
-  );
-
-  function salvar() {
-    if (!h) return;
-    if (!h.days.length) return setErro('Marque pelo menos um dia.');
-    if (!h.startTime || !h.endTime || h.startTime >= h.endTime) return setErro('Confira a hora de abrir e de fechar.');
-    enviar(
-      () => chamar('/api/agenda/hours', { method: 'PUT', body: JSON.stringify(h) }),
-      () => aoSalvar('Horários salvos.')
-    );
-  }
-
-  return (
-    <Gaveta titulo="Horários de funcionamento" erro={erro} ocupado={ocupado || !h} aoFechar={aoFechar} aoSalvar={salvar}>
-      <p className={estilos.ajuda}>Os horários livres da agenda seguem o que estiver aqui. Sem almoço? Deixe os dois campos vazios.</p>
-      {h && (
-        <>
-          <Escolhas
-            titulo="Dias em que abre"
-            colunas={4}
-            opcoes={SEMANA.map(([id, nome]) => ({ id, nome }))}
-            marcadas={h.days}
-            aoTocar={(id) => setH({ ...h, days: alternar(h.days, id) })}
-          />
-          <div className={estilos.par}>
-            {campo('Abre às', 'startTime')}
-            {campo('Fecha às', 'endTime')}
-          </div>
-          <div className={estilos.par}>
-            {campo('Almoço das', 'breakStart')}
-            {campo('Até', 'breakEnd')}
-          </div>
-        </>
-      )}
     </Gaveta>
   );
 }

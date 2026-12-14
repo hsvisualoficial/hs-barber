@@ -1,5 +1,6 @@
 'use client';
 
+import { telefone as formatarTelefone } from '@/lib/formatos';
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { chamarComSessao } from '@/lib/sessao';
 import { exportData, ExportFormat, prepareClientExport } from '@/lib/export';
@@ -501,7 +502,7 @@ export function Clientes() {
               </label>
               <label>
                 WhatsApp
-                <input type="tel" value={ficha.telefone} maxLength={20} onChange={(e) => mudar('telefone', e.target.value)} placeholder="(11) 90000-0000" autoComplete="off" />
+                <input type="tel" value={ficha.telefone} maxLength={20} onChange={(e) => mudar('telefone', formatarTelefone(e.target.value))} placeholder="(11) 90000-0000" autoComplete="off" />
               </label>
               <label>
                 E-mail (opcional)

@@ -1,11 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { figtree } from '@/lib/fontes';
 import { usePathname } from 'next/navigation';
 import { Aguarde } from '@/components/auth/Aguarde';
 import { useSessao } from '@/lib/useSessao';
+import { chamarComSessao } from '@/lib/sessao';
+import { MUDOU } from '@/components/estabelecimento/Estabelecimento';
 import estilos from './layout.module.css';
 
 const navigation = [
@@ -23,8 +25,7 @@ const navigation = [
   { name: 'WhatsApp', href: '/whatsapp' },
   { name: 'Analíticos', href: '/analiticos' },
   { name: 'Notificações', href: '/notificacoes' },
-  { name: 'Meu Perfil', href: '/perfil' },
-  { name: 'Configurações', href: '/configuracoes' },
+  { name: 'Meu estabelecimento', href: '/estabelecimento' },
 ];
 
 const bottomBarItems = [
@@ -46,9 +47,25 @@ export default function DashboardLayout({
   const [moreOpen, setMoreOpen] = useState(false);
   const { sessao, falhou, conferir, sair } = useSessao('painel');
 
+  const dono = sessao?.user.role === 'OWNER' || sessao?.user.role === 'ADMIN';
+  const [marca, setMarca] = useState<{ nome: string; logo: string | null } | null>(null);
+
+  useEffect(() => {
+    if (!dono) return;
+    chamarComSessao('usuario', '/api/business/profile')
+      .then((r) => r.json())
+      .then((j) => j?.success && setMarca({ nome: j.data.nome, logo: j.data.logo }))
+      .catch(() => {});
+    const mudou = (e: Event) => setMarca((e as CustomEvent).detail);
+    window.addEventListener(MUDOU, mudou);
+    return () => window.removeEventListener(MUDOU, mudou);
+  }, [dono]);
+
   if (!sessao) return <Aguarde falhou={falhou} tentar={conferir} />;
 
   const ativo = (href: string) => pathname === href || pathname.startsWith(href + '/');
+  const visivel = (item: { href: string }) => dono || item.href !== '/estabelecimento';
+  const nome = marca?.nome ?? sessao.business.name;
   const emMais = moreItems.some((item) => ativo(item.href));
 
   return (
@@ -56,7 +73,7 @@ export default function DashboardLayout({
       <aside className={estilos.lateral}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/auth/logo.png" alt="HS Barber" />
-        {navigation.map((item) => (
+        {navigation.filter(visivel).map((item) => (
           <Link key={item.href} href={item.href} className={`${estilos.item} ${ativo(item.href) ? estilos.ativo : ''}`} aria-current={ativo(item.href) ? 'page' : undefined}>
             {item.name}
           </Link>
@@ -67,8 +84,12 @@ export default function DashboardLayout({
         <header className={estilos.topo}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/auth/logo.png" alt="HS Barber" />
+          {marca?.logo && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className={estilos.marca} src={marca.logo} alt={`Logo de ${nome}`} />
+          )}
           <div className={estilos.quem}>
-            <span className="truncate max-w-xs">{sessao.business.name}</span>
+            <span className="truncate max-w-xs">{nome}</span>
             <button type="button" className={estilos.sair} onClick={sair}>Sair</button>
           </div>
         </header>
@@ -91,11 +112,11 @@ export default function DashboardLayout({
       {moreOpen && (
         <div className={estilos.mais}>
           <header>
-            <h2>{sessao.business.name}</h2>
+            <h2>{nome}</h2>
             <button type="button" className={estilos.fechar} onClick={() => setMoreOpen(false)}>Fechar</button>
           </header>
           <div className={estilos.grade}>
-            {moreItems.map((item) => (
+            {moreItems.filter(visivel).map((item) => (
               <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)} className={ativo(item.href) ? estilos.ativo : undefined}>
                 {item.name}
               </Link>

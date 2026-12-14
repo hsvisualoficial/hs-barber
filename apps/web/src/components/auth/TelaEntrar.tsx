@@ -171,7 +171,7 @@ export function TelaEntrar() {
     <main className={`${estilos.pagina} ${figtree.className}`}>
       <img className={estilos.fundo} src="/auth/fundo.jpg" alt="" />
       <div className={estilos.canto} aria-hidden="true" />
-      <img className={estilos.logo} src="/auth/logo.png" alt="HS Barber, sistema de gestão para barbearia" />
+      <img className={estilos.logo} src="/auth/logo.png" alt="HS Barber, sistema de gestão para beleza e estética" />
 
       <div className={estilos.coluna}>
         {passo === 'entrar' && (

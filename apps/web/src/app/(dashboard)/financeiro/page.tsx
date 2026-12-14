@@ -1,5 +1,6 @@
 'use client';
 
+import { CampoDinheiro } from '@/components/CampoDinheiro';
 import { useState, useEffect, useCallback } from 'react';
 import {
   DollarSign,
@@ -445,15 +446,10 @@ export default function FinanceiroPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-brand-dark mb-1">Valor (R$) *</label>
-                <input
-                  type="number"
-                  value={paymentData.amount || ''}
-                  onChange={(e) => setPaymentData(prev => ({ ...prev, amount: parseFloat(e.target.value) || 0 }))}
-                  placeholder="0.00"
-                  min="0.01"
-                  step="0.01"
-                  required
-                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent"
+                <CampoDinheiro
+                  valor={paymentData.amount}
+                  aoMudar={(v) => setPaymentData(prev => ({ ...prev, amount: v }))}
+                  className="w-full min-h-[44px] px-4 py-2 text-base sm:text-sm border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-dark focus:border-transparent" required
                 />
               </div>
               <div>

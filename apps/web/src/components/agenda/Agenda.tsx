@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { CSSProperties, useCallback, useState } from 'react';
 import { Foto } from '@/components/clientes/Clientes';
 import { chamar, useAviso, useDados } from '@/components/cadastro/comum';
@@ -9,7 +10,7 @@ import { agora, hoje, minutos, porExtenso, relogio, somar } from './datas';
 import { Bloqueio, Dia, Horario, SITUACAO } from './tipos';
 import { FormHorario, Inicio } from './FormHorario';
 import { Detalhe } from './Detalhe';
-import { FormBloqueio, FormHorarios, VerBloqueio } from './Outros';
+import { FormBloqueio, VerBloqueio } from './Outros';
 
 /** Altura de meia hora na grade do computador. */
 const LINHA = 36;
@@ -19,7 +20,6 @@ type Painel =
   | { tipo: 'detalhe'; horario: Horario }
   | { tipo: 'bloquear' }
   | { tipo: 'bloqueio'; bloqueio: Bloqueio }
-  | { tipo: 'horarios' }
   | null;
 
 export function Agenda() {
@@ -164,9 +164,9 @@ export function Agenda() {
           <button type="button" className={`${base.primario} ${estilos.novo}`} onClick={() => novo()} disabled={!dia}>
             + Novo horário
           </button>
-          <button type="button" className={base.secundario} onClick={() => setPainel({ tipo: 'horarios' })}>
+          <Link className={base.secundario} href="/estabelecimento?aba=horarios">
             Horários
-          </button>
+          </Link>
           <button type="button" className={base.secundario} onClick={() => setPainel({ tipo: 'bloquear' })} disabled={!dia}>
             Bloquear horário
           </button>
@@ -368,7 +368,6 @@ export function Agenda() {
       {painel?.tipo === 'bloqueio' && dia && (
         <VerBloqueio dia={dia} bloqueio={painel.bloqueio} aoFechar={fechar} aoSalvar={salvou} />
       )}
-      {painel?.tipo === 'horarios' && <FormHorarios aoFechar={fechar} aoSalvar={salvou} />}
     </div>
   );
 }

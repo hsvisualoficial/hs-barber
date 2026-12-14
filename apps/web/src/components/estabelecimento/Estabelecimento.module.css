@@ -1,0 +1,63 @@
+/* Complementa os estilos da tela de Clientes. Celular primeiro. */
+.cartao { display: flex; flex-direction: column; gap: 14px; padding: 16px; background: #fff; border: 1px solid #ece8e8; border-radius: 16px; min-width: 0; }
+
+.falta { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.falta span { color: #5f5959; }
+.barra { height: 8px; border-radius: 99px; background: #f0eded; overflow: hidden; }
+.barra div { height: 100%; background: #b30f1b; }
+.itens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.itens button { height: 36px; border-radius: 99px; border: 1px solid #c98a00; background: #fff4dc; color: #6b4700; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.itens button.feito { border-color: #e7f4ec; background: #e7f4ec; color: #14633a; }
+
+.abas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #fff; border: 1px solid #ece8e8; border-radius: 14px; }
+.abas button { height: 44px; border: 0; border-radius: 10px; background: transparent; color: #5f5959; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.abas button[aria-selected='true'] { background: #b30f1b; color: #fff; }
+
+.logo { display: flex; align-items: center; gap: 16px; }
+.marca { display: flex; flex: none; align-items: center; justify-content: center; width: 88px; height: 88px; box-sizing: border-box; border: 1px dashed #c9c2c2; border-radius: 16px; background: #f8f6f6; color: #8d8686; font-size: 12px; font-weight: 600; object-fit: contain; }
+img.marca { border-style: solid; border-color: #ece8e8; background: #fff; }
+.logoAcoes { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+
+.botoesLogo { display: grid; gap: 8px; }
+.campos { display: grid; gap: 12px; }
+.duas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.cartao label, .fixo { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; font-weight: 600; }
+.cartao input:not([type='file']), .caixa { width: 100%; min-width: 0; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #dcd8d8; border-radius: 12px; background: #fff; font: inherit; font-size: 16px; font-weight: 400; color: #1f1d1d; }
+.cartao input:focus { outline: 0; border-color: #b30f1b; box-shadow: 0 0 0 3px rgba(179, 15, 27, 0.14); }
+.caixa { display: flex; align-items: center; border: 0; background: #f0eded; color: #5f5959; overflow: hidden; }
+.nota { margin: 0; font-size: 12px; font-weight: 400; color: #5f5959; }
+.alerta { margin: 0; font-size: 12px; font-weight: 600; color: #8f0b15; }
+.inteiro { grid-column: 1 / -1; min-width: 0; }
+.texto { margin: 0; font-size: 14px; color: #5f5959; }
+
+.empresa { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 12px; background: #e7f4ec; font-size: 13px; }
+.empresa strong { font-size: 15px; }
+.empresa.atencao { background: #fff4dc; }
+
+.cabecalho { display: none; }
+.dia { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; padding: 12px 0; border-top: 1px solid #ece8e8; }
+.dia b { font-size: 15px; }
+.cartao .dia input { padding: 0 8px; text-align: center; font-size: 14px; font-weight: 600; }
+.dia button { height: 44px; border: 1px solid #dcd8d8; border-radius: 12px; background: #f0eded; color: #5f5959; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.dia button[aria-pressed='true'] { border-color: #e7f4ec; background: #e7f4ec; color: #14633a; }
+.fechado { grid-column: span 2; display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 12px; background: #f8f6f6; color: #8d8686; font-size: 13px; }
+
+.rodape { display: grid; }
+
+@media (min-width: 700px) {
+  .cartao { padding: 24px; gap: 18px; }
+  .itens { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .abas button { font-size: 14px; }
+  .campos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .logoAcoes { max-width: 320px; }
+  .botoesLogo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inteiro { grid-column: auto; }
+  .cartao .menor { width: 220px; }
+  .cartao .medio { width: 320px; }
+  .cartao fieldset > div:first-of-type { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .rodape { justify-content: end; grid-template-columns: 220px; padding-top: 18px; border-top: 1px solid #ece8e8; }
+  .senhas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cabecalho, .dia { display: grid; grid-template-columns: 120px 120px repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .cabecalho { font-size: 12px; font-weight: 600; color: #5f5959; }
+  .dia { padding: 8px 0; }
+}

@@ -82,11 +82,18 @@ describe('Agenda', () => {
     expect(db.client[0].totalAppointments).toBe(0);
   });
 
-  it('salva os horários de funcionamento e recusa almoço fora deles', async () => {
-    const hours = { days: ['MONDAY'], startTime: '10:00', endTime: '19:00', breakStart: '13:00', breakEnd: '14:00' };
+  it('salva horários diferentes por dia e a agenda respeita cada um', async () => {
+    const week = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'].map((d) => ({
+      day: d, open: d !== 'SUNDAY', startTime: '10:00', endTime: d === 'SATURDAY' ? '14:00' : '19:00',
+    }));
+    const hours = { week, breakStart: '13:00', breakEnd: '14:00' };
     const res = await request('PUT', '/api/agenda/hours', hours);
-    expect(res.body.data).toEqual(hours);
+    expect(res.body.data).toEqual({ ...hours, saved: true });
     expect(db.workingHours).toHaveLength(14);
-    expect((await request('PUT', '/api/agenda/hours', { ...hours, breakEnd: '20:00' })).status).toBe(400);
+    expect((await request('GET', '/api/agenda?date=2035-03-17')).body.data.hours).toMatchObject({ open: true, endTime: '14:00' });
+    expect((await request('GET', '/api/agenda?date=2035-03-18')).body.data.hours.open).toBe(false);
+    expect((await request('PUT', '/api/agenda/hours', { ...hours, breakEnd: '12:00' })).status).toBe(400);
+    const fechado = week.map((d) => ({ ...d, open: false }));
+    expect((await request('PUT', '/api/agenda/hours', { ...hours, week: fechado })).status).toBe(400);
   });
 });

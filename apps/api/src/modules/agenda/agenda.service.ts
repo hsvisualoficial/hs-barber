@@ -27,18 +27,16 @@ export interface BlockInput {
   weekly: boolean;
 }
 
+const WEEK: Day[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+
 export interface HoursInput {
-  days: Day[];
-  startTime: string;
-  endTime: string;
+  week: { day: Day; open: boolean; startTime: string; endTime: string }[];
   breakStart: string | null;
   breakEnd: string | null;
 }
 
 const DEFAULT_HOURS: HoursInput = {
-  days: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'],
-  startTime: '09:00',
-  endTime: '18:00',
+  week: WEEK.map((day) => ({ day, open: day !== 'SUNDAY', startTime: '09:00', endTime: '18:00' })),
   breakStart: '12:00',
   breakEnd: '13:00',
 };
@@ -55,17 +53,20 @@ interface Span {
 }
 
 class AgendaService {
-  async getHours(businessId: string): Promise<HoursInput> {
+  async getHours(businessId: string): Promise<HoursInput & { saved: boolean }> {
     const rows = await prisma.workingHours.findMany({ where: { businessId, professionalId: null } });
-    if (!rows.length) return DEFAULT_HOURS;
-    const open = rows.filter((r) => r.isActive);
-    const sample = open[0] ?? rows[0];
+    if (!rows.length) return { ...DEFAULT_HOURS, saved: false };
+    const sample = rows.find((r) => r.isActive) ?? rows[0];
     return {
-      days: open.map((r) => r.dayOfWeek as Day),
-      startTime: sample.startTime,
-      endTime: sample.endTime,
+      week: DEFAULT_HOURS.week.map((base) => {
+        const row = rows.find((r) => r.dayOfWeek === base.day);
+        return row
+          ? { day: base.day, open: row.isActive, startTime: row.startTime, endTime: row.endTime }
+          : { ...base, open: false };
+      }),
       breakStart: sample.breakStart ?? null,
       breakEnd: sample.breakEnd ?? null,
+      saved: true,
     };
   }
 
@@ -75,17 +76,16 @@ class AgendaService {
       where: { businessId, role: { in: [...MEMBER_ROLES] } },
       select: { id: true },
     });
-    const week: Day[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
     const rows = [null, ...members.map((m) => m.id)].flatMap((professionalId) =>
-      week.map((dayOfWeek) => ({
+      data.week.map((d) => ({
         businessId,
         professionalId,
-        dayOfWeek,
-        startTime: data.startTime,
-        endTime: data.endTime,
+        dayOfWeek: d.day,
+        startTime: d.startTime,
+        endTime: d.endTime,
         breakStart: data.breakStart,
         breakEnd: data.breakEnd,
-        isActive: data.days.includes(dayOfWeek),
+        isActive: d.open,
       }))
     );
     await prisma.$transaction(async (tx) => {
@@ -96,14 +96,15 @@ class AgendaService {
   }
 
   private async dayHours(businessId: string, date: string) {
-    const hours = await this.getHours(businessId);
+    const { week, breakStart, breakEnd } = await this.getHours(businessId);
+    const today = week.find((d) => d.day === weekday(date))!;
     return {
-      open: hours.days.includes(weekday(date)),
-      openDays: hours.days,
-      startTime: hours.startTime,
-      endTime: hours.endTime,
-      breakStart: hours.breakStart,
-      breakEnd: hours.breakEnd,
+      open: today.open,
+      openDays: week.filter((d) => d.open).map((d) => d.day),
+      startTime: today.startTime,
+      endTime: today.endTime,
+      breakStart,
+      breakEnd,
     };
   }
 
