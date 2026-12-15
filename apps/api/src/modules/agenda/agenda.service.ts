@@ -6,6 +6,7 @@ import { appointmentScope, requireClient, requireProfessional } from '../../comm
 import { WALKIN_NAME, WALKIN_PHONE } from '../../common/walkin';
 import { clientsService } from '../clients/clients.service';
 import { at, clock, dateOf, Day, minutes, timeOf, weekday } from './agenda.time';
+import { notifyChange } from '../messages/notify';
 
 type Tx = Prisma.TransactionClient;
 
@@ -338,7 +339,7 @@ class AgendaService {
     return created.id;
   }
 
-  /** A agenda não envia mensagem: os avisos entram junto com o WhatsApp. */
+  /** A agenda não envia nada: quem cuida das mensagens é o módulo do WhatsApp. */
   async create(businessId: string, data: AppointmentInput, only?: string) {
     this.own(data.professionalId, only);
     await this.requireActive(businessId, data.professionalId);
@@ -430,6 +431,7 @@ class AgendaService {
         },
       });
     });
+    if (moved) await notifyChange(businessId, id, 'rescheduled');
     return { id };
   }
 
@@ -470,6 +472,7 @@ class AgendaService {
     if (data.status === 'COMPLETED' || previous === 'COMPLETED') {
       await clientsService.updateStats(current.clientId, businessId);
     }
+    if (data.status === 'CANCELLED') await notifyChange(businessId, id, 'cancelled');
     return { id, status: data.status };
   }
 

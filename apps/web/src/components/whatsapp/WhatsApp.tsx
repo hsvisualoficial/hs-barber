@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { telefone as mascara } from '@/lib/formatos';
 import base from '../clientes/Clientes.module.css';
 import { chamar, Gaveta, useAviso } from '../cadastro/comum';
 import estilos from './WhatsApp.module.css';
@@ -18,6 +19,7 @@ interface Modelo {
   offsets: number[];
   content: string;
   defaultContent: string;
+  phone?: string;
 }
 interface Envio {
   id: string;
@@ -55,6 +57,11 @@ const rotuloTempo = (min: number) =>
 
 function quando(m: Modelo) {
   if (m.kind === 'booking') return 'Na hora em que o horário é marcado';
+  if (m.kind === 'rescheduled') return 'Quando você muda o dia ou a hora';
+  if (m.kind === 'cancelled') return 'Quando você cancela o horário';
+  if (m.kind === 'owner') {
+    return m.phone ? `Para ${telefone(m.phone)}, quando o cliente cancela pelo link` : 'Quando o cliente cancela pelo link';
+  }
   if (m.kind === 'birthday') return 'No dia, às 9h';
   const antes = `${rotuloTempo(m.offsetMinutes ?? 0)} antes`;
   return m.kind === 'confirm' ? `${antes}, com link para confirmar ou cancelar` : `${antes} do horário`;
@@ -184,11 +191,11 @@ export default function WhatsApp() {
     setOcupado(true);
     setErroGaveta('');
     try {
-      const { kind, active, offsetMinutes, content } = editando;
+      const { kind, active, offsetMinutes, content, phone } = editando;
       setModelos(
         await chamar<Modelo[]>(`/api/messages/templates/${kind}`, {
           method: 'PUT',
-          body: JSON.stringify({ active, offsetMinutes, content }),
+          body: JSON.stringify({ active, offsetMinutes, content, phone }),
         })
       );
       setEditando(null);
@@ -418,6 +425,20 @@ export default function WhatsApp() {
               </button>
             </div>
           </div>
+          {editando.kind === 'owner' && (
+            <div className={estilos.grupo}>
+              <span>Número que recebe o aviso</span>
+              <input
+                className={estilos.campo}
+                aria-label="Número que recebe o aviso"
+                inputMode="tel"
+                placeholder="(11) 99999-9999"
+                value={mascara(editando.phone ?? '')}
+                onChange={(e) => setEditando({ ...editando, phone: mascara(e.target.value) })}
+              />
+              <small>Use um número diferente do conectado: mensagem para você mesmo não toca.</small>
+            </div>
+          )}
           {editando.offsets.length > 0 && (
             <div className={estilos.grupo}>
               <span>Enviar antes do horário</span>
@@ -446,7 +467,7 @@ export default function WhatsApp() {
               onChange={(e) => setEditando({ ...editando, content: e.target.value })}
             />
             <div className={estilos.variaveis}>
-              {[...VARIAVEIS, ...(editando.kind === 'confirm' ? [['link', 'Link'] as [string, string]] : [])]
+              {[...VARIAVEIS, ...(['booking', 'confirm', 'reminder', 'rescheduled'].includes(editando.kind) ? [['link', 'Link'] as [string, string]] : [])]
                 .filter(([k]) => editando.kind !== 'birthday' || k === 'nome' || k === 'empresa')
                 .map(([chave, nome]) => (
                   <button key={chave} type="button" onClick={() => inserir(chave)}>
@@ -456,7 +477,7 @@ export default function WhatsApp() {
             </div>
           </div>
           <div className={estilos.grupo}>
-            <span>Como o cliente recebe</span>
+            <span>{editando.kind === 'owner' ? 'Como você recebe' : 'Como o cliente recebe'}</span>
             <div className={estilos.conversa}>
               <div className={estilos.balao}>
                 {negrito(editando.content.replace(/\{(\w+)\}/g, (t, k) => EXEMPLO[k] ?? t))}

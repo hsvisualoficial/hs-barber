@@ -13,6 +13,9 @@ const HORIZON = 8 * 24 * 60 * MIN;
 /** Quanto uma mensagem pode atrasar e ainda fazer sentido. */
 export const LATE = 120 * MIN;
 
+/** Avisos de um horário que foi cancelado: só valem enquanto ele segue cancelado. */
+const AFTER_CANCEL: Kind[] = ['cancelled', 'owner'];
+
 export const keyOf = (kind: Kind, appointmentId: string, start: Date) => `${kind}:${appointmentId}:${start.getTime()}`;
 
 interface Booked {
@@ -70,7 +73,9 @@ export async function plan(businessId: string, connectedAt: Date, now = new Date
     if (!templates[kind]?.active) return true;
     if (!m.appointmentId) return false;
     const a = current.find((c) => c.id === m.appointmentId);
-    if (!a || m.dedupeKey !== keyOf(kind, a.id, a.startTime)) return true;
+    // Os avisos de mudança levam um número a mais no fim da chave.
+    if (!a || !m.dedupeKey.startsWith(keyOf(kind, a.id, a.startTime))) return true;
+    if (AFTER_CANCEL.includes(kind)) return a.status !== 'CANCELLED';
     if (!(open as readonly string[]).includes(a.status)) return true;
     return kind === 'confirm' && a.status !== 'PENDING';
   });
@@ -91,10 +96,21 @@ export async function plan(businessId: string, connectedAt: Date, now = new Date
       client: { select: { phone: true, blocked: true } },
     },
   });
+  // Quem já vai receber o aviso de remarcação não precisa de outra "reserva feita".
+  const moved = new Set(
+    (
+      await prisma.outboxMessage.findMany({
+        where: { businessId, kind: 'rescheduled', appointmentId: { in: appointments.map((a) => a.id) } },
+        select: { appointmentId: true },
+      })
+    ).map((m) => m.appointmentId)
+  );
   const rows = appointments
     .filter((a) => a.client.phone !== WALKIN_PHONE && !a.client.blocked)
     .flatMap((a) =>
-      dueFor(a, templates, connectedAt, now).map((d) => ({
+      dueFor(a, templates, connectedAt, now)
+        .filter((d) => d.kind !== 'booking' || !moved.has(a.id))
+        .map((d) => ({
         businessId,
         clientId: a.clientId,
         appointmentId: a.id,

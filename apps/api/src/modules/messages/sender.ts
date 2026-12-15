@@ -17,14 +17,17 @@ export async function textFor(
 ): Promise<{ text: string; phone: string; name: string } | { error: string }> {
   const { businessId } = message;
   const [business, client] = await Promise.all([
-    prisma.business.findUnique({ where: { id: businessId }, select: { name: true } }),
+    prisma.business.findUnique({ where: { id: businessId }, select: { name: true, alertPhone: true } }),
     prisma.client.findFirst({ where: { id: message.clientId, businessId }, select: { name: true, phone: true, blocked: true } }),
   ]);
   if (!business || !client) return { error: 'Cliente não encontrado' };
-  if (client.blocked) return { error: 'Cliente bloqueado' };
+  const toOwner = message.kind === 'owner';
+  if (toOwner && !business.alertPhone) return { error: 'Falta informar o número que recebe o aviso' };
+  if (!toOwner && client.blocked) return { error: 'Cliente bloqueado' };
 
   const values: Record<string, string> = {
-    nome: client.name.trim().split(/\s+/)[0],
+    // O dono precisa saber quem é: vai o nome inteiro.
+    nome: toOwner ? client.name.trim() : client.name.trim().split(/\s+/)[0],
     empresa: business.name,
   };
   if (message.appointmentId) {
@@ -44,7 +47,8 @@ export async function textFor(
       if (!values.link) return { error: 'O endereço do site não está configurado no servidor' };
     }
   }
-  return { text: render(template.content, values), phone: client.phone, name: client.name };
+  const phone = toOwner ? business.alertPhone! : client.phone;
+  return { text: render(template.content, values), phone, name: client.name };
 }
 
 async function sendDue(businessId: string, instance: string, state: ConnectionState, now: Date) {

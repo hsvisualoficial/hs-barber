@@ -1,7 +1,7 @@
 /** As mensagens automáticas, com o texto que já vem pronto. */
 import { prisma } from '../../config';
 
-export const KINDS = ['booking', 'confirm', 'reminder', 'birthday'] as const;
+export const KINDS = ['booking', 'confirm', 'reminder', 'rescheduled', 'cancelled', 'birthday', 'owner'] as const;
 export type Kind = (typeof KINDS)[number];
 
 const DAY = 1440;
@@ -31,12 +31,37 @@ export const DEFAULTS: Record<Kind, { name: string; active: boolean; offset: num
     content:
       'Olá, {nome}! 👋\n\nSeu horário é *hoje às {hora}*.\n\n✂️ {servico} com {profissional}\n\nAté já!\n\n*{empresa}*',
   },
+  rescheduled: {
+    name: 'Horário remarcado',
+    active: true,
+    offset: null,
+    offsets: [],
+    content:
+      'Olá, {nome}! 👋\n\nSeu horário foi *remarcado*.\n\n📅 Agora é {data} às *{hora}*\n\n✂️ {servico} com {profissional}\n\n*{empresa}*',
+  },
+  cancelled: {
+    name: 'Horário cancelado',
+    active: true,
+    offset: null,
+    offsets: [],
+    content:
+      'Olá, {nome}.\n\nSeu horário de *{data} às {hora}* foi *cancelado*.\n\n✂️ {servico} com {profissional}\n\nPara marcar de novo, é só chamar aqui.\n\n*{empresa}*',
+  },
   birthday: {
     name: 'Aniversário',
     active: false,
     offset: null,
     offsets: [],
     content: 'Parabéns, {nome}! 🎉\n\nHoje o dia é seu.\n\nUm abraço de toda a equipe da *{empresa}*.',
+  },
+  // Vai para o número do estabelecimento, não para o cliente.
+  owner: {
+    name: 'Aviso para você',
+    active: false,
+    offset: null,
+    offsets: [],
+    content:
+      '⚠️ *Horário cancelado pelo cliente*\n\n👤 {nome}\n\n📅 {data} às *{hora}*\n\n✂️ {servico} com {profissional}',
   },
 };
 

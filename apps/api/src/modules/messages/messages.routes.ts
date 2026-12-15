@@ -6,6 +6,7 @@ import { AppError } from '../../common/errors';
 import { dateOf, timeOf } from '../agenda/agenda.time';
 import { connector } from './connector';
 import { idOfToken, tokenMatches } from './link';
+import { notifyChange } from './notify';
 import { plan } from './planner';
 import { remember, textFor } from './sender';
 import { DEFAULTS, KINDS, Kind, templatesOf, typeOf } from './templates';
@@ -74,7 +75,9 @@ router.delete('/connection', handle(async (req) => {
 
 async function listTemplates(businessId: string) {
   const saved = await templatesOf(businessId);
+  const business = await prisma.business.findUnique({ where: { id: businessId }, select: { alertPhone: true } });
   return KINDS.map((kind) => ({
+    ...(kind === 'owner' && { phone: business?.alertPhone ?? '' }),
     kind,
     name: DEFAULTS[kind].name,
     active: saved[kind].active,
@@ -91,6 +94,7 @@ const templateSchema = z.object({
   active: z.boolean(),
   offsetMinutes: z.number().int().nullable().optional(),
   content: z.string().trim().min(1, 'Escreva a mensagem').max(1000, 'A mensagem passou de 1000 letras'),
+  phone: z.string().max(30).optional(),
 });
 
 router.put('/templates/:kind', handle(async (req) => {
@@ -106,6 +110,12 @@ router.put('/templates/:kind', handle(async (req) => {
   }
   if (base.offsets.length && !base.offsets.includes(data.offsetMinutes ?? -1)) {
     throw new AppError('Escolha quando a mensagem deve sair', 400);
+  }
+  if (kind === 'owner' && data.phone !== undefined) {
+    const digits = data.phone.replace(/\D/g, '');
+    if (digits && (digits.length < 10 || digits.length > 13)) throw new AppError('Confira o número, com DDD', 400);
+    if (!digits && data.active) throw new AppError('Informe o número que recebe o aviso', 400);
+    await prisma.business.update({ where: { id: businessId }, data: { alertPhone: digits || null } });
   }
   const before = (await templatesOf(businessId))[kind];
   const values = {
@@ -234,6 +244,7 @@ publicRouter.post('/confirm/:token', handle(async (req) => {
         : { status: 'CANCELLED', cancellationReason: 'Cancelado pelo cliente no link' },
   });
   if (!count) throw new AppError('Este horário não pode mais ser alterado por aqui.', 409);
+  if (action === 'cancel') await notifyChange(a.businessId, a.id, 'owner');
   return view(await linked(req.params.token));
 }));
 
