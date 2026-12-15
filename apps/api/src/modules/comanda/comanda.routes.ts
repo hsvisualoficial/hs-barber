@@ -16,6 +16,7 @@ const pay = z.object({
     .array(z.object({ formId: id, amount: z.number().positive().max(1_000_000), cashGiven: z.number().positive().max(1_000_000).optional() }))
     .min(1)
     .max(4),
+  receipt: z.boolean().optional(),
 });
 const form = z.object({
   name: z.string().trim().min(2, 'Dê um nome').max(30),
@@ -69,7 +70,10 @@ router.post('/:id/items', run((b, req, v) => comandaService.addItem(b, id.parse(
 router.delete('/:id/items/:itemId', run((b, req, v) => comandaService.removeItem(b, id.parse(req.params.id), v, id.parse(req.params.itemId))));
 router.put('/:id/discount', run((b, req, v) =>
   comandaService.setDiscount(b, id.parse(req.params.id), v, z.object({ value: z.number().min(0).max(1_000_000) }).parse(req.body).value)));
-router.post('/:id/pay', run((b, req, v) => comandaService.pay(b, id.parse(req.params.id), v, pay.parse(req.body).payments)));
+router.post('/:id/pay', run((b, req, v) => {
+  const body = pay.parse(req.body);
+  return comandaService.pay(b, id.parse(req.params.id), v, body.payments, body.receipt === true);
+}));
 router.post('/:id/return', run((b, req, v) =>
   comandaService.markReturn(b, id.parse(req.params.id), v, z.object({ days: z.number().int().min(1).max(365) }).parse(req.body).days)));
 router.post('/:id/receipt', run((b, req, v) => comandaService.sendReceipt(b, id.parse(req.params.id), v)));

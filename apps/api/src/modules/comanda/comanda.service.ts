@@ -7,6 +7,7 @@ import { assertNotBlocked } from '../../common/blocked';
 import { WALKIN_NAME, WALKIN_PHONE } from '../../common/walkin';
 import { agendaService } from '../agenda/agenda.service';
 import { clientsService } from '../clients/clients.service';
+import { bookingUrl } from '../booking/config';
 
 const cents = (v: unknown) => Math.round(Number(v) * 100);
 const money = (c: number) => c / 100;
@@ -378,7 +379,8 @@ class ComandaService {
   // ---------- receber ----------
   async pay(
     businessId: string, id: string, viewer: Viewer,
-    parts: Array<{ formId: string; amount: number; cashGiven?: number }>
+    parts: Array<{ formId: string; amount: number; cashGiven?: number }>,
+    receipt = false
   ) {
     const c = await this.openOne(businessId, id, viewer);
     if (!c.items.length) throw new AppError('A comanda está vazia', 400);
@@ -482,6 +484,8 @@ class ComandaService {
 
     if (c.appointmentId && appt && appt.status !== 'COMPLETED') await agendaService.setStatus(businessId, c.appointmentId, { status: 'COMPLETED' });
     else await clientsService.updateStats(c.clientId, businessId);
+    // Recibo automático: se não der para mandar (sem WhatsApp, bloqueado), o pagamento continua valendo.
+    if (receipt) await this.sendReceipt(businessId, id, viewer).catch(() => undefined);
     return this.view(businessId, id, viewer);
   }
 
@@ -497,13 +501,14 @@ class ComandaService {
     const c = await this.load(businessId, id, viewer);
     if (c.status !== 'PAID') throw new AppError('A comanda ainda não foi paga', 409);
     const [business, client, appt] = await Promise.all([
-      prisma.business.findUnique({ where: { id: businessId }, select: { name: true } }),
+      prisma.business.findUnique({ where: { id: businessId }, select: { name: true, slug: true, status: true, settings: true } }),
       prisma.client.findFirst({ where: { id: c.clientId, businessId }, select: { name: true, phone: true, blocked: true } }),
       c.appointmentId ? prisma.appointment.findFirst({ where: { id: c.appointmentId, businessId }, select: { walkInName: true } }) : null,
     ]);
     if (!client || appt?.walkInName || client.phone === WALKIN_PHONE) throw new AppError('Este cliente não tem WhatsApp cadastrado', 409);
     if (client.blocked) throw new AppError('Cliente bloqueado', 409);
     const paid = c.payments.map((p) => `${p.formName} ${brl(cents(p.amount))}`).join(' · ');
+    const link = business ? bookingUrl(business) : '';
     const text = [
       `🧾 *Recibo · ${business?.name ?? ''}*`,
       `👤 ${client.name.split(' ')[0]}`,
@@ -512,6 +517,7 @@ class ComandaService {
       `💰 Total *${brl(cents(c.total))}*`,
       `💳 ${paid}`,
       'Obrigado pela visita! 🙏',
+      ...(link ? [`📅 *Marque seu próximo horário:*\n${link}`] : []),
     ].join('\n\n');
     await prisma.outboxMessage.createMany({
       data: [{

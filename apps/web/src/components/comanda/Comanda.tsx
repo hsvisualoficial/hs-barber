@@ -77,6 +77,7 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
   const [desconto, setDesconto] = useState(0);
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [recibo, setRecibo] = useState(false);
+  const [reciboAuto, setReciboAuto] = useState(true);
 
   useEffect(() => {
     Promise.all([
@@ -171,7 +172,9 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
         amount: l.valor,
         ...(formaDe(l)?.kind === 'CASH' && l.deu >= l.valor && l.deu > 0 ? { cashGiven: l.deu } : {}),
       }));
-      setC(await chamar<Visao>(`/api/comandas/${c.id}/pay`, { method: 'POST', body: JSON.stringify({ payments: pagamentos }) }));
+      const mandar = reciboAuto && c.client.hasPhone;
+      setC(await chamar<Visao>(`/api/comandas/${c.id}/pay`, { method: 'POST', body: JSON.stringify({ payments: pagamentos, receipt: mandar }) }));
+      if (mandar) setRecibo(true);
     });
   const enviarRecibo = () =>
     rodar(async () => {
@@ -374,6 +377,12 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
                       Desconto
                     </button>
                   </div>
+
+                  {c.client.hasPhone && (
+                    <button type="button" className={`${estilos.bt} ${estilos.mais} ${reciboAuto ? estilos.ligado : ''}`} aria-pressed={reciboAuto} onClick={() => setReciboAuto((v) => !v)}>
+                      {reciboAuto ? '✓ Recibo e link no WhatsApp ao receber' : 'Não enviar recibo no WhatsApp'}
+                    </button>
+                  )}
 
                   {painel === 'desconto' && (
                     <div className={estilos.mais}>
