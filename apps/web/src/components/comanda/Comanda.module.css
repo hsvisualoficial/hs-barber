@@ -27,6 +27,10 @@
 .grade { display: grid; gap: 8px; }
 .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1024px) { .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.totais { margin-top: 10px; }
+.parte + .parte { margin-top: 14px; padding-top: 14px; border-top: 1px solid #f1eded; }
 .mais { margin-top: 10px; }
 
 .bt { display: flex; align-items: center; justify-content: center; width: 100%; height: 48px; padding: 0 8px; border: 1px solid #dcd8d8; border-radius: 12px; background: #fff; font: inherit; font-size: 14px; font-weight: 700; color: #1f1d1d; text-align: center; cursor: pointer; }
@@ -62,12 +66,6 @@
 .rodape { display: grid; gap: 10px; padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #ece8e8; }
 .rodape > * { max-width: 528px; width: 100%; margin: 0 auto; }
 .receberPc { display: none; }
-
-/* Celular: um passo por vez. */
-@media (max-width: 1023px) {
-  .tela[data-passo='pagamento'] .colConta { display: none; }
-  .tela[data-passo='conta'] .colPagamento { display: none; }
-}
 
 @media (min-width: 1024px) {
   .tela { position: static; background: transparent; max-width: 1160px; margin: 0 auto; }
