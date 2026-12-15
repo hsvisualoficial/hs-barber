@@ -8,6 +8,7 @@ import { WALKIN_NAME, WALKIN_PHONE } from '../../common/walkin';
 import { agendaService } from '../agenda/agenda.service';
 import { clientsService } from '../clients/clients.service';
 import { bookingUrl } from '../booking/config';
+import { brDay } from './caixa.service';
 
 const cents = (v: unknown) => Math.round(Number(v) * 100);
 const money = (c: number) => c / 100;
@@ -520,8 +521,7 @@ class ComandaService {
       await tx.comanda.updateMany({ where: { id, businessId }, data: { paymentId: payment.id } });
 
       // Caixa do dia: só entra o que é dinheiro de verdade (assinatura e cortesia não).
-      const day = new Date();
-      day.setHours(0, 0, 0, 0);
+      const day = brDay();
       const perField: Record<string, number> = {};
       for (const l of cashLines) {
         const field = CASH_FIELD[METHOD[l.f.kind]];
@@ -561,8 +561,7 @@ class ComandaService {
     if (c.status !== 'PAID') throw new AppError('Só dá para estornar uma conta já paga', 409);
     const pay = c.paymentId ? await prisma.payment.findFirst({ where: { id: c.paymentId, businessId } }) : null;
     if (pay?.commissionPayoutId) throw new AppError('A comissão deste pagamento já foi repassada ao profissional. Não dá para estornar', 409);
-    const day = new Date(c.paidAt ?? c.updatedAt);
-    day.setHours(0, 0, 0, 0);
+    const day = brDay(new Date(c.paidAt ?? c.updatedAt));
     const reg = await prisma.cashRegister.findFirst({ where: { businessId, date: day } });
     if (reg?.isClosed) throw new AppError('O caixa daquele dia já foi fechado. Não dá para estornar', 409);
 

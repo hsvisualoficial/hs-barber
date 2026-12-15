@@ -7,6 +7,7 @@ import { dinheiroDe } from '@/lib/formatos';
 import { usePapel } from '@/lib/papel';
 import type { Forma } from './Comanda';
 import { VendaRapida } from './VendaRapida';
+import type { VisaoCaixa } from './Caixa';
 import estilos from './Comanda.module.css';
 
 interface Linha { id: string; status?: string; appointmentId: string | null; quick?: boolean; client: string; summary: string; total: number; startTime: string; paidAt: string | null }
@@ -22,6 +23,7 @@ export function Comandas() {
   const [entra, setEntra] = useState(true);
   const [erro, setErro] = useState('');
   const [rapida, setRapida] = useState(false);
+  const [caixa, setCaixa] = useState<VisaoCaixa | null>(null);
 
   const carregar = useCallback(() => {
     setLinhas(null);
@@ -34,6 +36,11 @@ export function Comandas() {
     chamar<Forma[]>('/api/comandas/forms?all=1').then(setFormas).catch((e: Error) => setErro(e.message));
   }, [colaborador]);
   useEffect(carregarFormas, [carregarFormas]);
+
+  useEffect(() => {
+    if (colaborador) return;
+    chamar<VisaoCaixa>('/api/comandas/cash').then(setCaixa).catch(() => setCaixa(null));
+  }, [colaborador]);
 
   const guardar = async (acao: () => Promise<unknown>) => {
     setErro('');
@@ -48,6 +55,15 @@ export function Comandas() {
   return (
     <div className={estilos.pagina}>
       <h1>Pagamentos</h1>
+      {!colaborador && caixa && (
+        <Link href="/comandas/caixa" className={estilos.cartao} style={{ maxWidth: 640 }}>
+          <span className={estilos.nome}>
+            <strong>Caixa de hoje</strong>
+            <small>{caixa.closed ? 'Fechado' : caixa.opened ? 'Aberto' : 'Ainda não aberto'} · na gaveta R$ {dinheiroDe(caixa.cash.expected)}</small>
+          </span>
+          <b>{!caixa.opened && !caixa.closed ? 'Abrir' : 'Ver'}</b>
+        </Link>
+      )}
       {rapida && <VendaRapida colaborador={colaborador} aoFechar={() => setRapida(false)} />}
       {erro && <p className={estilos.erro} role="alert">{erro}</p>}
       <div className={estilos.abas}>

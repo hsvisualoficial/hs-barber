@@ -118,6 +118,7 @@ model Business {
   payments        Payment[]
   commissionConfigs CommissionConfig[]
   cashRegisters   CashRegister[]
+  cashMovements   CashMovement[]
   campaigns       Campaign[]
   clientRatings   ClientRating[]
 
@@ -871,6 +872,13 @@ model CashRegister {
   // Notes
   notes          String?
 
+  // Caixa do dia: troco inicial e conferência do dinheiro na gaveta
+  openingAmount  Decimal? @db.Decimal(10, 2)
+  openedAt       DateTime?
+  openedById     String?
+  countedCash    Decimal? @db.Decimal(10, 2)
+  cashDifference Decimal? @db.Decimal(10, 2)
+
   // Timestamps
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -883,6 +891,28 @@ model CashRegister {
   @@index([businessId])
   @@index([businessId, date])
   @@map("cash_registers")
+}
+
+enum CashMovementType {
+  SANGRIA
+  SUPRIMENTO
+}
+
+/// Dinheiro que saiu (sangria) ou entrou (suprimento) da gaveta do caixa no dia.
+model CashMovement {
+  id         String           @id @default(cuid())
+  businessId String
+  date       DateTime         @db.Date
+  type       CashMovementType
+  amount     Decimal          @db.Decimal(10, 2)
+  reason     String
+  userId     String?
+  createdAt  DateTime         @default(now())
+
+  business   Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, date])
+  @@map("cash_movements")
 }
 
 // ============================================

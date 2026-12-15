@@ -4,6 +4,7 @@ import { ownerOnly } from '../../common/owner';
 import { isStaff } from '../../common/staff';
 import { isDate } from '../agenda/agenda.time';
 import { comandaService, Viewer } from './comanda.service';
+import { caixaService } from './caixa.service';
 
 const id = z.string().cuid();
 const preco = z.number().min(0.01).max(1_000_000);
@@ -58,6 +59,22 @@ router.post('/forms', run(async (b, req) => { ownerOnly(req); return comandaServ
 router.put('/forms/:id', run(async (b, req) => { ownerOnly(req); return comandaService.changeForm(b, id.parse(req.params.id), formChange.parse(req.body)); }));
 
 router.get('/catalog', run((b) => comandaService.catalog(b)));
+// Caixa do dia (só dono/gestor). Fica antes de "/:id" para não ser confundido com uma conta.
+const valor = z.number().min(0).max(1_000_000);
+router.get('/cash', run(async (b, req) => { ownerOnly(req); const d = req.query.date; return caixaService.view(b, typeof d === 'string' && isDate(d) ? d : undefined); }));
+router.post('/cash/open', run(async (b, req) => { ownerOnly(req); return caixaService.open(b, req.user!.userId, z.object({ opening: valor }).parse(req.body).opening); }, 201));
+router.post('/cash/move', run(async (b, req) => {
+  ownerOnly(req);
+  const m = z.object({ type: z.enum(['SANGRIA', 'SUPRIMENTO']), amount: valor.refine((n) => n > 0, 'Informe o valor'), reason: z.string().trim().min(2).max(60) }).parse(req.body);
+  return caixaService.move(b, req.user!.userId, m.type, m.amount, m.reason);
+}, 201));
+router.delete('/cash/move/:id', run(async (b, req) => { ownerOnly(req); return caixaService.removeMove(b, id.parse(req.params.id)); }));
+router.post('/cash/close', run(async (b, req) => {
+  ownerOnly(req);
+  const m = z.object({ counted: valor, notes: z.string().trim().max(200).optional() }).parse(req.body);
+  return caixaService.close(b, req.user!.userId, m.counted, m.notes);
+}));
+router.post('/cash/reopen', run(async (b, req) => { ownerOnly(req); return caixaService.reopen(b); }));
 router.get('/', run((b, req, v) => {
   const status = req.query.status === 'PAID' ? 'PAID' : req.query.status === 'ALL' ? 'ALL' : 'OPEN';
   const date = typeof req.query.date === 'string' && isDate(req.query.date) ? req.query.date : undefined;
