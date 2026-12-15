@@ -67,3 +67,13 @@ span.grande { font-size: 26px; }
 .rodape button, .rodape a { display: flex; align-items: center; justify-content: center; height: 54px; box-sizing: border-box; border: 1px solid #dcd8d8; border-radius: 12px; background: #fff; color: #1f1d1d; font: inherit; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer; }
 .rodape button.principal { border-color: #b30f1b; background: #b30f1b; color: #fff; }
 .rodape button:disabled { opacity: 0.45; cursor: default; }
+
+/* Três botões no fim: dois lado a lado e "Finalizar" na largura toda. */
+.rodape.tres { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rodape .inteiro { grid-column: 1 / -1; }
+
+.fim { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; }
+.fim > p { max-width: 300px; line-height: 1.5; }
+.certo { display: flex; align-items: center; justify-content: center; width: 88px; height: 88px; border-radius: 50%; background: #e7f4ec; color: #14633a; font-size: 40px; font-weight: 700; }
+.extras { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; width: 100%; margin-top: 8px; }
+.extras button, .extras a { display: flex; align-items: center; justify-content: center; height: 54px; box-sizing: border-box; border: 1px solid #dcd8d8; border-radius: 12px; background: #fff; color: #1f1d1d; font: inherit; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer; }

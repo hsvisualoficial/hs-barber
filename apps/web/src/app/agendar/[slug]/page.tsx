@@ -24,7 +24,7 @@ interface Marcado {
   manage: string | null;
 }
 
-type Passo = 'servico' | 'quem' | 'quando' | 'dados' | 'pronto';
+type Passo = 'servico' | 'quem' | 'quando' | 'dados' | 'pronto' | 'fim';
 
 const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const diaDaSemana = (data: string) => SEMANA[new Date(`${data}T12:00:00Z`).getUTCDay()];
@@ -55,6 +55,38 @@ async function chamar<T>(url: string, corpo?: unknown): Promise<T> {
   return json.data as T;
 }
 
+/** Arquivo de agenda (.ics) que o celular abre no calendário. Horário de Brasília. */
+function salvarNaAgenda(titulo: string, local: string, data: string, hora: string, minutos: number) {
+  const utc = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const inicio = new Date(`${data}T${hora}:00-03:00`);
+  const texto = (t: string) => t.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n');
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//HS Barber//Agendamento//PT-BR',
+    'BEGIN:VEVENT',
+    `UID:${inicio.getTime()}-${Math.random().toString(36).slice(2)}@hsbarber`,
+    `DTSTAMP:${utc(new Date())}`,
+    `DTSTART:${utc(inicio)}`,
+    `DTEND:${utc(new Date(inicio.getTime() + minutos * 60000))}`,
+    `SUMMARY:${texto(titulo)}`,
+    `LOCATION:${texto(local)}`,
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    'DESCRIPTION:Lembrete',
+    'TRIGGER:-PT1H',
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'meu-horario.ics';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
 /** Foto redonda; sem foto, as iniciais. */
 function Foto({ nome, foto, grande }: { nome: string; foto: string | null; grande?: boolean }) {
   const classe = `${estilos.foto} ${grande ? estilos.grande : ''}`;
@@ -82,6 +114,8 @@ export default function Agendar() {
   const [volta, setVolta] = useState(0);
   /** Só na primeira vez: dia sem vaga pula para o próximo aberto. */
   const procurar = useRef(true);
+  /** Depois de "Finalizar", o botão voltar não reabre nada. */
+  const encerrado = useRef(false);
 
   const carregar = useCallback(async () => {
     setErro('');
@@ -101,6 +135,7 @@ export default function Agendar() {
   // O botão "voltar" do celular volta um passo, em vez de sair da página.
   useEffect(() => {
     const voltar = (e: PopStateEvent) => {
+      if (encerrado.current) return;
       setErro('');
       setPasso((e.state?.passo as Passo) ?? 'servico');
     };
@@ -196,6 +231,17 @@ export default function Agendar() {
     }
   }
 
+  function finalizar() {
+    encerrado.current = true;
+    // Em celular emprestado ou no balcão, os dados não ficam na tela.
+    setNome(nome.trim().split(/\s+/)[0]);
+    setFone('');
+    setObs('');
+    window.history.replaceState({ passo: 'fim' }, '');
+    setPasso('fim');
+    window.scrollTo(0, 0);
+  }
+
   function outro() {
     setServicos([]);
     setQuem('');
@@ -225,7 +271,8 @@ export default function Agendar() {
   const temFoto = casa.services.some((s) => s.photo);
   // O passo só existe se o anterior foi preenchido.
   const atual: Passo =
-    passo === 'pronto' && marcado ? 'pronto'
+    passo === 'fim' && marcado ? 'fim'
+    : passo === 'pronto' && marcado ? 'pronto'
     : passo === 'pronto' || !servicos.length ? 'servico'
     : passo === 'dados' && !hora ? 'quando'
     : passo;
@@ -282,7 +329,7 @@ export default function Agendar() {
         </header>
 
         <div className={estilos.corpo}>
-          {atual !== 'pronto' && (
+          {atual !== 'pronto' && atual !== 'fim' && (
             <div className={estilos.progresso} aria-label={`Passo ${numero + 1} de ${passos.length}`}>
               {passos.map((p, i) => (
                 <i key={p} className={i <= numero ? estilos.cheio : undefined} />
@@ -421,10 +468,43 @@ export default function Agendar() {
             </>
           )}
 
+          {atual === 'fim' && marcado && (
+            <div className={estilos.fim}>
+              <span className={estilos.certo} aria-hidden="true">✓</span>
+              <h1>Tudo certo, {nome}!</h1>
+              <p>
+                Seu horário é <strong>{diaDaSemana(marcado.date)}, {diaMes(marcado.date)} às {marcado.time}</strong>, com {marcado.professional.name}.
+              </p>
+              <div className={estilos.extras}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    salvarNaAgenda(
+                      `${marcado.services.join(' + ')} · ${business.name}`,
+                      business.address,
+                      marcado.date,
+                      marcado.time,
+                      escolhidos.reduce((t, s) => t + s.duration, 0)
+                    )
+                  }
+                >
+                  Salvar na agenda
+                </button>
+                {business.address && (
+                  <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.address)}`} target="_blank" rel="noreferrer">
+                    Como chegar
+                  </a>
+                )}
+              </div>
+              <p className={estilos.fraco}>Pode fechar esta página.</p>
+            </div>
+          )}
+
           {erro && <p className={estilos.ruim} role="alert">{erro}</p>}
         </div>
 
-        <footer className={estilos.rodape}>
+        {atual !== 'fim' && (
+        <footer className={`${estilos.rodape} ${atual === 'pronto' ? estilos.tres : ''}`}>
           {atual === 'servico' && (
             <button type="button" className={estilos.principal} disabled={!servicos.length || !capazes.length} onClick={() => (unico ? irParaQuando() : ir('quem'))}>
               Continuar{servicos.length ? ` · R$ ${dinheiroDe(total)}` : ''}
@@ -448,12 +528,16 @@ export default function Agendar() {
           {atual === 'pronto' && (
             <>
               {marcado?.manage && <a href={marcado.manage}>Cancelar horário</a>}
-              <button type="button" className={estilos.principal} onClick={outro}>
+              <button type="button" className={marcado?.manage ? undefined : estilos.inteiro} onClick={outro}>
                 Marcar outro
+              </button>
+              <button type="button" className={`${estilos.principal} ${estilos.inteiro}`} onClick={finalizar}>
+                Finalizar
               </button>
             </>
           )}
         </footer>
+        )}
       </div>
     </main>
   );
