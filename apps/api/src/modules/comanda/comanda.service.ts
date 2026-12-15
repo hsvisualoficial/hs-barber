@@ -384,6 +384,16 @@ class ComandaService {
           data: { currentStock: { decrement: i.quantity } },
         });
         if (!count) throw new AppError(`Estoque insuficiente de ${i.name}`, 409);
+        // Registro no histórico do estoque (aparece na tela Estoque).
+        const prod = await tx.product.findUniqueOrThrow({ where: { id: i.productId! }, select: { currentStock: true, costPrice: true } });
+        await tx.stockMovement.create({
+          data: {
+            businessId, productId: i.productId!, type: 'SALE', quantity: -i.quantity,
+            previousStock: Number(prod.currentStock) + i.quantity, newStock: Number(prod.currentStock),
+            unitCost: prod.costPrice, totalCost: Number(prod.costPrice) * i.quantity,
+            appointmentId: c.appointmentId, userId: viewer.userId, notes: 'Venda no pagamento',
+          },
+        });
       }
       const claimed = await tx.comanda.updateMany({
         where: { id, businessId, status: 'OPEN' },

@@ -14,6 +14,20 @@ function movementScope(businessId: string): Prisma.StockMovementWhereInput {
   };
 }
 
+const CATEGORIAS = ['RESALE', 'INTERNAL_USE', 'BOTH'];
+
+/** Confere o que a tela mandou antes de gravar o produto. */
+function validarProduto(d: any): string | null {
+  if (d.category !== undefined && !CATEGORIAS.includes(d.category)) return 'Tipo de produto inválido';
+  const taxa = d.commissionRate;
+  if (taxa !== undefined && taxa !== null && !(Number(taxa) >= 0 && Number(taxa) <= 100)) return 'A comissão vai de 0 a 100%';
+  for (const campo of ['costPrice', 'salePrice', 'minStock', 'initialStock']) {
+    const v = d[campo];
+    if (v !== undefined && v !== null && !(Number.isFinite(Number(v)) && Number(v) >= 0)) return 'Confira os valores informados';
+  }
+  return null;
+}
+
 // List all products
 router.get('/products', async (req: Request, res: Response) => {
   try {
@@ -83,6 +97,8 @@ router.post('/products', async (req: Request, res: Response) => {
   try {
     const businessId = req.user!.businessId;
     const data = req.body;
+    const erroProduto = validarProduto(data);
+    if (erroProduto) return res.status(400).json({ error: erroProduto });
 
     const product = await prisma.product.create({
       data: {
@@ -95,6 +111,7 @@ router.post('/products', async (req: Request, res: Response) => {
         category: data.category || 'INTERNAL_USE',
         costPrice: data.costPrice,
         salePrice: data.salePrice,
+        commissionRate: data.commissionRate ?? null,
         currentStock: data.initialStock || 0,
         minStock: data.minStock || 0,
         unit: data.unit || 'un',
@@ -131,6 +148,8 @@ router.put('/products/:id', async (req: Request, res: Response) => {
     const { businessId } = req.user!;
     const { id } = req.params;
     const data = req.body;
+    const erroProduto = validarProduto(data);
+    if (erroProduto) return res.status(400).json({ error: erroProduto });
 
     await requireReferences(businessId, { productId: id });
 
@@ -145,6 +164,7 @@ router.put('/products/:id', async (req: Request, res: Response) => {
         category: data.category,
         costPrice: data.costPrice,
         salePrice: data.salePrice,
+        commissionRate: data.commissionRate,
         minStock: data.minStock,
         unit: data.unit,
         expirationDate: data.expirationDate ? new Date(data.expirationDate) : null,
@@ -167,6 +187,9 @@ router.post('/products/:id/movement', async (req: Request, res: Response) => {
     const userId = req.user!.userId;
     const { id } = req.params;
     const { type, quantity, unitCost, notes, appointmentId } = req.body;
+    if (!['PURCHASE', 'ADJUSTMENT', 'LOSS', 'RETURN', 'EXPIRED'].includes(type) || !Number.isFinite(Number(quantity)) || Number(quantity) === 0) {
+      return res.status(400).json({ error: 'Confira o tipo e a quantidade' });
+    }
 
     const product = await prisma.product.findUnique({
       where: { id, businessId },
