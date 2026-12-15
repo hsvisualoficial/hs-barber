@@ -48,13 +48,13 @@ export function Comandas() {
   return (
     <div className={estilos.pagina}>
       <h1>Pagamentos</h1>
-      <button type="button" className={`${estilos.bt} ${estilos.primario}`} style={{ maxWidth: 480 }} onClick={() => setRapida(true)}>Vender</button>
       {rapida && <VendaRapida colaborador={colaborador} aoFechar={() => setRapida(false)} />}
       {erro && <p className={estilos.erro} role="alert">{erro}</p>}
       <div className={estilos.abas}>
-        <button type="button" className={`${estilos.bt} ${aba === 'OPEN' ? estilos.ligado : ''}`} onClick={() => setAba('OPEN')}>Abertas</button>
-        <button type="button" className={`${estilos.bt} ${aba === 'PAID' ? estilos.ligado : ''}`} onClick={() => setAba('PAID')}>Pagas</button>
-        <button type="button" className={`${estilos.bt} ${aba === 'ALL' ? estilos.ligado : ''}`} onClick={() => setAba('ALL')}>Todas</button>
+        <button type="button" className={`${estilos.bt} ${estilos.ligado}`} onClick={() => setRapida(true)}>Vender</button>
+        <button type="button" className={`${estilos.bt} ${aba === 'OPEN' ? estilos.abaAtiva : ''}`} onClick={() => setAba('OPEN')}>Abertas</button>
+        <button type="button" className={`${estilos.bt} ${aba === 'PAID' ? estilos.abaAtiva : ''}`} onClick={() => setAba('PAID')}>Pagas</button>
+        <button type="button" className={`${estilos.bt} ${aba === 'ALL' ? estilos.abaAtiva : ''}`} onClick={() => setAba('ALL')}>Todas</button>
       </div>
 
       {!linhas ? (

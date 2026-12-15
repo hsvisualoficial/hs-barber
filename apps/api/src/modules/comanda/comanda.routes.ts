@@ -77,7 +77,10 @@ router.post('/:id/pay', run((b, req, v) => {
   return comandaService.pay(b, id.parse(req.params.id), v, body.payments, body.receipt === true);
 }));
 router.post('/:id/return', run((b, req, v) =>
-  comandaService.markReturn(b, id.parse(req.params.id), v, z.object({ days: z.number().int().min(1).max(365) }).parse(req.body).days)));
+  comandaService.markReturn(b, id.parse(req.params.id), v, z.union([
+    z.object({ days: z.number().int().min(1).max(365) }),
+    z.object({ date: z.string().refine(isDate, 'Data inválida') }),
+  ]).parse(req.body))));
 router.post('/:id/refund', run((b, req, v) => comandaService.refund(b, id.parse(req.params.id), v, z.object({ reason: z.string().max(200).optional() }).parse(req.body ?? {}).reason)));
 router.post('/:id/receipt', run((b, req, v) => comandaService.sendReceipt(b, id.parse(req.params.id), v)));
 

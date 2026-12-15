@@ -364,8 +364,12 @@ class ComandaService {
     const paid = c.payments.reduce((t, p) => t + cents(p.amount), 0);
     const com = await this.commission(businessId, c.professionalId, c.items, cents(c.discount));
     const days = await this.returnDaysFor(businessId, c.items);
+    // Para remarcar o cliente: serviços da conta (os avulsos e produtos ficam de fora) e o tempo somado.
+    const svcIds = [...new Set(c.items.flatMap((i) => (i.serviceId ? [i.serviceId] : [])))];
+    const svcRows = svcIds.length ? await prisma.service.findMany({ where: { businessId, id: { in: svcIds } }, select: { id: true, duration: true } }) : [];
     return {
       id: c.id,
+      rebook: svcRows.length ? { serviceIds: svcRows.map((r) => r.id), duration: svcRows.reduce((t, r) => t + r.duration, 0) } : null,
       status: c.status,
       appointmentId: c.appointmentId,
       quick: !c.appointmentId,
@@ -622,9 +626,11 @@ class ComandaService {
   }
 
   // ---------- depois de pagar ----------
-  async markReturn(businessId: string, id: string, viewer: Viewer, days: number) {
+  async markReturn(businessId: string, id: string, viewer: Viewer, input: { days?: number; date?: string }) {
     const c = await this.load(businessId, id, viewer);
-    const at = new Date((c.paidAt ?? new Date()).getTime() + days * 86400000);
+    const at = input.date
+      ? new Date(`${input.date}T12:00:00-03:00`)
+      : new Date((c.paidAt ?? new Date()).getTime() + (input.days ?? 0) * 86400000);
     await prisma.comanda.updateMany({ where: { id, businessId }, data: { returnAt: at } });
     return this.view(businessId, id, viewer);
   }

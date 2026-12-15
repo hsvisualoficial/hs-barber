@@ -25,6 +25,7 @@ interface Visao {
   paidAt: string | null;
   returnAt: string | null;
   suggestedReturnDays: number;
+  rebook?: { serviceIds: string[]; duration: number } | null;
   commission: { services: { rate: number; amount: number }; products: { rate: number; amount: number }; total: number; business: number | null };
 }
 /** Uma forma de pagamento da conta. A última linha pega sozinha o que sobra, até a pessoa digitar nela. */
@@ -81,6 +82,11 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
   const [estornando, setEstornando] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [aviso, setAviso] = useState('');
+  const [agendando, setAgendando] = useState(false);
+  const [diaRet, setDiaRet] = useState('');
+  const [livres, setLivres] = useState<string[] | null>(null);
+  const [horaRet, setHoraRet] = useState('');
+  const [agendado, setAgendado] = useState('');
   const [nome2, setNome2] = useState('');
   const [valor2, setValor2] = useState(0);
   const [estoque2, setEstoque2] = useState(1);
@@ -98,6 +104,15 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
       .catch((e: Error) => setErro(e.message));
   }, [agendamento, venda]);
 
+  const hojeBr = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+  const proId = c?.professional?.id;
+  const duracao = c?.rebook?.duration;
+  useEffect(() => {
+    setHoraRet('');
+    if (!agendando || !diaRet || !proId || !duracao) { setLivres(null); return; }
+    setLivres(null);
+    chamar<string[]>(`/api/agenda/free?date=${diaRet}&professionalId=${proId}&duration=${duracao}`).then(setLivres).catch((e: Error) => setErro(e.message));
+  }, [agendando, diaRet, proId, duracao]);
   const rodar = useCallback(async (acao: () => Promise<void>) => {
     setOcupado(true);
     setErro('');
@@ -208,8 +223,15 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
       setRecibo(false);
       setAviso('Pagamento estornado. A conta foi reaberta: corrija e receba de novo.');
     });
-  const marcarRetorno = () =>
-    rodar(async () => setC(await chamar<Visao>(`/api/comandas/${c.id}/return`, { method: 'POST', body: JSON.stringify({ days: c.suggestedReturnDays }) })));
+  const retornoEm = (days: number) =>
+    rodar(async () => setC(await chamar<Visao>(`/api/comandas/${c!.id}/return`, { method: 'POST', body: JSON.stringify({ days }) })));
+  const agendar = () =>
+    rodar(async () => {
+      await chamar(`/api/agenda/appointments`, { method: 'POST', body: JSON.stringify({ clientId: c!.client.id, professionalId: c!.professional!.id, serviceIds: c!.rebook!.serviceIds, date: diaRet, time: horaRet }) });
+      setC(await chamar<Visao>(`/api/comandas/${c!.id}/return`, { method: 'POST', body: JSON.stringify({ date: diaRet }) }));
+      setAgendado(`Agendado para ${diaRet.split('-').reverse().slice(0, 2).join('/')} às ${horaRet}`);
+      setAgendando(false);
+    });
 
   const titulo = paga ? 'Pagamento feito' : 'Pagamento';
   const botaoReceber = (
@@ -267,11 +289,47 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
                   <button type="button" className={estilos.bt} disabled={ocupado || recibo || !c.client.hasPhone} onClick={enviarRecibo}>
                     {recibo ? 'Recibo na fila de envio ✓' : c.client.hasPhone ? 'Enviar recibo no WhatsApp' : 'Cliente sem WhatsApp'}
                   </button>
-                  <button type="button" className={estilos.bt} disabled={ocupado || !!c.returnAt || !c.client.hasPhone} onClick={marcarRetorno}>
-                    {c.returnAt ? `Retorno marcado para ${diaMes(c.returnAt)} ✓` : `Marcar o retorno (em ${c.suggestedReturnDays} dias)`}
-                  </button>
                 </div>
               </div>
+              {c.client.hasPhone && (
+                <div className={estilos.card}>
+                  <h3>Retorno do cliente</h3>
+                  {c.returnAt ? (
+                    <p className={estilos.okp}>{agendado || `Retorno marcado para ${diaMes(c.returnAt)}`} ✓</p>
+                  ) : (
+                    <>
+                      <p className={estilos.aviso}>Daqui a quantos dias ele volta? Sugerido para este serviço: {c.suggestedReturnDays} dias.</p>
+                      <div className={`${estilos.grade} ${estilos.g4} ${estilos.mais}`}>
+                        {[[3, '3 dias'], [7, '1 semana'], [15, '15 dias'], [30, '30 dias']].map(([d, nome]) => (
+                          <button type="button" key={d} className={estilos.bt} disabled={ocupado} onClick={() => retornoEm(d as number)}>{nome}</button>
+                        ))}
+                      </div>
+                      {c.rebook && c.professional && (
+                        <div className={`${estilos.grade} ${estilos.mais}`}>
+                          <button type="button" className={`${estilos.bt} ${agendando ? estilos.ligado : ''}`} onClick={() => { setAgendando(!agendando); setDiaRet(''); }}>Escolher data e hora</button>
+                        </div>
+                      )}
+                      {agendando && (
+                        <div className={estilos.painel}>
+                          <label className={estilos.campo}><span>Dia</span><input type="date" min={hojeBr} value={diaRet} onChange={(e) => setDiaRet(e.target.value)} /></label>
+                          {diaRet && livres === null && <p className={estilos.aviso}>Procurando horários…</p>}
+                          {diaRet && livres && !livres.length && <p className={estilos.aviso}>Sem horário livre nesse dia. Escolha outro.</p>}
+                          {livres && livres.length > 0 && (
+                            <div className={`${estilos.grade} ${estilos.g4}`}>
+                              {livres.map((h) => (
+                                <button type="button" key={h} className={`${estilos.bt} ${horaRet === h ? estilos.ligado : ''}`} onClick={() => setHoraRet(h)}>{h}</button>
+                              ))}
+                            </div>
+                          )}
+                          <button type="button" className={`${estilos.bt} ${estilos.primario}`} disabled={ocupado || !diaRet || !horaRet} onClick={agendar}>
+                            {diaRet && horaRet ? `Agendar ${diaRet.split('-').reverse().slice(0, 2).join('/')} às ${horaRet}` : 'Escolha o dia e o horário'}
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
               {!colaborador && (
                 <div className={estilos.card}>
                   <h3>Corrigir</h3>
@@ -336,7 +394,7 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
                     </div>
                   )}
                   {(painel === 'avulso' || painel === 'novoServico' || painel === 'novoProduto') && (
-                    <div className={estilos.lista}>
+                    <div className={estilos.painel}>
                       <p className={estilos.aviso}>
                         {painel === 'avulso' ? 'Cobrança avulsa: não mexe no estoque nem gera comissão.'
                           : painel === 'novoServico' ? 'O serviço fica salvo no cadastro e já entra nesta conta.'
