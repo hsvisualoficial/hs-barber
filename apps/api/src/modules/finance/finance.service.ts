@@ -42,9 +42,12 @@ function paymentScope(businessId: string) {
     businessId,
     professional: { businessId },
     client: { businessId },
-    appointment: appointmentScope(businessId),
     registeredBy: { businessId },
-    OR: [{ commissionPayoutId: null }, { commissionPayout: { businessId } }],
+    AND: [
+      { OR: [{ commissionPayoutId: null }, { commissionPayout: { businessId } }] },
+      // Venda rápida não tem horário na agenda.
+      { OR: [{ appointmentId: null }, { appointment: appointmentScope(businessId) }] },
+    ],
   };
 }
 

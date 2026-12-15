@@ -5,7 +5,8 @@ import { CampoDinheiro } from '@/components/CampoDinheiro';
 import base from '../clientes/Clientes.module.css';
 import estilos from './cadastro.module.css';
 import { chamarComSessao } from '@/lib/sessao';
-import { Escolhas, Gaveta, Pagina, SITUACOES, useAviso, useDados } from './comum';
+import { Foto, reduzirFoto } from '../clientes/Clientes';
+import { Escolhas, Gaveta, LinhaFoto, Pagina, SITUACOES, useAviso, useDados } from './comum';
 
 /** O estoque responde direto (sem o envelope das outras telas); aqui os dois jeitos de erro viram texto. */
 async function chamar<T = unknown>(url: string, opcoes: RequestInit = {}): Promise<T> {
@@ -38,6 +39,7 @@ interface Produto {
   currentStock: string | number;
   minStock: string | number;
   unit: string;
+  imageUrl?: string | null;
   isActive: boolean;
 }
 
@@ -62,6 +64,7 @@ interface Ficha {
   unidade: string;
   minimo: string;
   inicial: string;
+  foto: string | null;
   ativo: boolean;
 }
 
@@ -145,6 +148,7 @@ export function Estoque() {
       unidade: p?.unit ?? 'un',
       minimo: p ? String(Number(p.minStock)).replace('.', ',') : '',
       inicial: '',
+      foto: p?.imageUrl ?? null,
       ativo: p?.isActive ?? true,
     });
   };
@@ -160,6 +164,15 @@ export function Estoque() {
       setMov((m) => (m ? { ...m, historico: [] } : m));
     }
   };
+
+  // Ícone pequeno: mesmo que a imagem seja enorme, vira um quadradinho leve (112 px).
+  async function escolherFoto(arquivo: File) {
+    try {
+      mudar({ foto: await reduzirFoto(arquivo, 112, 0.72) });
+    } catch {
+      setErroGaveta('Não consegui ler essa imagem. Tente outra.');
+    }
+  }
 
   const mudar = (parte: Partial<Ficha>) => setFicha((f) => (f ? { ...f, ...parte } : f));
   const mudarMov = (parte: Partial<Mov>) => setMov((m) => (m ? { ...m, ...parte } : m));
@@ -187,6 +200,7 @@ export function Estoque() {
           salePrice: revenda ? ficha.venda : null,
           commissionRate: revenda ? comissao : null,
           unit: ficha.unidade,
+          imageUrl: ficha.foto,
           minStock: minimo,
           ...(!ficha.id && { initialStock: inicial }),
           ...(ficha.id && { isActive: ficha.ativo }),
@@ -290,14 +304,15 @@ export function Estoque() {
             {visiveis.map((p) => (
               <li key={p.id}>
                 <div className={estilos.linha}>
+                  <Foto nome={p.name} foto={p.imageUrl} />
                   <div className={`${estilos.texto} ${estilos.cresce}`}>
                     <strong>{p.name}</strong>
                     <span>
-                      {NOME_TIPO[p.category]}
-                      {p.salePrice ? ` · venda ${reais(p.salePrice)}` : ''}
+                      {p.category === 'BOTH' ? 'Os dois' : NOME_TIPO[p.category]}
+                      {p.salePrice ? ` · ${reais(p.salePrice)}` : ''}
                     </span>
                     <span>
-                      {numero(p.currentStock)} {p.unit} em estoque · custo {reais(p.costPrice)}
+                      {numero(p.currentStock)} {p.unit} em estoque
                     </span>
                   </div>
                   {p.isActive ? <Estado p={p} /> : <span className={estilos.inativo}>Inativo</span>}
@@ -323,12 +338,15 @@ export function Estoque() {
                 {visiveis.map((p) => (
                   <tr key={p.id}>
                     <th scope="row">
-                      <div className={estilos.texto}>
-                        <strong>{p.name}</strong>
-                        <span className={estilos.categoria}>
-                          {NOME_TIPO[p.category]}
-                          {p.brand ? ` · ${p.brand}` : ''}
-                        </span>
+                      <div className={estilos.produtoLinha}>
+                        <Foto nome={p.name} foto={p.imageUrl} />
+                        <div className={estilos.texto}>
+                          <strong>{p.name}</strong>
+                          <span className={estilos.categoria}>
+                            {NOME_TIPO[p.category]}
+                            {p.brand ? ` · ${p.brand}` : ''}
+                          </span>
+                        </div>
                       </div>
                     </th>
                     <td>
@@ -349,6 +367,12 @@ export function Estoque() {
 
       {ficha && (
         <Gaveta titulo={ficha.id ? 'Editar produto' : 'Novo produto'} erro={erroGaveta} ocupado={ocupado} aoFechar={fechar} aoSalvar={salvar}>
+          <LinhaFoto
+            amostra={<Foto nome={ficha.nome} foto={ficha.foto} grande />}
+            temFoto={!!ficha.foto}
+            aoEscolher={escolherFoto}
+            aoRemover={() => mudar({ foto: null })}
+          />
           <label>
             Nome do produto
             <input value={ficha.nome} maxLength={100} onChange={(e) => mudar({ nome: e.target.value })} placeholder="Ex.: Pomada modeladora" autoComplete="off" />

@@ -726,7 +726,7 @@ enum PaymentStatus {
 model Payment {
   id             String        @id @default(cuid())
   businessId     String
-  appointmentId  String
+  appointmentId  String?       // vazio na venda rápida (sem horário na agenda)
   clientId       String
   professionalId String
 
@@ -759,7 +759,7 @@ model Payment {
 
   // Relations
   business       Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  appointment    Appointment   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  appointment    Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
   client         Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
   professional   User          @relation("ProfessionalPayments", fields: [professionalId], references: [id], onDelete: Cascade)
   registeredBy   User          @relation("RegisteredPayments", fields: [registeredById], references: [id], onDelete: Cascade)
@@ -1603,7 +1603,8 @@ model PaymentForm {
 model Comanda {
   id             String        @id @default(cuid())
   businessId     String
-  appointmentId  String        @unique
+  appointmentId  String?       @unique // vazio na venda rápida
+  customerName   String?       // nome digitado na venda rápida (cliente sem cadastro)
   clientId       String
   professionalId String
   status         ComandaStatus @default(OPEN)
@@ -1617,7 +1618,7 @@ model Comanda {
   updatedAt      DateTime      @updatedAt
 
   business       Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  appointment    Appointment   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  appointment    Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
   items          ComandaItem[]
   payments       ComandaPayment[]
 

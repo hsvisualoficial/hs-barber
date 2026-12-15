@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { chamar } from '@/components/cadastro/comum';
 import { CampoDinheiro } from '@/components/CampoDinheiro';
+import { Foto } from '@/components/clientes/Clientes';
 import { dinheiroDe } from '@/lib/formatos';
 import { usePapel } from '@/lib/papel';
 import estilos from './Comanda.module.css';
@@ -31,7 +32,7 @@ interface Linha { forma: string; valor: number; deu: number; manual: boolean }
 const MAX_FORMAS = 4;
 interface Catalogo {
   services: Array<{ id: string; name: string; price: number }>;
-  products: Array<{ id: string; name: string; price: number; stock: number }>;
+  products: Array<{ id: string; name: string; price: number; stock: number; imageUrl?: string | null }>;
 }
 
 const reais = (v: number) => `R$ ${dinheiroDe(v)}`;
@@ -62,7 +63,8 @@ function Formas(props: { formas: Forma[]; escolhida: string; aoEscolher: (id: st
   );
 }
 
-export function Comanda({ agendamento }: { agendamento: string }) {
+export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: string }) {
+  const volta = venda ? '/comandas' : '/agenda';
   const router = useRouter();
   const { colaborador } = usePapel();
   const [c, setC] = useState<Visao | null>(null);
@@ -78,7 +80,7 @@ export function Comanda({ agendamento }: { agendamento: string }) {
 
   useEffect(() => {
     Promise.all([
-      chamar<Visao>(`/api/comandas/open/${agendamento}`, { method: 'POST', body: '{}' }),
+      venda ? chamar<Visao>(`/api/comandas/${venda}`) : chamar<Visao>(`/api/comandas/open/${agendamento}`, { method: 'POST', body: '{}' }),
       chamar<Forma[]>('/api/comandas/forms'),
     ])
       .then(([v, f]) => {
@@ -87,7 +89,7 @@ export function Comanda({ agendamento }: { agendamento: string }) {
         setLinhas([{ forma: (f.find((y) => y.kind === 'PIX') ?? f[0])?.id ?? '', valor: 0, deu: 0, manual: false }]);
       })
       .catch((e: Error) => setErro(e.message));
-  }, [agendamento]);
+  }, [agendamento, venda]);
 
   const rodar = useCallback(async (acao: () => Promise<void>) => {
     setOcupado(true);
@@ -122,7 +124,7 @@ export function Comanda({ agendamento }: { agendamento: string }) {
     return (
       <div className={estilos.tela} data-passo="conta">
         <div className={estilos.topo}>
-          <button type="button" className={estilos.voltar} aria-label="Voltar" onClick={() => router.push('/agenda')}>‹</button>
+          <button type="button" className={estilos.voltar} aria-label="Voltar" onClick={() => router.push(volta)}>‹</button>
           <h1>Pagamento</h1>
         </div>
         <div className={estilos.corpo}>
@@ -188,7 +190,7 @@ export function Comanda({ agendamento }: { agendamento: string }) {
           type="button"
           className={estilos.voltar}
           aria-label="Voltar"
-          onClick={() => (passo === 'pagamento' && !paga ? setPasso('conta') : router.push('/agenda'))}
+          onClick={() => (passo === 'pagamento' && !paga ? setPasso('conta') : router.push(volta))}
         >
           ‹
         </button>
@@ -269,7 +271,7 @@ export function Comanda({ agendamento }: { agendamento: string }) {
                       ))}
                       {painel === 'produto' && catalogo?.products.map((p) => (
                         <button type="button" key={p.id} className={estilos.bt} disabled={ocupado || p.stock < 1} onClick={() => somar('PRODUCT', p.id)}>
-                          <span>{p.name}{p.stock < 1 ? ' (acabou)' : ''}</span><span>{reais(p.price)}</span>
+                          <span className={estilos.itemProd}><Foto nome={p.name} foto={p.imageUrl} /><span>{p.name}{p.stock < 1 ? ' (acabou)' : ''}</span></span><span>{reais(p.price)}</span>
                         </button>
                       ))}
                       {painel === 'produto' && catalogo && !catalogo.products.length && <p className={estilos.aviso}>Nenhum produto à venda. Cadastre em Estoque, com preço de venda.</p>}
@@ -360,7 +362,7 @@ export function Comanda({ agendamento }: { agendamento: string }) {
 
       <div className={estilos.rodape}>
         {paga ? (
-          <button type="button" className={`${estilos.bt} ${estilos.primario}`} onClick={() => router.push('/agenda')}>Voltar para a agenda</button>
+          <button type="button" className={`${estilos.bt} ${estilos.primario}`} onClick={() => router.push(volta)}>{venda ? 'Voltar para pagamentos' : 'Voltar para a agenda'}</button>
         ) : passo === 'conta' ? (
           <button type="button" className={`${estilos.bt} ${estilos.primario}`} disabled={!c.items.length} onClick={() => setPasso('pagamento')}>Escolher pagamento</button>
         ) : (

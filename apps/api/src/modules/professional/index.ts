@@ -175,7 +175,7 @@ router.get('/dashboard', async (req: Request, res: Response) => {
       prisma.payment.aggregate({
         where: {
           businessId,
-          appointment: appointmentScope(businessId),
+          OR: [{ appointmentId: null }, { appointment: appointmentScope(businessId) }],
           client: { businessId },
           professionalId: userId,
           paidAt: { gte: startOfMonth, lte: endOfMonth },
@@ -384,7 +384,7 @@ router.post('/ranking/calculate', async (req: Request, res: Response) => {
           prisma.payment.aggregate({
             where: {
               businessId,
-              appointment: appointmentScope(businessId),
+              OR: [{ appointmentId: null }, { appointment: appointmentScope(businessId) }],
               client: { businessId },
               professionalId: prof.id,
               paidAt: { gte: startOfMonth, lte: endOfMonth },

@@ -126,7 +126,7 @@ function paraIso(v: string): string | null | undefined {
 }
 
 /** Corta em quadrado e reduz, para a foto de celular ficar leve. */
-export async function reduzirFoto(arquivo: File): Promise<string> {
+export async function reduzirFoto(arquivo: File, tamanho = 256, qualidade = 0.82): Promise<string> {
   const url = URL.createObjectURL(arquivo);
   try {
     const img = new Image();
@@ -134,12 +134,13 @@ export async function reduzirFoto(arquivo: File): Promise<string> {
     await img.decode();
     const lado = Math.min(img.naturalWidth, img.naturalHeight);
     const tela = document.createElement('canvas');
-    tela.width = tela.height = 256;
+    tela.width = tela.height = tamanho;
     const ctx = tela.getContext('2d')!;
     ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, 256, 256);
-    return tela.toDataURL('image/jpeg', 0.82);
+    ctx.fillRect(0, 0, tamanho, tamanho);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, tamanho, tamanho);
+    return tela.toDataURL('image/jpeg', qualidade);
   } finally {
     URL.revokeObjectURL(url);
   }

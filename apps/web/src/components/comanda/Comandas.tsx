@@ -6,9 +6,10 @@ import { chamar } from '@/components/cadastro/comum';
 import { dinheiroDe } from '@/lib/formatos';
 import { usePapel } from '@/lib/papel';
 import type { Forma } from './Comanda';
+import { VendaRapida } from './VendaRapida';
 import estilos from './Comanda.module.css';
 
-interface Linha { id: string; appointmentId: string; client: string; summary: string; total: number; startTime: string; paidAt: string | null }
+interface Linha { id: string; appointmentId: string | null; quick?: boolean; client: string; summary: string; total: number; startTime: string; paidAt: string | null }
 
 const hora = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).replace(',', ' ·');
 
@@ -20,6 +21,7 @@ export function Comandas() {
   const [nome, setNome] = useState('');
   const [entra, setEntra] = useState(true);
   const [erro, setErro] = useState('');
+  const [rapida, setRapida] = useState(false);
 
   const carregar = useCallback(() => {
     setLinhas(null);
@@ -46,6 +48,8 @@ export function Comandas() {
   return (
     <div className={estilos.pagina}>
       <h1>Pagamentos</h1>
+      <button type="button" className={`${estilos.bt} ${estilos.primario}`} style={{ maxWidth: 360 }} onClick={() => setRapida(true)}>+ Venda rápida</button>
+      {rapida && <VendaRapida colaborador={colaborador} aoFechar={() => setRapida(false)} />}
       {erro && <p className={estilos.erro} role="alert">{erro}</p>}
       <div className={estilos.abas}>
         <button type="button" className={`${estilos.bt} ${aba === 'PAID' ? estilos.ligado : ''}`} onClick={() => setAba('PAID')}>Pagas</button>
@@ -55,11 +59,11 @@ export function Comandas() {
       {!linhas ? (
         <p className={estilos.aviso}>Carregando…</p>
       ) : !linhas.length ? (
-        <p className={estilos.vazio}>{aba === 'PAID' ? 'Nenhum pagamento feito ainda. Conclua um horário na Agenda para cobrar.' : 'Nenhum pagamento em aberto.'}</p>
+        <p className={estilos.vazio}>{aba === 'PAID' ? 'Nenhum pagamento feito ainda. Conclua um horário na Agenda ou use a Venda rápida.' : 'Nenhum pagamento em aberto.'}</p>
       ) : (
         <div className={estilos.cartoes}>
           {linhas.map((l) => (
-            <Link key={l.id} href={`/comandas/${l.appointmentId}`} className={estilos.cartao}>
+            <Link key={l.id} href={l.quick || !l.appointmentId ? `/comandas/venda/${l.id}` : `/comandas/${l.appointmentId}`} className={estilos.cartao}>
               <span className={estilos.nome}><strong>{l.client}</strong><small>{l.summary}</small><small>{hora(l.paidAt ?? l.startTime)}</small></span>
               <b>R$ {dinheiroDe(l.total)}</b>
             </Link>

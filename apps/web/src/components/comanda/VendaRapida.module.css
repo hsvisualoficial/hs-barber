@@ -1,0 +1,8 @@
+.dica { margin: 0; font-size: 14px; color: #5f5959; }
+.lista { display: grid; gap: 8px; }
+.lista button { display: flex; align-items: center; gap: 12px; width: 100%; height: 56px; padding: 0 12px; border: 1px solid #dcd8d8; border-radius: 12px; background: #fff; font: inherit; font-size: 15px; font-weight: 700; color: #1f1d1d; text-align: left; cursor: pointer; }
+.lista button:hover { border-color: #b30f1b; }
+.lista button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.escolhido { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 8px 0 12px; border: 1px solid #b30f1b; border-radius: 12px; background: #fdecee; }
+.escolhido strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #8f0b15; }
+.escolhido button { width: 96px; height: 40px; flex: none; border: 1px solid #dcd8d8; border-radius: 10px; background: #fff; font: inherit; font-size: 14px; font-weight: 700; color: #1f1d1d; cursor: pointer; }

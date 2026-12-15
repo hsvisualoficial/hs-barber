@@ -109,3 +109,6 @@
 
 .cabecaForma { min-height: 36px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cabecaForma h3 { margin: 0; }
+
+.itemProd { display: flex; align-items: center; gap: 10px; min-width: 0; text-align: left; }
+.itemProd > :first-child { width: 36px; height: 36px; font-size: 13px; }

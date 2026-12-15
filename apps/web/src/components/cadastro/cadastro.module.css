@@ -92,3 +92,5 @@
 .historico p { margin: 0; font-size: 13px; color: #5f5959; }
 .historico ul { margin: 0; padding: 0; list-style: none; }
 .historico li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid #ece8e8; font-size: 14px; }
+
+.produtoLinha { display: flex; align-items: center; gap: 12px; min-width: 0; }

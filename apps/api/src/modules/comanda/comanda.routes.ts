@@ -28,6 +28,12 @@ const formChange = z.object({
   isActive: z.boolean().optional(),
 });
 
+const quick = z.object({
+  clientId: id.optional(),
+  customerName: z.string().trim().max(60).optional(),
+  professionalId: id.optional(),
+});
+
 const viewer = (req: Request): Viewer => ({ userId: req.user!.userId, owner: !isStaff(req.user!.role) });
 
 type Handler = (businessId: string, req: Request, v: Viewer) => Promise<unknown>;
@@ -56,6 +62,7 @@ router.get('/', run((b, req, v) => {
   const day = date ? { from: new Date(`${date}T00:00:00-03:00`), to: new Date(new Date(`${date}T00:00:00-03:00`).getTime() + 86400000) } : undefined;
   return comandaService.list(b, v, status, day);
 }));
+router.post('/quick', run((b, req, v) => comandaService.openQuick(b, v, quick.parse(req.body ?? {})), 201));
 router.post('/open/:appointmentId', run((b, req, v) => comandaService.openFor(b, id.parse(req.params.appointmentId), v)));
 router.get('/:id', run((b, req, v) => comandaService.view(b, id.parse(req.params.id), v)));
 router.post('/:id/items', run((b, req, v) => comandaService.addItem(b, id.parse(req.params.id), v, item.parse(req.body))));

@@ -29,6 +29,7 @@ const PERMITIDO: Array<[string, RegExp]> = [
   ['GET', /^\/api\/analytics\/me$/],
   ['GET', /^\/api\/comandas(\/(forms|catalog))?$/],
   ['GET', new RegExp(`^/api/comandas/${ID}$`)],
+  ['POST', /^\/api\/comandas\/quick$/],
   ['POST', new RegExp(`^/api/comandas/open/${ID}$`)],
   ['POST', new RegExp(`^/api/comandas/${ID}/(items|pay|return|receipt)$`)],
   ['DELETE', new RegExp(`^/api/comandas/${ID}/items/${ID}$`)],

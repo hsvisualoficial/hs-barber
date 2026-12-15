@@ -2,8 +2,9 @@
 import { PaymentFormKind, PaymentMethod, Prisma } from '@prisma/client';
 import { prisma } from '../../config';
 import { AppError } from '../../common/errors';
-import { appointmentScope } from '../../common/tenant';
-import { WALKIN_PHONE } from '../../common/walkin';
+import { appointmentScope, requireClient, requireProfessional } from '../../common/tenant';
+import { assertNotBlocked } from '../../common/blocked';
+import { WALKIN_NAME, WALKIN_PHONE } from '../../common/walkin';
 import { agendaService } from '../agenda/agenda.service';
 import { clientsService } from '../clients/clients.service';
 
@@ -75,12 +76,12 @@ class ComandaService {
       }),
       prisma.product.findMany({
         where: { businessId, isActive: true, salePrice: { not: null } }, orderBy: { name: 'asc' },
-        select: { id: true, name: true, salePrice: true, currentStock: true },
+        select: { id: true, name: true, salePrice: true, currentStock: true, imageUrl: true },
       }),
     ]);
     return {
       services: services.map((s) => ({ id: s.id, name: s.name, price: Number(s.price), duration: s.duration })),
-      products: products.map((p) => ({ id: p.id, name: p.name, price: Number(p.salePrice), stock: Number(p.currentStock) })),
+      products: products.map((p) => ({ id: p.id, name: p.name, price: Number(p.salePrice), stock: Number(p.currentStock), imageUrl: p.imageUrl })),
     };
   }
 
@@ -145,6 +146,30 @@ class ComandaService {
       }
       throw e;
     }
+  }
+
+  /** Venda rápida: conta aberta na hora, sem horário na agenda. Cliente é opcional. */
+  async openQuick(
+    businessId: string, viewer: Viewer,
+    data: { clientId?: string; customerName?: string; professionalId?: string },
+  ) {
+    const professionalId = viewer.owner && data.professionalId ? data.professionalId : viewer.userId;
+    await requireProfessional(businessId, professionalId);
+    let clientId = data.clientId;
+    if (clientId) {
+      await requireClient(businessId, clientId);
+      await assertNotBlocked(businessId, clientId);
+    } else {
+      const avulso = await prisma.client.findFirst({ where: { businessId, phone: WALKIN_PHONE }, select: { id: true } });
+      clientId = avulso?.id ?? (await prisma.client.create({
+        data: { businessId, name: WALKIN_NAME, phone: WALKIN_PHONE }, select: { id: true },
+      })).id;
+    }
+    const created = await prisma.comanda.create({
+      data: { businessId, clientId, professionalId, customerName: data.clientId ? null : data.customerName?.trim() || null },
+      select: { id: true },
+    });
+    return this.view(businessId, created.id, viewer);
   }
 
   private async retotal(tx: Prisma.TransactionClient, businessId: string, id: string) {
@@ -266,11 +291,13 @@ class ComandaService {
   async view(businessId: string, id: string, viewer: Viewer) {
     const c = await this.load(businessId, id, viewer);
     const [appointment, client, pro] = await Promise.all([
-      prisma.appointment.findFirst({ where: { id: c.appointmentId, businessId }, select: { startTime: true, status: true } }),
+      c.appointmentId
+        ? prisma.appointment.findFirst({ where: { id: c.appointmentId, businessId }, select: { startTime: true, status: true, walkInName: true } })
+        : null,
       prisma.client.findFirst({ where: { id: c.clientId, businessId }, select: { id: true, name: true, phone: true } }),
       prisma.user.findFirst({ where: { id: c.professionalId, businessId }, select: { id: true, name: true } }),
     ]);
-    const walk = await prisma.appointment.findFirst({ where: { id: c.appointmentId, businessId }, select: { walkInName: true } });
+    const walk = appointment;
     const sub = c.items.reduce((t, i) => t + cents(i.total), 0);
     const total = cents(c.total);
     const paid = c.payments.reduce((t, p) => t + cents(p.amount), 0);
@@ -280,8 +307,9 @@ class ComandaService {
       id: c.id,
       status: c.status,
       appointmentId: c.appointmentId,
-      startTime: appointment?.startTime,
-      client: client && { id: client.id, name: walk?.walkInName || client.name, hasPhone: client.phone !== WALKIN_PHONE },
+      quick: !c.appointmentId,
+      startTime: appointment?.startTime ?? c.createdAt,
+      client: client && { id: client.id, name: c.customerName || walk?.walkInName || client.name, hasPhone: client.phone !== WALKIN_PHONE },
       professional: pro,
       items: c.items.map((i) => ({
         id: i.id, kind: i.kind, name: i.name, quantity: i.quantity,
@@ -334,13 +362,14 @@ class ComandaService {
       where: { businessId, id: { in: rows.map((r) => r.clientId) } }, select: { id: true, name: true },
     });
     const apps = await prisma.appointment.findMany({
-      where: { businessId, id: { in: rows.map((r) => r.appointmentId) } }, select: { id: true, walkInName: true, startTime: true },
+      where: { businessId, id: { in: rows.flatMap((r) => (r.appointmentId ? [r.appointmentId] : [])) } }, select: { id: true, walkInName: true, startTime: true },
     });
     return rows.map((r) => {
       const a = apps.find((x) => x.id === r.appointmentId);
       return {
-        id: r.id, appointmentId: r.appointmentId, status: r.status, total: Number(r.total), paidAt: r.paidAt, startTime: a?.startTime,
-        client: a?.walkInName || clients.find((c) => c.id === r.clientId)?.name || 'Cliente',
+        id: r.id, appointmentId: r.appointmentId, quick: !r.appointmentId, status: r.status, total: Number(r.total), paidAt: r.paidAt,
+        startTime: a?.startTime ?? r.createdAt,
+        client: r.customerName || a?.walkInName || clients.find((c) => c.id === r.clientId)?.name || 'Cliente',
         summary: r.items.map((i) => i.name).join(', '),
       };
     });
@@ -365,11 +394,15 @@ class ComandaService {
       throw new AppError('A soma dos pagamentos precisa ser igual ao total da comanda', 400);
     }
 
-    const appt = await prisma.appointment.findFirst({
-      where: { id: c.appointmentId, ...appointmentScope(businessId) }, select: { status: true, serviceId: true },
-    });
-    if (!appt) throw new AppError('Horário não encontrado', 404);
-    if (appt.status === 'CANCELLED' || appt.status === 'NO_SHOW') throw new AppError('Este horário não foi atendido', 409);
+    const appt = c.appointmentId
+      ? await prisma.appointment.findFirst({
+        where: { id: c.appointmentId, ...appointmentScope(businessId) }, select: { status: true, serviceId: true },
+      })
+      : null;
+    if (c.appointmentId) {
+      if (!appt) throw new AppError('Horário não encontrado', 404);
+      if (appt.status === 'CANCELLED' || appt.status === 'NO_SHOW') throw new AppError('Este horário não foi atendido', 409);
+    }
 
     const com = await this.commission(businessId, c.professionalId, c.items, cents(c.discount));
     const sub = c.items.reduce((t, i) => t + cents(i.total), 0);
@@ -391,7 +424,7 @@ class ComandaService {
             businessId, productId: i.productId!, type: 'SALE', quantity: -i.quantity,
             previousStock: Number(prod.currentStock) + i.quantity, newStock: Number(prod.currentStock),
             unitCost: prod.costPrice, totalCost: Number(prod.costPrice) * i.quantity,
-            appointmentId: c.appointmentId, userId: viewer.userId, notes: 'Venda no pagamento',
+            appointmentId: c.appointmentId ?? undefined, userId: viewer.userId, notes: c.appointmentId ? 'Venda no pagamento' : 'Venda rápida',
           },
         });
       }
@@ -447,7 +480,7 @@ class ComandaService {
       }
     });
 
-    if (appt.status !== 'COMPLETED') await agendaService.setStatus(businessId, c.appointmentId, { status: 'COMPLETED' });
+    if (c.appointmentId && appt && appt.status !== 'COMPLETED') await agendaService.setStatus(businessId, c.appointmentId, { status: 'COMPLETED' });
     else await clientsService.updateStats(c.clientId, businessId);
     return this.view(businessId, id, viewer);
   }
@@ -466,7 +499,7 @@ class ComandaService {
     const [business, client, appt] = await Promise.all([
       prisma.business.findUnique({ where: { id: businessId }, select: { name: true } }),
       prisma.client.findFirst({ where: { id: c.clientId, businessId }, select: { name: true, phone: true, blocked: true } }),
-      prisma.appointment.findFirst({ where: { id: c.appointmentId, businessId }, select: { walkInName: true } }),
+      c.appointmentId ? prisma.appointment.findFirst({ where: { id: c.appointmentId, businessId }, select: { walkInName: true } }) : null,
     ]);
     if (!client || appt?.walkInName || client.phone === WALKIN_PHONE) throw new AppError('Este cliente não tem WhatsApp cadastrado', 409);
     if (client.blocked) throw new AppError('Cliente bloqueado', 409);
@@ -482,7 +515,7 @@ class ComandaService {
     ].join('\n\n');
     await prisma.outboxMessage.createMany({
       data: [{
-        businessId, clientId: c.clientId, appointmentId: c.appointmentId, kind: 'receipt',
+        businessId, clientId: c.clientId, appointmentId: c.appointmentId ?? undefined, kind: 'receipt',
         dedupeKey: `receipt:${c.id}`, scheduledFor: new Date(), text,
       }],
       skipDuplicates: true,

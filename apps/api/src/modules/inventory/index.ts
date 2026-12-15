@@ -25,6 +25,8 @@ function validarProduto(d: any): string | null {
     const v = d[campo];
     if (v !== undefined && v !== null && !(Number.isFinite(Number(v)) && Number(v) >= 0)) return 'Confira os valores informados';
   }
+  const foto = d.imageUrl;
+  if (foto !== undefined && foto !== null && !(typeof foto === 'string' && foto.length <= 30000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(foto))) return 'A foto do produto não é válida';
   return null;
 }
 
