@@ -29,7 +29,7 @@ function fixture(businessId: string, tag: string) {
     professional: user, client, service: { businessId }, status: 'COMPLETED',
   };
   const payment = {
-    businessId, professionalId: user.id, appointmentId: appointment.id, appointment, client, paidAt: startTime,
+    businessId, professionalId: user.id, appointmentId: appointment.id, status: 'COMPLETED', appointment, client, paidAt: startTime,
     finalAmount: 100, commissionAmount: 10,
   };
   const rating = {

@@ -78,6 +78,9 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [recibo, setRecibo] = useState(false);
   const [reciboAuto, setReciboAuto] = useState(true);
+  const [estornando, setEstornando] = useState(false);
+  const [motivo, setMotivo] = useState('');
+  const [aviso, setAviso] = useState('');
 
   useEffect(() => {
     Promise.all([
@@ -181,6 +184,14 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
       await chamar(`/api/comandas/${c.id}/receipt`, { method: 'POST', body: '{}' });
       setRecibo(true);
     });
+  const estornar = () =>
+    rodar(async () => {
+      setC(await chamar<Visao>(`/api/comandas/${c.id}/refund`, { method: 'POST', body: JSON.stringify({ reason: motivo.trim() || undefined }) }));
+      setEstornando(false);
+      setMotivo('');
+      setRecibo(false);
+      setAviso('Pagamento estornado. A conta foi reaberta: corrija e receba de novo.');
+    });
   const marcarRetorno = () =>
     rodar(async () => setC(await chamar<Visao>(`/api/comandas/${c.id}/return`, { method: 'POST', body: JSON.stringify({ days: c.suggestedReturnDays }) })));
 
@@ -207,7 +218,8 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
 
       <div className={estilos.corpo}>
         <div className={estilos.colunas}>
-          {erro && <p className={estilos.erro} role="alert">{erro}</p>}
+          {erro && <p className={`${estilos.erro} ${estilos.largo}`} role="alert">{erro}</p>}
+          {aviso && !paga && <p className={`${estilos.ok} ${estilos.largo}`} role="status">{aviso}</p>}
 
           {paga ? (
             <div className={estilos.col}>
@@ -244,6 +256,26 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
                   </button>
                 </div>
               </div>
+              {!colaborador && (
+                <div className={estilos.card}>
+                  <h3>Corrigir</h3>
+                  {!estornando ? (
+                    <button type="button" className={estilos.bt} onClick={() => setEstornando(true)}>Estornar pagamento</button>
+                  ) : (
+                    <>
+                      <p className={estilos.aviso}>Vai devolver os produtos ao estoque, tirar o valor do caixa e da comissão, e reabrir a conta para você corrigir e receber de novo.</p>
+                      <label className={`${estilos.campo} ${estilos.mais}`}>
+                        Motivo (opcional)
+                        <input value={motivo} maxLength={200} placeholder="Ex.: forma errada" onChange={(e) => setMotivo(e.target.value)} aria-label="Motivo do estorno" />
+                      </label>
+                      <div className={`${estilos.grade} ${estilos.g2} ${estilos.mais}`}>
+                        <button type="button" className={estilos.bt} onClick={() => setEstornando(false)}>Cancelar</button>
+                        <button type="button" className={`${estilos.bt} ${estilos.ligado}`} disabled={ocupado} onClick={estornar}>Confirmar estorno</button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           ) : (
             <>

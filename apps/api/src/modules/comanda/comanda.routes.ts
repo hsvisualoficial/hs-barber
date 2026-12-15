@@ -76,6 +76,7 @@ router.post('/:id/pay', run((b, req, v) => {
 }));
 router.post('/:id/return', run((b, req, v) =>
   comandaService.markReturn(b, id.parse(req.params.id), v, z.object({ days: z.number().int().min(1).max(365) }).parse(req.body).days)));
+router.post('/:id/refund', run((b, req, v) => comandaService.refund(b, id.parse(req.params.id), v, z.object({ reason: z.string().max(200).optional() }).parse(req.body ?? {}).reason)));
 router.post('/:id/receipt', run((b, req, v) => comandaService.sendReceipt(b, id.parse(req.params.id), v)));
 
 export { router as comandaRoutes };

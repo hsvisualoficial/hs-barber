@@ -176,6 +176,7 @@ router.get('/dashboard', async (req: Request, res: Response) => {
         where: {
           businessId,
           OR: [{ appointmentId: null }, { appointment: appointmentScope(businessId) }],
+          status: 'COMPLETED',
           client: { businessId },
           professionalId: userId,
           paidAt: { gte: startOfMonth, lte: endOfMonth },
@@ -385,6 +386,7 @@ router.post('/ranking/calculate', async (req: Request, res: Response) => {
             where: {
               businessId,
               OR: [{ appointmentId: null }, { appointment: appointmentScope(businessId) }],
+              status: 'COMPLETED',
               client: { businessId },
               professionalId: prof.id,
               paidAt: { gte: startOfMonth, lte: endOfMonth },

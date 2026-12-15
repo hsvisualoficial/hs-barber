@@ -489,6 +489,78 @@ class ComandaService {
     return this.view(businessId, id, viewer);
   }
 
+  // ---------- estorno ----------
+  /** Desfaz um pagamento: devolve o estoque, tira do caixa e da comissão e reabre a conta para corrigir. Só dono e gestor. */
+  async refund(businessId: string, id: string, viewer: Viewer, reason?: string) {
+    if (!viewer.owner) throw new AppError('Só o dono ou o gestor pode estornar um pagamento', 403);
+    const c = await this.load(businessId, id, viewer);
+    if (c.status !== 'PAID') throw new AppError('Só dá para estornar uma conta já paga', 409);
+    const pay = c.paymentId ? await prisma.payment.findFirst({ where: { id: c.paymentId, businessId } }) : null;
+    if (pay?.commissionPayoutId) throw new AppError('A comissão deste pagamento já foi repassada ao profissional. Não dá para estornar', 409);
+    const day = new Date(c.paidAt ?? c.updatedAt);
+    day.setHours(0, 0, 0, 0);
+    const reg = await prisma.cashRegister.findFirst({ where: { businessId, date: day } });
+    if (reg?.isClosed) throw new AppError('O caixa daquele dia já foi fechado. Não dá para estornar', 409);
+
+    const perField: Record<string, number> = {};
+    for (const p of c.payments.filter((x) => x.entersCash)) {
+      const field = CASH_FIELD[METHOD[p.kind]];
+      perField[field] = (perField[field] ?? 0) + cents(p.amount);
+    }
+    const received = Object.values(perField).reduce((t, v) => t + v, 0);
+    const commission = cents(pay?.commissionAmount ?? 0);
+    const motivo = (reason ?? '').trim().slice(0, 200);
+
+    await prisma.$transaction(async (tx) => {
+      for (const i of c.items.filter((x) => x.kind === 'PRODUCT' && x.productId)) {
+        const prod = await tx.product.findFirst({ where: { id: i.productId!, businessId }, select: { currentStock: true, costPrice: true } });
+        if (!prod) continue;
+        await tx.product.updateMany({ where: { id: i.productId!, businessId }, data: { currentStock: { increment: i.quantity } } });
+        await tx.stockMovement.create({
+          data: {
+            businessId, productId: i.productId!, type: 'RETURN', quantity: i.quantity,
+            previousStock: Number(prod.currentStock), newStock: Number(prod.currentStock) + i.quantity,
+            unitCost: prod.costPrice, totalCost: Number(prod.costPrice) * i.quantity,
+            appointmentId: c.appointmentId ?? undefined, userId: viewer.userId, notes: 'Estorno de pagamento',
+          },
+        });
+      }
+      const reopened = await tx.comanda.updateMany({
+        where: { id, businessId, status: 'PAID' },
+        data: { status: 'OPEN', paidAt: null, closedById: null, paymentId: null, returnAt: null },
+      });
+      if (!reopened.count) throw new AppError('Esta conta já foi estornada', 409);
+      await tx.comandaPayment.deleteMany({ where: { comandaId: id, businessId } });
+      if (pay) {
+        await tx.payment.updateMany({
+          where: { id: pay.id, businessId },
+          data: { status: 'REFUNDED', notes: `${pay.notes ?? 'Comanda'} · Estornado${motivo ? `: ${motivo}` : ''}` },
+        });
+      }
+      if (reg) {
+        const dec: Record<string, { decrement: number }> = {};
+        for (const [k, v] of Object.entries(perField)) dec[k] = { decrement: money(v) };
+        await tx.cashRegister.update({
+          where: { id: reg.id, businessId },
+          data: {
+            ...dec,
+            totalRevenue: { decrement: money(received) },
+            totalCommissions: { decrement: money(commission) },
+            businessProfit: { decrement: money(received - commission) },
+            appointmentCount: { decrement: 1 },
+          },
+        });
+      }
+    });
+
+    // O horário volta a ficar "confirmado" até a conta ser paga de novo.
+    if (c.appointmentId) {
+      await prisma.appointment.updateMany({ where: { id: c.appointmentId, ...appointmentScope(businessId), status: 'COMPLETED' }, data: { status: 'CONFIRMED' } });
+    }
+    await clientsService.updateStats(c.clientId, businessId);
+    return this.view(businessId, id, viewer);
+  }
+
   // ---------- depois de pagar ----------
   async markReturn(businessId: string, id: string, viewer: Viewer, days: number) {
     const c = await this.load(businessId, id, viewer);
@@ -522,7 +594,7 @@ class ComandaService {
     await prisma.outboxMessage.createMany({
       data: [{
         businessId, clientId: c.clientId, appointmentId: c.appointmentId ?? undefined, kind: 'receipt',
-        dedupeKey: `receipt:${c.id}`, scheduledFor: new Date(), text,
+        dedupeKey: `receipt:${c.id}:${(c.paidAt ?? new Date(0)).getTime()}`, scheduledFor: new Date(), text,
       }],
       skipDuplicates: true,
     });

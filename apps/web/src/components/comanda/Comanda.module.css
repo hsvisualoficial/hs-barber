@@ -110,3 +110,5 @@
 
 .itemProd { display: flex; align-items: center; gap: 10px; min-width: 0; text-align: left; }
 .itemProd > :first-child { width: 36px; height: 36px; font-size: 13px; }
+
+.largo { grid-column: 1 / -1; }
