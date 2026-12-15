@@ -135,6 +135,10 @@ model Business {
   @@index([phone])
   @@index([status])
   @@map("businesses")
+
+  // Comanda
+  comandas       Comanda[]
+  paymentForms   PaymentForm[]
 }
 
 model User {
@@ -375,6 +379,7 @@ model Appointment {
   // Epic 6-10 relations
   payments       Payment[]
   rating         ClientRating?
+  comanda        Comanda?
 
   @@index([businessId])
   @@index([businessId, startTime])
@@ -1234,6 +1239,7 @@ model Product {
   currentStock   Decimal         @default(0) @db.Decimal(10, 3)
   minStock       Decimal         @default(0) @db.Decimal(10, 3)
   unit           String          @default("un") // un, ml, g, etc.
+  commissionRate Decimal?        @db.Decimal(5, 2) // % de comissão na venda do produto (null = 0)
 
   // Expiration
   expirationDate DateTime?
@@ -1549,4 +1555,109 @@ model Manager {
   updatedAt         DateTime  @updatedAt
 
   @@map("managers")
+}
+
+// ============================================
+// COMANDA (conta do atendimento)
+// ============================================
+
+enum ComandaStatus {
+  OPEN
+  PAID
+  CANCELLED
+}
+
+enum ComandaItemKind {
+  SERVICE
+  PRODUCT
+}
+
+enum PaymentFormKind {
+  CASH
+  PIX
+  DEBIT
+  CREDIT
+  PLAN      // assinatura, clube, VIP
+  COURTESY  // cortesia, parceria, bonificação
+  OTHER
+}
+
+// Formas de pagamento do estabelecimento (editáveis)
+model PaymentForm {
+  id         String          @id @default(cuid())
+  businessId String
+  name       String
+  kind       PaymentFormKind @default(OTHER)
+  entersCash Boolean         @default(true) // false = não soma como dinheiro recebido
+  isActive   Boolean         @default(true)
+  sortOrder  Int             @default(0)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  business   Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, name])
+  @@index([businessId])
+}
+
+model Comanda {
+  id             String        @id @default(cuid())
+  businessId     String
+  appointmentId  String        @unique
+  clientId       String
+  professionalId String
+  status         ComandaStatus @default(OPEN)
+  discount       Decimal       @default(0) @db.Decimal(10, 2)
+  total          Decimal       @default(0) @db.Decimal(10, 2)
+  paidAt         DateTime?
+  closedById     String?
+  paymentId      String?
+  returnAt       DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  business       Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  appointment    Appointment   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  items          ComandaItem[]
+  payments       ComandaPayment[]
+
+  @@index([businessId, status])
+  @@index([businessId, createdAt])
+}
+
+model ComandaItem {
+  id             String          @id @default(cuid())
+  businessId     String
+  comandaId      String
+  kind           ComandaItemKind
+  serviceId      String?
+  productId      String?
+  name           String
+  quantity       Int             @default(1)
+  unitPrice      Decimal         @db.Decimal(10, 2)
+  total          Decimal         @db.Decimal(10, 2)
+  createdAt      DateTime        @default(now())
+
+  comanda        Comanda         @relation(fields: [comandaId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([comandaId])
+}
+
+model ComandaPayment {
+  id         String          @id @default(cuid())
+  businessId String
+  comandaId  String
+  formId     String?
+  formName   String
+  kind       PaymentFormKind
+  entersCash Boolean         @default(true)
+  amount     Decimal         @db.Decimal(10, 2)
+  cashGiven  Decimal?        @db.Decimal(10, 2)
+  createdAt  DateTime        @default(now())
+
+  comanda    Comanda         @relation(fields: [comandaId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([comandaId])
 }

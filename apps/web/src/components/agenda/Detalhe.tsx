@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Foto, linkWhatsApp, mostrarTelefone } from '@/components/clientes/Clientes';
 import { chamar, Gaveta } from '@/components/cadastro/comum';
 import base from '../clientes/Clientes.module.css';
@@ -20,6 +21,7 @@ export function Detalhe(props: {
   aoRemarcar: (inicio: Inicio) => void;
 }) {
   const { dia, horario: h } = props;
+  const router = useRouter();
   const [tela, setTela] = useState<Tela>('resumo');
   const [situacao, setSituacao] = useState<Situacao>(h.status);
   const [obs, setObs] = useState(h.notes);
@@ -117,18 +119,24 @@ export function Detalhe(props: {
       {tela === 'resumo' && (
         <div className={estilos.botoes}>
           {aberto ? (
-            <button type="button" className={base.primario} disabled={ocupado} onClick={() => (podeConfirmar ? mudar('CONFIRMED', () => props.aoSalvar('Horário confirmado.')) : concluir())}>
-              {podeConfirmar ? 'Confirmar' : 'Concluir'}
+            <button type="button" className={base.primario} disabled={ocupado} onClick={() => (podeConfirmar ? mudar('CONFIRMED', () => props.aoSalvar('Horário confirmado.')) : router.push(`/comandas/${h.id}`))}>
+              {podeConfirmar ? 'Confirmar' : 'Concluir e cobrar'}
             </button>
           ) : (
             <button type="button" className={base.primario} disabled={ocupado} onClick={() => mudar('CONFIRMED', () => props.aoSalvar('Horário reaberto.'))}>
               Reabrir
             </button>
           )}
+          {aberto && !podeConfirmar && (
+            <button type="button" className={base.secundario} disabled={ocupado} onClick={concluir}>Concluir sem cobrar</button>
+          )}
           {aberto && (
             <button type="button" className={base.secundario} onClick={() => props.aoRemarcar({ id: h.id, nome: h.client.name, data: dia.date < hoje() ? hoje() : dia.date, time: h.time, professionalId: h.professionalId, serviceIds: h.serviceIds })}>
               Remarcar
             </button>
+          )}
+          {situacao === 'COMPLETED' && (
+            <button type="button" className={base.secundario} onClick={() => router.push(`/comandas/${h.id}`)}>Ver comanda</button>
           )}
           {h.client.phone ? (
             <a className={base.secundario} href={linkWhatsApp(h.client.phone)} target="_blank" rel="noopener noreferrer">

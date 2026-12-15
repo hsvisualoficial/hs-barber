@@ -20,6 +20,7 @@ const navigation = [
   { name: 'Serviços', href: '/servicos' },
   { name: 'Estoque', href: '/estoque' },
   { name: 'Financeiro', href: '/financeiro' },
+  { name: 'Comandas', href: '/comandas' },
   { name: 'WhatsApp', href: '/whatsapp' },
   { name: 'Analíticos', href: '/analiticos' },
   { name: 'Notificações', href: '/notificacoes' },
@@ -71,7 +72,8 @@ export default function DashboardLayout({
   const ativo = (href: string) => pathname === href || pathname.startsWith(href + '/');
   const colaborador = !!sessao && !dono;
   // O servidor já recusa; aqui é só para não mostrar uma tela vazia.
-  const fora = colaborador && !itensColaborador.some((item) => ativo(item.href));
+  // A tela de cobrança (/comandas/<horário>) também é do colaborador.
+  const fora = colaborador && !itensColaborador.some((item) => ativo(item.href)) && !pathname.startsWith('/comandas/');
   useEffect(() => {
     if (fora) router.replace('/dashboard');
   }, [fora, router]);

@@ -14,7 +14,7 @@ const PER_TICK = 20;
 const PAUSE = 3000;
 
 export async function textFor(
-  message: { businessId: string; clientId: string; appointmentId: string | null; kind: string; dedupeKey?: string },
+  message: { businessId: string; clientId: string; appointmentId: string | null; kind: string; dedupeKey?: string; text?: string | null },
   template: Template
 ): Promise<{ text: string; phone: string; name: string } | { error: string }> {
   const { businessId } = message;
@@ -23,6 +23,10 @@ export async function textFor(
     prisma.client.findFirst({ where: { id: message.clientId, businessId }, select: { name: true, phone: true, blocked: true } }),
   ]);
   if (!business || !client) return { error: 'Cliente não encontrado' };
+  if (message.kind === 'receipt') {
+    if (client.blocked) return { error: 'Cliente bloqueado' };
+    return message.text ? { text: message.text, phone: client.phone, name: client.name } : { error: 'Recibo sem texto' };
+  }
   const toOwner = message.kind === 'owner';
   const toTeam = toOwner || message.kind === 'staff';
   if (toOwner && !business.alertPhone) return { error: 'Falta informar o número que recebe o aviso' };

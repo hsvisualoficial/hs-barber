@@ -27,6 +27,12 @@ const PERMITIDO: Array<[string, RegExp]> = [
   ['GET', new RegExp(`^/api/clients/(?!summary$|birthdays$|inactive$)${ID}$`)],
   ['POST', /^\/api\/clients$/],
   ['GET', /^\/api\/analytics\/me$/],
+  ['GET', /^\/api\/comandas(\/(forms|catalog))?$/],
+  ['GET', new RegExp(`^/api/comandas/${ID}$`)],
+  ['POST', new RegExp(`^/api/comandas/open/${ID}$`)],
+  ['POST', new RegExp(`^/api/comandas/${ID}/(items|pay|return|receipt)$`)],
+  ['DELETE', new RegExp(`^/api/comandas/${ID}/items/${ID}$`)],
+  ['PUT', new RegExp(`^/api/comandas/${ID}/discount$`)],
 ];
 
 export function staffMayCall(method: string, url: string): boolean {

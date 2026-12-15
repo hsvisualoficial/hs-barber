@@ -1,0 +1,70 @@
+import { Router, Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
+import { ownerOnly } from '../../common/owner';
+import { isStaff } from '../../common/staff';
+import { isDate } from '../agenda/agenda.time';
+import { comandaService, Viewer } from './comanda.service';
+
+const id = z.string().cuid();
+const item = z.object({
+  kind: z.enum(['SERVICE', 'PRODUCT']),
+  refId: id,
+  quantity: z.number().int().min(1).max(99).default(1),
+});
+const pay = z.object({
+  payments: z
+    .array(z.object({ formId: id, amount: z.number().positive().max(1_000_000), cashGiven: z.number().positive().max(1_000_000).optional() }))
+    .min(1)
+    .max(4),
+});
+const form = z.object({
+  name: z.string().trim().min(2, 'Dê um nome').max(30),
+  kind: z.enum(['CASH', 'PIX', 'DEBIT', 'CREDIT', 'PLAN', 'COURTESY', 'OTHER']).default('OTHER'),
+  entersCash: z.boolean().default(true),
+});
+const formChange = z.object({
+  name: z.string().trim().min(2).max(30).optional(),
+  entersCash: z.boolean().optional(),
+  isActive: z.boolean().optional(),
+});
+
+const viewer = (req: Request): Viewer => ({ userId: req.user!.userId, owner: !isStaff(req.user!.role) });
+
+type Handler = (businessId: string, req: Request, v: Viewer) => Promise<unknown>;
+const run =
+  (handler: Handler, code = 200) =>
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await handler(req.user!.businessId, req, viewer(req));
+      res.status(code).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+const router: Router = Router();
+
+router.get('/forms', run((b, req) => comandaService.forms(b, req.query.all === '1')));
+router.post('/forms', run(async (b, req) => { ownerOnly(req); return comandaService.addForm(b, form.parse(req.body)); }, 201));
+router.put('/forms/:id', run(async (b, req) => { ownerOnly(req); return comandaService.changeForm(b, id.parse(req.params.id), formChange.parse(req.body)); }));
+
+router.get('/catalog', run((b) => comandaService.catalog(b)));
+router.get('/', run((b, req, v) => {
+  const status = req.query.status === 'PAID' ? 'PAID' : 'OPEN';
+  const date = typeof req.query.date === 'string' && isDate(req.query.date) ? req.query.date : undefined;
+  // Dia em horário de Brasília (UTC-3).
+  const day = date ? { from: new Date(`${date}T00:00:00-03:00`), to: new Date(new Date(`${date}T00:00:00-03:00`).getTime() + 86400000) } : undefined;
+  return comandaService.list(b, v, status, day);
+}));
+router.post('/open/:appointmentId', run((b, req, v) => comandaService.openFor(b, id.parse(req.params.appointmentId), v)));
+router.get('/:id', run((b, req, v) => comandaService.view(b, id.parse(req.params.id), v)));
+router.post('/:id/items', run((b, req, v) => comandaService.addItem(b, id.parse(req.params.id), v, item.parse(req.body))));
+router.delete('/:id/items/:itemId', run((b, req, v) => comandaService.removeItem(b, id.parse(req.params.id), v, id.parse(req.params.itemId))));
+router.put('/:id/discount', run((b, req, v) =>
+  comandaService.setDiscount(b, id.parse(req.params.id), v, z.object({ value: z.number().min(0).max(1_000_000) }).parse(req.body).value)));
+router.post('/:id/pay', run((b, req, v) => comandaService.pay(b, id.parse(req.params.id), v, pay.parse(req.body).payments)));
+router.post('/:id/return', run((b, req, v) =>
+  comandaService.markReturn(b, id.parse(req.params.id), v, z.object({ days: z.number().int().min(1).max(365) }).parse(req.body).days)));
+router.post('/:id/receipt', run((b, req, v) => comandaService.sendReceipt(b, id.parse(req.params.id), v)));
+
+export { router as comandaRoutes };

@@ -69,6 +69,7 @@ export async function plan(businessId: string, connectedAt: Date, now = new Date
       })
     : [];
   const stale = pending.filter((m) => {
+    if (m.kind === 'receipt') return false; // recibo já nasce pronto, com o texto
     const kind = m.kind as Kind;
     if (!templates[kind]?.active) return true;
     if (!m.appointmentId) return false;
