@@ -8,6 +8,34 @@ import { WALKIN_PHONE } from '../../common/walkin';
 import { at, dateOf } from '../agenda/agenda.time';
 import { templatesOf, Template, Kind } from './templates';
 
+/** Hora do dia em que o aviso de retorno sai. */
+export const RETURN_AT = '10:00';
+
+export const returnKey = (comandaId: string, returnAt: Date) => `return:${comandaId}:${returnAt.getTime()}`;
+
+/** O retorno só vale se a conta continua paga com a mesma data e o cliente ainda não marcou outro horário. */
+export async function validReturns(businessId: string, comandaIds: string[]) {
+  const comandas = comandaIds.length
+    ? await prisma.comanda.findMany({
+        where: { businessId, id: { in: comandaIds }, status: 'PAID', returnAt: { not: null } },
+        select: { id: true, clientId: true, appointmentId: true, paidAt: true, returnAt: true },
+      })
+    : [];
+  const booked = comandas.length
+    ? await prisma.appointment.findMany({
+        where: {
+          ...appointmentScope(businessId),
+          clientId: { in: [...new Set(comandas.map((c) => c.clientId))] },
+          status: { in: ['PENDING', 'CONFIRMED', 'COMPLETED'] },
+        },
+        select: { id: true, clientId: true, startTime: true },
+      })
+    : [];
+  return comandas.filter(
+    (c) => !booked.some((a) => a.clientId === c.clientId && a.id !== c.appointmentId && a.startTime > (c.paidAt ?? new Date(0)))
+  );
+}
+
 const MIN = 60_000;
 const HORIZON = 8 * 24 * 60 * MIN;
 /** Quanto uma mensagem pode atrasar e ainda fazer sentido. */
@@ -68,8 +96,11 @@ export async function plan(businessId: string, connectedAt: Date, now = new Date
         select: { id: true, status: true, startTime: true },
       })
     : [];
+  const returnIds = pending.filter((m) => m.kind === 'return').map((m) => m.dedupeKey.split(':')[1]);
+  const stillReturns = new Set((await validReturns(businessId, returnIds)).map((c) => returnKey(c.id, c.returnAt!)));
   const stale = pending.filter((m) => {
     if (m.kind === 'receipt') return false; // recibo já nasce pronto, com o texto
+    if (m.kind === 'return') return !templates.return.active || !stillReturns.has(m.dedupeKey);
     const kind = m.kind as Kind;
     if (!templates[kind]?.active) return true;
     if (!m.appointmentId) return false;
@@ -142,6 +173,34 @@ export async function plan(businessId: string, connectedAt: Date, now = new Date
         kind: 'birthday',
         dedupeKey: `birthday:${c.id}:${today.slice(0, 4)}`,
         scheduledFor: at(today, '09:00'),
+      });
+    }
+  }
+
+  // 4. Retorno do cliente: no dia combinado ao receber, às 10h de Brasília.
+  if (templates['return'].active) {
+    const since = Math.max(connectedAt.getTime(), templates['return'].activeSince?.getTime() ?? 0, now.getTime() - LATE);
+    const paid = await prisma.comanda.findMany({
+      where: {
+        businessId,
+        status: 'PAID',
+        returnAt: { gte: new Date(now.getTime() - 3 * 24 * 60 * MIN), lte: new Date(now.getTime() + 3 * 24 * 60 * MIN) },
+      },
+      select: { id: true },
+    });
+    for (const c of await validReturns(businessId, paid.map((p) => p.id))) {
+      const scheduledFor = at(dateOf(c.returnAt!), RETURN_AT);
+      if (scheduledFor.getTime() < since || scheduledFor.getTime() > now.getTime() + 24 * 60 * MIN) continue;
+      if (c.paidAt && scheduledFor <= c.paidAt) continue;
+      const client = await prisma.client.findFirst({ where: { id: c.clientId, businessId }, select: { phone: true, blocked: true } });
+      if (!client || client.blocked || client.phone === WALKIN_PHONE) continue;
+      rows.push({
+        businessId,
+        clientId: c.clientId,
+        appointmentId: null as unknown as string,
+        kind: 'return',
+        dedupeKey: returnKey(c.id, c.returnAt!),
+        scheduledFor,
       });
     }
   }

@@ -67,6 +67,7 @@ function quando(m: Modelo) {
   }
   if (m.kind === 'staff') return 'Para quem vai atender, quando marcam ou cancelam pelo link';
   if (m.kind === 'birthday') return 'No dia, às 9h';
+  if (m.kind === 'return') return 'No dia do retorno combinado ao receber, às 10h';
   const antes = `${rotuloTempo(m.offsetMinutes ?? 0)} antes`;
   return m.kind === 'confirm' ? `${antes}, com link para confirmar ou cancelar` : `${antes} do horário`;
 }
@@ -477,9 +478,10 @@ export default function WhatsApp() {
                   ? ([['situacao', 'Situação'], ['observacao', 'Observação']] as [string, string][])
                   : []),
                 ...(['booking', 'confirm', 'reminder', 'rescheduled'].includes(editando.kind) ? [['link', 'Link'] as [string, string]] : []),
-                ...(editando.kind === 'cancelled' ? [['agendar', 'Link para marcar'] as [string, string]] : []),
+                ...(['cancelled', 'return'].includes(editando.kind) ? [['agendar', 'Link para marcar'] as [string, string]] : []),
               ]
                 .filter(([k]) => editando.kind !== 'birthday' || k === 'nome' || k === 'empresa')
+                .filter(([k]) => editando.kind !== 'return' || ['nome', 'servico', 'empresa'].includes(k))
                 .map(([chave, nome]) => (
                   <button key={chave} type="button" onClick={() => inserir(chave)}>
                     {nome}
@@ -487,6 +489,7 @@ export default function WhatsApp() {
                 ))}
             </div>
             {editando.kind === 'staff' && <small>Vai para o WhatsApp de cada profissional, cadastrado em Equipe.</small>}
+            {editando.kind === 'return' && <small>Sai uma vez só, se o cliente ainda não marcou. Com o link de agendamento desligado, sai “é só chamar aqui.”</small>}
             {editando.kind === 'cancelled' && <small>Com o link de agendamento desligado, sai “é só chamar aqui.”</small>}
           </div>
           <div className={estilos.grupo}>

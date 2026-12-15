@@ -9,6 +9,8 @@ import { agendaService } from '../agenda/agenda.service';
 import { clientsService } from '../clients/clients.service';
 import { bookingUrl } from '../booking/config';
 import { brDay } from './caixa.service';
+import { templatesOf } from '../messages/templates';
+import { validReturns } from '../messages/planner';
 
 const cents = (v: unknown) => Math.round(Number(v) * 100);
 const money = (c: number) => c / 100;
@@ -368,8 +370,15 @@ class ComandaService {
     // Para remarcar o cliente: serviços da conta (os avulsos e produtos ficam de fora) e o tempo somado.
     const svcIds = [...new Set(c.items.flatMap((i) => (i.serviceId ? [i.serviceId] : [])))];
     const svcRows = svcIds.length ? await prisma.service.findMany({ where: { businessId, id: { in: svcIds } }, select: { id: true, duration: true } }) : [];
+    // 'on' = o WhatsApp avisa sozinho no dia; 'off' = aviso desligado; null = sem retorno ou o cliente já marcou.
+    let returnMessage: 'on' | 'off' | null = null;
+    if (c.returnAt && (await validReturns(businessId, [c.id])).length) {
+      returnMessage = (await templatesOf(businessId)).return.active ? 'on' : 'off';
+    }
     return {
       id: c.id,
+      // O aviso de retorno pelo WhatsApp está ligado? (a tela diz ao gestor o que vai acontecer)
+      returnMessage,
       rebook: svcRows.length ? { serviceIds: svcRows.map((r) => r.id), duration: svcRows.reduce((t, r) => t + r.duration, 0) } : null,
       status: c.status,
       appointmentId: c.appointmentId,

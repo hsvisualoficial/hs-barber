@@ -6,7 +6,7 @@ import { dateOf, timeOf } from '../agenda/agenda.time';
 import { bookingUrl, FROM_LINK } from '../booking/config';
 import { connector, ConnectionState, SendError } from './connector';
 import { confirmUrl } from './link';
-import { LATE, plan } from './planner';
+import { LATE, plan, returnKey } from './planner';
 import { Kind, render, Template, templatesOf } from './templates';
 
 const PER_TICK = 20;
@@ -41,7 +41,27 @@ export async function textFor(
   const booking = bookingUrl(business);
   values.agendar = booking ? `é só tocar aqui:\n\n${booking}` : 'é só chamar aqui.';
   let staffPhone = '';
-  if (message.appointmentId) {
+  if (message.kind === 'return') {
+    // O retorno nasce de uma conta paga: confere de novo antes de falar com o cliente.
+    const [, comandaId, stamp] = (message.dedupeKey ?? '').split(':');
+    const c = await prisma.comanda.findFirst({
+      where: { id: comandaId, businessId, status: 'PAID', returnAt: { not: null } },
+      select: { id: true, clientId: true, appointmentId: true, paidAt: true, returnAt: true, items: { select: { kind: true, serviceId: true, name: true } } },
+    });
+    if (!c || returnKey(c.id, c.returnAt!) !== `return:${comandaId}:${stamp}`) return { error: 'O retorno foi desfeito' };
+    const booked = await prisma.appointment.count({
+      where: {
+        ...appointmentScope(businessId),
+        clientId: c.clientId,
+        id: { not: c.appointmentId ?? '' },
+        status: { in: ['PENDING', 'CONFIRMED', 'COMPLETED'] },
+        startTime: { gt: c.paidAt ?? new Date(0) },
+      },
+    });
+    if (booked) return { error: 'O cliente já marcou um novo horário' };
+    const names = [...new Set(c.items.filter((i) => i.kind === 'SERVICE').map((i) => i.name.trim()))];
+    values.servico = names.length ? names.slice(0, 2).join(' e ') : 'atendimento';
+  } else if (message.appointmentId) {
     const a = await prisma.appointment.findFirst({
       where: { id: message.appointmentId, ...appointmentScope(businessId) },
       include: { service: { select: { name: true } }, professional: { select: { name: true, phone: true } } },

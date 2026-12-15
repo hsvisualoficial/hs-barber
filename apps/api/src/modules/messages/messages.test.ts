@@ -17,6 +17,21 @@ const appointment = (startIn: number, createdIn = 0, status = 'PENDING') => ({
 const kinds = (a: ReturnType<typeof appointment>, connected = hours(-100)) =>
   dueFor(a, templates, connected, now).map((d) => d.kind);
 
+describe('Retorno do cliente (mensagem)', () => {
+  it('vem desligado, sem horário de antecedência, e usa nome, serviço e link para marcar', () => {
+    expect(DEFAULTS.return.active).toBe(false);
+    expect(DEFAULTS.return.offsets).toEqual([]);
+    const text = render(DEFAULTS.return.content, { nome: 'Rafael', servico: 'Corte', agendar: 'é só tocar aqui:\n\nhttps://x/agendar/a', empresa: 'Barbearia' });
+    expect(text).toContain('Rafael');
+    expect(text).toContain('*Corte*');
+    expect(text).toContain('https://x/agendar/a');
+  });
+  it('não é aviso à equipe: não entra no planejamento de horários', () => {
+    const due = dueFor(appointment(72), templates, hours(-100), now).map((d) => d.kind);
+    expect(due).not.toContain('return');
+  });
+});
+
 describe('Mensagens do WhatsApp', () => {
   it('programa reserva, confirmação e lembrete de um horário marcado com folga', () => {
     const due = dueFor(appointment(72), templates, hours(-100), now);

@@ -1,7 +1,7 @@
 /** As mensagens automáticas, com o texto que já vem pronto. */
 import { prisma } from '../../config';
 
-export const KINDS = ['booking', 'confirm', 'reminder', 'rescheduled', 'cancelled', 'birthday', 'owner', 'staff'] as const;
+export const KINDS = ['booking', 'confirm', 'reminder', 'rescheduled', 'cancelled', 'birthday', 'return', 'owner', 'staff'] as const;
 export type Kind = (typeof KINDS)[number];
 
 const DAY = 1440;
@@ -53,6 +53,14 @@ export const DEFAULTS: Record<Kind, { name: string; active: boolean; offset: num
     offset: null,
     offsets: [],
     content: 'Parabéns, {nome}! 🎉\n\nHoje o dia é seu.\n\nUm abraço de toda a equipe da *{empresa}*.',
+  },
+  return: {
+    name: 'Retorno do cliente',
+    active: false,
+    offset: null,
+    offsets: [],
+    content:
+      'Olá, {nome}! 👋\n\nJá faz um tempinho desde seu último *{servico}*.\n\nQue tal garantir o próximo?\n\nPara marcar, {agendar}\n\n*{empresa}*',
   },
   // Os dois abaixo vão para a equipe, não para o cliente.
   owner: {

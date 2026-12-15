@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { chamar } from '@/components/cadastro/comum';
 import { CampoDinheiro } from '@/components/CampoDinheiro';
@@ -24,6 +25,7 @@ interface Visao {
   payments: Array<{ id: string; formName: string; amount: number; cashGiven: number | null; change: number | null }>;
   paidAt: string | null;
   returnAt: string | null;
+  returnMessage?: 'on' | 'off' | null;
   suggestedReturnDays: number;
   rebook?: { serviceIds: string[]; duration: number } | null;
   commission: { services: { rate: number; amount: number }; products: { rate: number; amount: number }; total: number; business: number | null };
@@ -295,7 +297,13 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
                 <div className={estilos.card}>
                   <h3>Retorno do cliente</h3>
                   {c.returnAt ? (
-                    <p className={estilos.okp}>{agendado || `Retorno marcado para ${diaMes(c.returnAt)}`} ✓</p>
+                    <>
+                      <p className={estilos.okp}>{agendado || `Retorno marcado para ${diaMes(c.returnAt)}`} ✓</p>
+                      {!agendado && c.returnMessage === 'on' && <p className={estilos.aviso}>No dia, o cliente recebe um aviso no WhatsApp com o link para marcar.</p>}
+                      {!agendado && c.returnMessage === 'off' && (
+                        <p className={estilos.aviso}>Quer avisar o cliente sozinho nesse dia? <Link href="/whatsapp">Ligue o aviso de retorno</Link>.</p>
+                      )}
+                    </>
                   ) : (
                     <>
                       <p className={estilos.aviso}>Daqui a quantos dias ele volta? Sugerido para este serviço: {c.suggestedReturnDays} dias.</p>
