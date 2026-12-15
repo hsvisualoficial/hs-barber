@@ -26,6 +26,9 @@ interface Visao {
   suggestedReturnDays: number;
   commission: { services: { rate: number; amount: number }; products: { rate: number; amount: number }; total: number; business: number | null };
 }
+/** Uma forma de pagamento da conta. A última linha pega sozinha o que sobra, até a pessoa digitar nela. */
+interface Linha { forma: string; valor: number; deu: number; manual: boolean }
+const MAX_FORMAS = 4;
 interface Catalogo {
   services: Array<{ id: string; name: string; price: number }>;
   products: Array<{ id: string; name: string; price: number; stock: number }>;
@@ -70,9 +73,7 @@ export function Comanda({ agendamento }: { agendamento: string }) {
   const [ocupado, setOcupado] = useState(false);
   const [painel, setPainel] = useState<'' | 'servico' | 'produto' | 'desconto'>('');
   const [desconto, setDesconto] = useState(0);
-  const [dividir, setDividir] = useState(false);
-  const [a, setA] = useState({ forma: '', valor: 0, deu: 0 });
-  const [b, setB] = useState({ forma: '' });
+  const [linhas, setLinhas] = useState<Linha[]>([]);
   const [recibo, setRecibo] = useState(false);
 
   useEffect(() => {
@@ -83,8 +84,7 @@ export function Comanda({ agendamento }: { agendamento: string }) {
       .then(([v, f]) => {
         setC(v);
         setFormas(f);
-        setA((x) => ({ ...x, forma: (f.find((y) => y.kind === 'PIX') ?? f[0])?.id ?? '' }));
-        setB({ forma: (f.find((y) => y.kind === 'CASH') ?? f[0])?.id ?? '' });
+        setLinhas([{ forma: (f.find((y) => y.kind === 'PIX') ?? f[0])?.id ?? '', valor: 0, deu: 0, manual: false }]);
       })
       .catch((e: Error) => setErro(e.message));
   }, [agendamento]);
@@ -123,10 +123,10 @@ export function Comanda({ agendamento }: { agendamento: string }) {
       <div className={estilos.tela} data-passo="conta">
         <div className={estilos.topo}>
           <button type="button" className={estilos.voltar} aria-label="Voltar" onClick={() => router.push('/agenda')}>‹</button>
-          <h1>Comanda</h1>
+          <h1>Pagamento</h1>
         </div>
         <div className={estilos.corpo}>
-          <div className={estilos.colunas}>{erro ? <p className={estilos.erro}>{erro}</p> : <p className={estilos.aviso}>Abrindo a comanda…</p>}</div>
+          <div className={estilos.colunas}>{erro ? <p className={estilos.erro}>{erro}</p> : <p className={estilos.aviso}>Abrindo o pagamento…</p>}</div>
         </div>
       </div>
     );
@@ -134,17 +134,36 @@ export function Comanda({ agendamento }: { agendamento: string }) {
 
   const paga = c.status === 'PAID';
   const total = c.total;
-  const valorA = dividir ? a.valor : total;
-  const valorB = Math.max(0, (centavos(total) - centavos(valorA)) / 100);
-  const formaA = formas.find((f) => f.id === a.forma);
-  const formaB = formas.find((f) => f.id === b.forma);
-  const dividido = !dividir || (valorA > 0 && valorB > 0);
+  const efetivas = linhas.map((l, i) => {
+    if (linhas.length === 1) return { ...l, valor: total };
+    if (i === linhas.length - 1 && !l.manual) {
+      const outros = linhas.slice(0, -1).reduce((t, x) => t + centavos(x.valor), 0);
+      return { ...l, valor: Math.max(0, centavos(total) - outros) / 100 };
+    }
+    return l;
+  });
+  const soma = efetivas.reduce((t, l) => t + centavos(l.valor), 0);
+  const falta = (centavos(total) - soma) / 100;
+  const completo = efetivas.every((l) => l.valor > 0) && soma === centavos(total);
+  const formaDe = (l: Linha) => formas.find((f) => f.id === l.forma);
   const troco = (valor: number, deu: number, f?: Forma) => (f?.kind === 'CASH' && deu > valor ? (centavos(deu) - centavos(valor)) / 100 : 0);
+  const mudar = (i: number, p: Partial<Linha>) => setLinhas((ls) => ls.map((l, k) => (k === i ? { ...l, ...p } : l)));
+  const adicionar = () =>
+    setLinhas((ls) => {
+      const usadas = ls.map((l) => l.forma);
+      const nova = formas.find((f) => !usadas.includes(f.id)) ?? formas[0];
+      return [...ls.map((l, i) => (i === 0 && ls.length === 1 ? { ...l, valor: 0 } : l)), { forma: nova?.id ?? '', valor: 0, deu: 0, manual: false }];
+    });
+  const retirar = (i: number) =>
+    setLinhas((ls) => ls.filter((_, k) => k !== i).map((l, k, todas) => (k === todas.length - 1 ? { ...l, manual: false } : l)));
 
   const receber = () =>
     rodar(async () => {
-      const pagamentos = [{ formId: a.forma, amount: valorA, ...(formaA?.kind === 'CASH' && a.deu >= valorA && a.deu > 0 ? { cashGiven: a.deu } : {}) }];
-      if (dividir) pagamentos.push({ formId: b.forma, amount: valorB });
+      const pagamentos = efetivas.map((l) => ({
+        formId: l.forma,
+        amount: l.valor,
+        ...(formaDe(l)?.kind === 'CASH' && l.deu >= l.valor && l.deu > 0 ? { cashGiven: l.deu } : {}),
+      }));
       setC(await chamar<Visao>(`/api/comandas/${c.id}/pay`, { method: 'POST', body: JSON.stringify({ payments: pagamentos }) }));
     });
   const enviarRecibo = () =>
@@ -155,9 +174,9 @@ export function Comanda({ agendamento }: { agendamento: string }) {
   const marcarRetorno = () =>
     rodar(async () => setC(await chamar<Visao>(`/api/comandas/${c.id}/return`, { method: 'POST', body: JSON.stringify({ days: c.suggestedReturnDays }) })));
 
-  const titulo = paga ? 'Comanda paga' : passo === 'pagamento' ? 'Pagamento' : 'Comanda';
+  const titulo = paga ? 'Pagamento feito' : 'Pagamento';
   const botaoReceber = (
-    <button type="button" className={`${estilos.bt} ${estilos.primario}`} disabled={ocupado || !dividido || !c.items.length} onClick={receber}>
+    <button type="button" className={`${estilos.bt} ${estilos.primario}`} disabled={ocupado || !completo || !c.items.length} onClick={receber}>
       Receber {reais(total)}
     </button>
   );
@@ -280,40 +299,53 @@ export function Comanda({ agendamento }: { agendamento: string }) {
               </div>
 
               <div className={`${estilos.col} ${estilos.colPagamento}`}>
-                <div className={estilos.card}>
-                  <h3>{dividir ? 'Forma 1' : 'Forma de pagamento'}</h3>
-                  <Formas formas={formas} escolhida={a.forma} aoEscolher={(id) => setA({ ...a, forma: id })} />
-                  {dividir && <label className={`${estilos.campo} ${estilos.mais}`}>Valor<CampoDinheiro valor={a.valor} aoMudar={(v) => setA({ ...a, valor: v })} aria-label="Valor da forma 1" /></label>}
-                  {formaA?.kind === 'CASH' && (
-                    <>
-                      <label className={`${estilos.campo} ${estilos.mais}`}>Cliente deu<CampoDinheiro valor={a.deu} aoMudar={(v) => setA({ ...a, deu: v })} aria-label="Valor entregue pelo cliente" /></label>
-                      {troco(valorA, a.deu, formaA) > 0 && <div className={estilos.linha}><span>Troco</span><b>{reais(troco(valorA, a.deu, formaA))}</b></div>}
-                    </>
-                  )}
-                  <div className={estilos.mais}>
-                    <button
-                      type="button"
-                      className={`${estilos.bt} ${dividir ? estilos.ligado : ''}`}
-                      aria-pressed={dividir}
-                      onClick={() => { setDividir(!dividir); setA((x) => ({ ...x, valor: 0 })); }}
-                    >
-                      Dividir em 2 formas
-                    </button>
-                  </div>
-                </div>
+                {efetivas.map((l, i) => {
+                  const f = formaDe(l);
+                  const varias = efetivas.length > 1;
+                  return (
+                    <div className={estilos.card} key={i}>
+                      <div className={estilos.cabecaForma}>
+                        <h3>{varias ? `Forma ${i + 1}` : 'Forma de pagamento'}</h3>
+                        {varias && i > 0 && (
+                          <button type="button" className={estilos.tirar} aria-label={`Tirar a forma ${i + 1}`} onClick={() => retirar(i)}>✕</button>
+                        )}
+                      </div>
+                      <Formas formas={formas} escolhida={l.forma} aoEscolher={(id) => mudar(i, { forma: id })} />
+                      {varias && (
+                        <label className={`${estilos.campo} ${estilos.mais}`}>
+                          Valor
+                          <CampoDinheiro
+                            valor={l.valor}
+                            aoMudar={(v) => mudar(i, { valor: v, manual: i === efetivas.length - 1 ? true : l.manual })}
+                            aria-label={`Valor da forma ${i + 1}`}
+                          />
+                        </label>
+                      )}
+                      {f?.kind === 'CASH' && (
+                        <>
+                          <label className={`${estilos.campo} ${estilos.mais}`}>
+                            Cliente deu
+                            <CampoDinheiro valor={l.deu} aoMudar={(v) => mudar(i, { deu: v })} aria-label="Valor entregue pelo cliente" />
+                          </label>
+                          {troco(l.valor, l.deu, f) > 0 && <div className={estilos.linha}><span>Troco</span><b>{reais(troco(l.valor, l.deu, f))}</b></div>}
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
 
-                {dividir && (
-                  <div className={estilos.card}>
-                    <h3>Forma 2</h3>
-                    <Formas formas={formas} escolhida={b.forma} aoEscolher={(id) => setB({ forma: id })} />
-                    <div className={`${estilos.campo} ${estilos.mais}`}><span>Valor</span><b>{reais(valorB)}</b></div>
-                    {!dividido && <p className={estilos.aviso} style={{ marginTop: 8 }}>Digite quanto vai na forma 1. O resto vai na forma 2.</p>}
-                  </div>
+                {efetivas.length > 1 && (
+                  <p className={completo ? estilos.aviso : estilos.erro} role="status">
+                    {efetivas.some((l) => l.valor <= 0) ? 'Digite quanto vai em cada forma.' : falta > 0 ? `Falta ${reais(falta)} para fechar o total.` : falta < 0 ? `Passou ${reais(-falta)} do total.` : `Soma certa: ${reais(total)}.`}
+                  </p>
+                )}
+                {efetivas.length < MAX_FORMAS && (
+                  <button type="button" className={estilos.bt} onClick={adicionar}>+ Adicionar outra forma de pagamento</button>
                 )}
 
-                {!formaA?.entersCash || (dividir && !formaB?.entersCash) ? (
+                {efetivas.some((l) => formaDe(l) && !formaDe(l)!.entersCash) && (
                   <p className={estilos.aviso}>Assinatura e cortesia não entram como dinheiro no caixa. A comissão do profissional vale do mesmo jeito.</p>
-                ) : null}
+                )}
 
                 <div className={`${estilos.card} ${estilos.comissao}`}>
                   <h3>{colaborador ? 'Sua comissão' : 'Comissão · só você vê'}</h3>

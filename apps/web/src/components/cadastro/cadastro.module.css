@@ -66,3 +66,7 @@
 .senha { padding: 14px; border-radius: 12px; background: #fdecee; color: #8f0b15; font-size: 14px; }
 .senha strong { font-size: 18px; letter-spacing: 0.04em; user-select: all; }
 .senha span { display: block; margin-top: 4px; font-size: 13px; }
+
+.novoServico { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 12px; min-width: 0; border: 1px solid #ece8e8; border-radius: 16px; background: #fff; }
+.novoServico legend { padding: 0 6px; font-size: 13px; font-weight: 600; }
+.erroServico { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fdecee; color: #8f0b15; font-size: 14px; font-weight: 600; }

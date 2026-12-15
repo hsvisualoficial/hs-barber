@@ -45,7 +45,7 @@ export function Comandas() {
 
   return (
     <div className={estilos.pagina}>
-      <h1>Comandas</h1>
+      <h1>Pagamentos</h1>
       {erro && <p className={estilos.erro} role="alert">{erro}</p>}
       <div className={estilos.abas}>
         <button type="button" className={`${estilos.bt} ${aba === 'PAID' ? estilos.ligado : ''}`} onClick={() => setAba('PAID')}>Pagas</button>
@@ -55,7 +55,7 @@ export function Comandas() {
       {!linhas ? (
         <p className={estilos.aviso}>Carregando…</p>
       ) : !linhas.length ? (
-        <p className={estilos.vazio}>{aba === 'PAID' ? 'Nenhuma comanda paga ainda. Conclua um horário na Agenda para cobrar.' : 'Nenhuma comanda aberta.'}</p>
+        <p className={estilos.vazio}>{aba === 'PAID' ? 'Nenhum pagamento feito ainda. Conclua um horário na Agenda para cobrar.' : 'Nenhum pagamento em aberto.'}</p>
       ) : (
         <div className={estilos.cartoes}>
           {linhas.map((l) => (

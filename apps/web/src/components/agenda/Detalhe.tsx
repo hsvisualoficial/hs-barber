@@ -136,7 +136,7 @@ export function Detalhe(props: {
             </button>
           )}
           {situacao === 'COMPLETED' && (
-            <button type="button" className={base.secundario} onClick={() => router.push(`/comandas/${h.id}`)}>Ver comanda</button>
+            <button type="button" className={base.secundario} onClick={() => router.push(`/comandas/${h.id}`)}>Ver pagamento</button>
           )}
           {h.client.phone ? (
             <a className={base.secundario} href={linkWhatsApp(h.client.phone)} target="_blank" rel="noopener noreferrer">

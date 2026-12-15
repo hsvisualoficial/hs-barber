@@ -20,7 +20,7 @@ const navigation = [
   { name: 'Serviços', href: '/servicos' },
   { name: 'Estoque', href: '/estoque' },
   { name: 'Financeiro', href: '/financeiro' },
-  { name: 'Comandas', href: '/comandas' },
+  { name: 'Pagamentos', href: '/comandas' },
   { name: 'WhatsApp', href: '/whatsapp' },
   { name: 'Analíticos', href: '/analiticos' },
   { name: 'Notificações', href: '/notificacoes' },

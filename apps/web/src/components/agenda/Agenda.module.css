@@ -117,5 +117,5 @@ li.parado { cursor: default; }
 
 /* Com largura de sobra, a legenda fica na mesma linha da data. */
 @media (min-width: 1320px) {
-  .legenda { margin-top: -62px; min-height: 44px; }
+  .legenda { margin-top: -62px; min-height: 44px; pointer-events: none; }
 }

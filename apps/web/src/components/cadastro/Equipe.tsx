@@ -6,6 +6,7 @@ import { digitos, Foto, mostrarTelefone, reduzirFoto } from '@/components/client
 import base from '../clientes/Clientes.module.css';
 import estilos from './cadastro.module.css';
 import { AcessoEquipe } from './AcessoEquipe';
+import { NovoServico } from './NovoServico';
 import { alternar, chamar, Escolhas, Etiqueta, Gaveta, Pagina, SITUACOES, useAviso, useDados } from './comum';
 
 interface Membro {
@@ -262,7 +263,13 @@ export function Equipe() {
             marcadas={ficha.servicos}
             aoTocar={(id) => mudar({ servicos: alternar(ficha.servicos, id) })}
             aoMarcarTodos={() => mudar({ servicos: [...new Set([...ficha.servicos, ...idsAtivos])] })}
-            vazio="Cadastre os serviços na tela Serviços."
+            vazio="Ainda não há serviços. Crie o primeiro aqui embaixo."
+          />
+          <NovoServico
+            aoCriar={async (s) => {
+              await carregar();
+              setFicha((f) => (f ? { ...f, servicos: [...f.servicos, s.id] } : f));
+            }}
           />
           {/* O dono fica sempre ativo, para não perder o acesso. */}
           {!ficha.dono && (
