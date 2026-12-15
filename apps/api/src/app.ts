@@ -9,6 +9,7 @@ import { whatsappRoutes } from './modules/whatsapp';
 import { messagesRoutes, publicRoutes } from './modules/messages/messages.routes';
 import { authRoutes } from './modules/auth';
 import { businessRoutes } from './modules/business';
+import { bookingRoutes } from './modules/booking/booking.routes';
 import { servicesRoutes } from './modules/services';
 import { clientsRoutes } from './modules/clients';
 import { teamRoutes } from './modules/team';
@@ -47,6 +48,8 @@ app.use(
   rateLimit({
     windowMs: env.RATE_LIMIT_WINDOW_MS,
     max: env.RATE_LIMIT_MAX_REQUESTS,
+    // O link de agendamento tem limite próprio, por visitante.
+    skip: (req) => req.path.startsWith('/api/public/booking'),
     message: {
       success: false,
       error: {
@@ -110,6 +113,7 @@ app.get('/api', (_req: Request, res: Response) => {
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/whatsapp', whatsappRoutes);
+app.use('/api/public/booking', bookingRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/messages', authMiddleware, messagesRoutes);
 app.use('/api/business', authMiddleware, businessRoutes);

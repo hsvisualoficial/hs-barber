@@ -1,7 +1,9 @@
 /** A cada minuto: atualiza a fila de cada estabelecimento e envia o que já venceu. */
 import { logger, prisma } from '../../config';
+import { serviceNames } from '../../common/services';
 import { appointmentScope } from '../../common/tenant';
 import { dateOf, timeOf } from '../agenda/agenda.time';
+import { bookingUrl } from '../booking/config';
 import { connector, ConnectionState, SendError } from './connector';
 import { confirmUrl } from './link';
 import { LATE, plan } from './planner';
@@ -17,7 +19,7 @@ export async function textFor(
 ): Promise<{ text: string; phone: string; name: string } | { error: string }> {
   const { businessId } = message;
   const [business, client] = await Promise.all([
-    prisma.business.findUnique({ where: { id: businessId }, select: { name: true, alertPhone: true } }),
+    prisma.business.findUnique({ where: { id: businessId }, select: { name: true, alertPhone: true, slug: true, status: true, settings: true } }),
     prisma.client.findFirst({ where: { id: message.clientId, businessId }, select: { name: true, phone: true, blocked: true } }),
   ]);
   if (!business || !client) return { error: 'Cliente não encontrado' };
@@ -30,6 +32,9 @@ export async function textFor(
     nome: toOwner ? client.name.trim() : client.name.trim().split(/\s+/)[0],
     empresa: business.name,
   };
+  // Com o link ligado o cliente marca sozinho; desligado, a frase continua fazendo sentido.
+  const booking = bookingUrl(business);
+  values.agendar = booking ? `é só tocar aqui:\n\n${booking}` : 'é só chamar aqui.';
   if (message.appointmentId) {
     const a = await prisma.appointment.findFirst({
       where: { id: message.appointmentId, ...appointmentScope(businessId) },
@@ -40,7 +45,7 @@ export async function textFor(
     const [, month, day] = dateOf(a.startTime).split('-');
     values.data = `${day}/${month}`;
     values.hora = timeOf(a.startTime);
-    values.servico = a.service.name;
+    values.servico = await serviceNames(businessId, a.service.name, a.extraServiceIds);
     values.profissional = a.professional.name.trim().split(/\s+/)[0];
     if (template.content.includes('{link}')) {
       values.link = confirmUrl(a.id, a.startTime);

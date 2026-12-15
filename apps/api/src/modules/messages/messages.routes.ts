@@ -3,7 +3,9 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../config';
 import { AppError } from '../../common/errors';
+import { serviceNames } from '../../common/services';
 import { dateOf, timeOf } from '../agenda/agenda.time';
+import { bookingUrl } from '../booking/config';
 import { connector } from './connector';
 import { idOfToken, tokenMatches } from './link';
 import { notifyChange } from './notify';
@@ -202,10 +204,10 @@ async function linked(token: string) {
     ? await prisma.appointment.findUnique({
         where: { id },
         include: {
-          business: { select: { name: true } },
+          business: { select: { name: true, slug: true, status: true, settings: true } },
           client: { select: { name: true } },
           service: { select: { name: true } },
-          professional: { select: { name: true } },
+          professional: { select: { name: true, photo: { select: { data: true } } } },
         },
       })
     : null;
@@ -215,13 +217,15 @@ async function linked(token: string) {
   return a;
 }
 
-function view(a: Awaited<ReturnType<typeof linked>>) {
+async function view(a: Awaited<ReturnType<typeof linked>>) {
   const [year, month, day] = dateOf(a.startTime).split('-');
   return {
     business: a.business.name,
     client: a.client.name.trim().split(/\s+/)[0],
-    service: a.service.name,
+    service: await serviceNames(a.businessId, a.service.name, a.extraServiceIds),
     professional: a.professional.name.trim().split(/\s+/)[0],
+    photo: a.professional.photo?.data ?? null,
+    booking: bookingUrl(a.business) ? `/agendar/${a.business.slug}` : null,
     date: `${day}/${month}/${year}`,
     time: timeOf(a.startTime),
     status: a.status,
@@ -235,7 +239,7 @@ publicRouter.post('/confirm/:token', handle(async (req) => {
   const action = req.body?.action;
   if (action !== 'confirm' && action !== 'cancel') throw new AppError('Escolha confirmar ou cancelar', 400);
   const a = await linked(req.params.token);
-  if (!view(a).open) throw new AppError('Este horário não pode mais ser alterado por aqui.', 409);
+  if (!(await view(a)).open) throw new AppError('Este horário não pode mais ser alterado por aqui.', 409);
   const { count } = await prisma.appointment.updateMany({
     where: { id: a.id, status: { in: ['PENDING', 'CONFIRMED'] } },
     data:

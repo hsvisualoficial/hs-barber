@@ -15,6 +15,8 @@ interface Horario {
   time: string;
   status: string;
   open: boolean;
+  photo: string | null;
+  booking: string | null;
 }
 
 export default function Confirmar() {
@@ -65,9 +67,18 @@ export default function Confirmar() {
             <p className={estilos.quando}>
               {horario.date} às {horario.time}
             </p>
-            <p>
-              {horario.service} com {horario.professional}
-            </p>
+            <div className={estilos.pessoa}>
+              {horario.photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={horario.photo} alt="" />
+              ) : (
+                <span aria-hidden="true">{horario.professional.slice(0, 1)}</span>
+              )}
+              <div>
+                <strong>{horario.professional}</strong>
+                <p className={estilos.fraco}>{horario.service}</p>
+              </div>
+            </div>
             {horario.status === 'CONFIRMED' && <p className={estilos.bom}>Presença confirmada. Até lá!</p>}
             {horario.status === 'CANCELLED' && <p className={estilos.ruim}>Este horário foi cancelado.</p>}
             {horario.open &&
@@ -95,6 +106,11 @@ export default function Confirmar() {
                   )}
                 </div>
               ))}
+            {horario.booking && !horario.open && (
+              <a className={estilos.marcar} href={horario.booking}>
+                Marcar outro horário
+              </a>
+            )}
           </>
         )}
         {erro && (

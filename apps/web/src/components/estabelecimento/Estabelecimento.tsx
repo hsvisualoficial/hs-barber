@@ -14,7 +14,10 @@ export interface Perfil {
   documento: string; razaoSocial: string; segmento: string;
   cep: string; rua: string; numero: string; complemento: string; bairro: string; cidade: string; uf: string;
   logo: string | null; email: string; temHorarios: boolean;
+  slug: string; link: Link;
 }
+
+interface Link { ativo: boolean; antecedencia: number; dias: number }
 
 interface Dia { day: string; open: boolean; startTime: string; endTime: string }
 interface Horarios { week: Dia[]; breakStart: string | null; breakEnd: string | null; saved: boolean }
@@ -27,6 +30,7 @@ const ABAS = [
   { id: 'endereco', nome: 'Endereço', salvar: 'Salvar endereço' },
   { id: 'horarios', nome: 'Horários', salvar: 'Salvar horários' },
   { id: 'acesso', nome: 'Acesso', salvar: 'Trocar senha' },
+  { id: 'link', nome: 'Link', salvar: 'Salvar link' },
 ] as const;
 type Aba = (typeof ABAS)[number]['id'];
 
@@ -39,6 +43,9 @@ const DIAS: Record<string, string> = {
   MONDAY: 'Segunda', TUESDAY: 'Terça', WEDNESDAY: 'Quarta', THURSDAY: 'Quinta',
   FRIDAY: 'Sexta', SATURDAY: 'Sábado', SUNDAY: 'Domingo',
 };
+
+const ANTECEDENCIAS = [[1, '1 hora'], [2, '2 horas'], [24, '1 dia']] as const;
+const PRAZOS = [[15, '15 dias'], [30, '30 dias'], [60, '60 dias']] as const;
 
 const TEXTOS = ['nome', 'responsavel', 'whatsapp', 'telefoneFixo', 'instagram', 'documento', 'razaoSocial', 'segmento', 'cep', 'rua', 'numero', 'complemento', 'bairro', 'cidade', 'uf'] as const;
 
@@ -118,7 +125,7 @@ export function Estabelecimento() {
   }, [carregar]);
 
   const mudou =
-    (!!f && !!salvo && (TEXTOS.some((k) => f[k] !== salvo[k]) || f.logo !== salvo.logo)) ||
+    (!!f && !!salvo && (TEXTOS.some((k) => f[k] !== salvo[k]) || f.logo !== salvo.logo || JSON.stringify(f.link) !== JSON.stringify(salvo.link))) ||
     (!!horas && JSON.stringify(horas) !== horasSalvas);
 
   useEffect(() => {
@@ -230,13 +237,14 @@ export function Estabelecimento() {
     const corpo: Record<string, unknown> = {};
     for (const k of TEXTOS) if (f[k] !== salvo[k]) corpo[k] = f[k];
     if (f.logo !== salvo.logo) corpo.logo = f.logo;
+    if (JSON.stringify(f.link) !== JSON.stringify(salvo.link)) corpo.link = f.link;
     if (!Object.keys(corpo).length) return setAviso('Tudo já estava salvo.');
 
     const novo = paraTela(await chamar<Perfil>('/api/business/profile', { method: 'PUT', body: JSON.stringify(corpo) }));
     setSalvo(novo);
     setF(novo);
     window.dispatchEvent(new CustomEvent(MUDOU, { detail: { nome: novo.nome, logo: novo.logo } }));
-    setAviso(aba === 'endereco' ? 'Endereço salvo.' : 'Dados salvos.');
+    setAviso(aba === 'endereco' ? 'Endereço salvo.' : aba === 'link' ? 'Link salvo.' : 'Dados salvos.');
   }
 
   async function salvarHorarios() {
@@ -335,6 +343,38 @@ export function Estabelecimento() {
 
   const dia = (i: number, parte: Partial<Dia>) =>
     setHoras({ ...horas, week: horas.week.map((d, j) => (j === i ? { ...d, ...parte } : d)) });
+
+  const endereco = `${window.location.origin}/agendar/${salvo.slug}`;
+  const convite = `Marque seu horário na ${salvo.nome}: ${endereco}`;
+
+  async function copiarLink() {
+    try {
+      await navigator.clipboard.writeText(endereco);
+      setAviso('Link copiado.');
+    } catch {
+      setErro('Não consegui copiar. Toque no endereço, selecione e copie.');
+    }
+  }
+
+  async function enviarLink() {
+    if (navigator.share) {
+      await navigator.share({ text: convite }).catch(() => undefined);
+    } else {
+      window.open(`https://wa.me/?text=${encodeURIComponent(convite)}`, '_blank', 'noopener');
+    }
+  }
+
+  const opcoes = <T extends number | boolean>(titulo: string, lista: readonly (readonly [T, string])[], atual: T, escolher: (v: T) => void) => (
+    <div className={estilos.opcao}>
+      <span>{titulo}</span>
+      <div className={lista.length === 2 ? estilos.duas : estilos.tres}>
+        {lista.map(([valor, nome]) => (
+          <button key={nome} type="button" className={estilos.chave} aria-pressed={atual === valor} onClick={() => escolher(valor)}>{nome}</button>
+        ))}
+      </div>
+    </div>
+  );
+  const link = (parte: Partial<Link>) => mudar({ link: { ...f.link, ...parte } });
 
   const mapa = [f.rua, f.numero, f.bairro, f.cidade, f.uf].filter(Boolean).join(', ');
 
@@ -501,6 +541,25 @@ export function Estabelecimento() {
                 )
               )}
             </div>
+          </>
+        )}
+
+        {aba === 'link' && (
+          <>
+            <p className={estilos.texto}>Seu cliente marca o horário sozinho, sem senha. Divulgue no Instagram e no WhatsApp.</p>
+            <div className={estilos.fixo}>
+              Seu endereço
+              <input readOnly aria-label="Seu endereço" value={endereco.replace(/^https?:\/\//, '')} onFocus={(e) => e.target.select()} />
+              <div className={estilos.tres}>
+                <button type="button" className={base.secundario} onClick={copiarLink}>Copiar</button>
+                <a className={base.secundario} href={endereco} target="_blank" rel="noopener noreferrer">Abrir</a>
+                <button type="button" className={base.secundario} onClick={enviarLink}>Enviar</button>
+              </div>
+              {!salvo.link.ativo && <p className={estilos.alerta}>O link está desligado. Ligue e salve para os clientes usarem.</p>}
+            </div>
+            {opcoes('O link fica', [[true, 'Ligado'], [false, 'Desligado']] as const, f.link.ativo, (ativo) => link({ ativo }))}
+            {opcoes('Antecedência mínima para marcar', ANTECEDENCIAS, f.link.antecedencia, (antecedencia) => link({ antecedencia }))}
+            {opcoes('Cliente pode marcar até', PRAZOS, f.link.dias, (dias) => link({ dias }))}
           </>
         )}
 

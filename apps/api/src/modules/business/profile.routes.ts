@@ -31,6 +31,11 @@ const schema = z.object({
   uf: z.string().trim().toUpperCase().refine((v) => !v || /^[A-Z]{2}$/.test(v), 'Estado com 2 letras'),
   // Já reduzida no navegador. null remove.
   logo: z.string().max(150_000).regex(/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/).nullable(),
+  link: z.object({
+    ativo: z.boolean(),
+    antecedencia: z.union([z.literal(1), z.literal(2), z.literal(24)]),
+    dias: z.union([z.literal(15), z.literal(30), z.literal(60)]),
+  }),
 }).partial();
 
 type Handler = (req: Request) => Promise<unknown>;

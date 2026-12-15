@@ -13,6 +13,10 @@ async function repassar(req: NextRequest) {
     if (valor) headers.set(nome, valor);
   }
 
+  // O endereço de quem acessou, para o limite do link de agendamento ser por visitante.
+  const visitante = req.headers.get('x-forwarded-for')?.split(',')[0].trim();
+  if (visitante) headers.set('x-cliente-ip', visitante);
+
   const temCorpo = req.method !== 'GET' && req.method !== 'HEAD';
 
   try {

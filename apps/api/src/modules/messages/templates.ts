@@ -45,7 +45,7 @@ export const DEFAULTS: Record<Kind, { name: string; active: boolean; offset: num
     offset: null,
     offsets: [],
     content:
-      'Olá, {nome}.\n\nSeu horário de *{data} às {hora}* foi *cancelado*.\n\n✂️ {servico} com {profissional}\n\nPara marcar de novo, é só chamar aqui.\n\n*{empresa}*',
+      'Olá, {nome}.\n\nSeu horário de *{data} às {hora}* foi *cancelado*.\n\n✂️ {servico} com {profissional}\n\nPara marcar de novo, {agendar}\n\n*{empresa}*',
   },
   birthday: {
     name: 'Aniversário',
@@ -76,6 +76,11 @@ export interface Template {
   content: string;
 }
 
+/** Textos prontos antigos: quem salvou sem mudar nada recebe o novo. */
+const OLD: Partial<Record<Kind, string>> = {
+  cancelled: DEFAULTS.cancelled.content.replace('{agendar}', 'é só chamar aqui.'),
+};
+
 /** O que o estabelecimento salvou, completado com o padrão. */
 export async function templatesOf(businessId: string): Promise<Record<Kind, Template>> {
   const rows = await prisma.messageTemplate.findMany({ where: { businessId, type: { in: KINDS.map(typeOf) } } });
@@ -91,7 +96,7 @@ export async function templatesOf(businessId: string): Promise<Record<Kind, Temp
           active: row ? row.isActive : base.active,
           offsetMinutes: row?.offsetMinutes ?? base.offset,
           activeSince: row?.activeSince ?? null,
-          content: row?.content ?? base.content,
+          content: row?.content && row.content !== OLD[kind] ? row.content : base.content,
         },
       ];
     })
@@ -100,5 +105,5 @@ export async function templatesOf(businessId: string): Promise<Record<Kind, Temp
 
 /** Troca {nome}, {hora}... pelo que vale para este cliente. O que não existir fica vazio. */
 export function render(content: string, values: Record<string, string>): string {
-  return content.replace(/\{(nome|hora|data|servico|profissional|empresa|link)\}/g, (_, k) => values[k] ?? '');
+  return content.replace(/\{(nome|hora|data|servico|profissional|empresa|link|agendar)\}/g, (_, k) => values[k] ?? '');
 }

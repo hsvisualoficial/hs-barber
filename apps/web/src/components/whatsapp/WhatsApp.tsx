@@ -50,6 +50,7 @@ const EXEMPLO: Record<string, string> = {
   profissional: 'João',
   empresa: 'sua empresa',
   link: 'https://…/c/abc123',
+  agendar: 'é só tocar aqui:\n\nhttps://…/agendar/sua-empresa',
 };
 
 const rotuloTempo = (min: number) =>
@@ -467,7 +468,11 @@ export default function WhatsApp() {
               onChange={(e) => setEditando({ ...editando, content: e.target.value })}
             />
             <div className={estilos.variaveis}>
-              {[...VARIAVEIS, ...(['booking', 'confirm', 'reminder', 'rescheduled'].includes(editando.kind) ? [['link', 'Link'] as [string, string]] : [])]
+              {[
+                ...VARIAVEIS,
+                ...(['booking', 'confirm', 'reminder', 'rescheduled'].includes(editando.kind) ? [['link', 'Link'] as [string, string]] : []),
+                ...(editando.kind === 'cancelled' ? [['agendar', 'Link para marcar'] as [string, string]] : []),
+              ]
                 .filter(([k]) => editando.kind !== 'birthday' || k === 'nome' || k === 'empresa')
                 .map(([chave, nome]) => (
                   <button key={chave} type="button" onClick={() => inserir(chave)}>
@@ -475,6 +480,7 @@ export default function WhatsApp() {
                   </button>
                 ))}
             </div>
+            {editando.kind === 'cancelled' && <small>Com o link de agendamento desligado, sai “é só chamar aqui.”</small>}
           </div>
           <div className={estilos.grupo}>
             <span>{editando.kind === 'owner' ? 'Como você recebe' : 'Como o cliente recebe'}</span>

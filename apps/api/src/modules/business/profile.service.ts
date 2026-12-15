@@ -1,6 +1,7 @@
 import { BusinessType, Prisma } from '@prisma/client';
 import { prisma } from '../../config';
 import { ConflictError, NotFoundError } from '../../common/errors';
+import { LinkConfig, linkConfig } from '../booking/config';
 
 export const SEGMENTOS = ['BARBEARIA', 'SALAO', 'MANICURE', 'ESTETICA', 'SPA', 'OUTRO'] as const;
 type Segmento = (typeof SEGMENTOS)[number];
@@ -32,6 +33,7 @@ export type ProfileInput = Partial<Record<(typeof EXTRAS)[number], string>> & {
   cidade?: string;
   uf?: string;
   logo?: string | null;
+  link?: LinkConfig;
 };
 
 class ProfileService {
@@ -61,6 +63,8 @@ class ProfileService {
       logo: business.logo?.data ?? null,
       email: me?.email ?? '',
       temHorarios: !!hours,
+      slug: business.slug,
+      link: linkConfig(business.settings),
     };
   }
 
@@ -74,6 +78,7 @@ class ProfileService {
     const settings = { ...((business.settings ?? {}) as Record<string, unknown>) };
     for (const k of EXTRAS) if (data[k] !== undefined) settings[k] = data[k];
     if (data.segmento) settings.segmento = data.segmento;
+    if (data.link) settings.link = data.link;
 
     const campos: Prisma.BusinessUpdateInput = { settings: settings as Prisma.InputJsonValue };
     if (data.nome !== undefined) campos.name = data.nome;
