@@ -6,11 +6,13 @@ import { isDate } from '../agenda/agenda.time';
 import { comandaService, Viewer } from './comanda.service';
 
 const id = z.string().cuid();
-const item = z.object({
-  kind: z.enum(['SERVICE', 'PRODUCT']),
-  refId: id,
-  quantity: z.number().int().min(1).max(99).default(1),
-});
+const preco = z.number().min(0.01).max(1_000_000);
+const item = z.discriminatedUnion('kind', [
+  z.object({ kind: z.enum(['SERVICE', 'PRODUCT']), refId: id, quantity: z.number().int().min(1).max(99).default(1) }),
+  z.object({ kind: z.literal('CUSTOM'), name: z.string().trim().min(1).max(80), price: preco, quantity: z.number().int().min(1).max(99).default(1) }),
+  z.object({ kind: z.literal('NEW_SERVICE'), name: z.string().trim().min(1).max(80), price: preco }),
+  z.object({ kind: z.literal('NEW_PRODUCT'), name: z.string().trim().min(1).max(80), price: preco, stock: z.number().int().min(1).max(9999) }),
+]);
 const pay = z.object({
   payments: z
     .array(z.object({ formId: id, amount: z.number().positive().max(1_000_000), cashGiven: z.number().positive().max(1_000_000).optional() }))
@@ -57,7 +59,7 @@ router.put('/forms/:id', run(async (b, req) => { ownerOnly(req); return comandaS
 
 router.get('/catalog', run((b) => comandaService.catalog(b)));
 router.get('/', run((b, req, v) => {
-  const status = req.query.status === 'PAID' ? 'PAID' : 'OPEN';
+  const status = req.query.status === 'PAID' ? 'PAID' : req.query.status === 'ALL' ? 'ALL' : 'OPEN';
   const date = typeof req.query.date === 'string' && isDate(req.query.date) ? req.query.date : undefined;
   // Dia em horário de Brasília (UTC-3).
   const day = date ? { from: new Date(`${date}T00:00:00-03:00`), to: new Date(new Date(`${date}T00:00:00-03:00`).getTime() + 86400000) } : undefined;

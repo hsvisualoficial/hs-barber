@@ -9,7 +9,7 @@ import { dinheiroDe } from '@/lib/formatos';
 import { usePapel } from '@/lib/papel';
 import estilos from './Comanda.module.css';
 
-export interface Item { id: string; kind: 'SERVICE' | 'PRODUCT'; name: string; quantity: number; unitPrice: number; total: number }
+export interface Item { id: string; kind: 'SERVICE' | 'PRODUCT'; custom?: boolean; name: string; quantity: number; unitPrice: number; total: number }
 export interface Forma { id: string; name: string; kind: string; entersCash: boolean; isActive: boolean }
 interface Visao {
   id: string;
@@ -73,7 +73,7 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
   const [maisFormas, setMaisFormas] = useState(false);
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
-  const [painel, setPainel] = useState<'' | 'servico' | 'produto' | 'desconto'>('');
+  const [painel, setPainel] = useState<'' | 'servico' | 'produto' | 'desconto' | 'avulso' | 'novoServico' | 'novoProduto'>('');
   const [desconto, setDesconto] = useState(0);
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [recibo, setRecibo] = useState(false);
@@ -81,6 +81,9 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
   const [estornando, setEstornando] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [aviso, setAviso] = useState('');
+  const [nome2, setNome2] = useState('');
+  const [valor2, setValor2] = useState(0);
+  const [estoque2, setEstoque2] = useState(1);
 
   useEffect(() => {
     Promise.all([
@@ -115,6 +118,19 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
   const somar = (kind: 'SERVICE' | 'PRODUCT', refId: string) =>
     rodar(async () => {
       setC(await chamar<Visao>(`/api/comandas/${c!.id}/items`, { method: 'POST', body: JSON.stringify({ kind, refId, quantity: 1 }) }));
+      setPainel('');
+    });
+  const abrirForm = (qual: 'avulso' | 'novoServico' | 'novoProduto') => {
+    setNome2(''); setValor2(0); setEstoque2(1);
+    setPainel(painel === qual ? '' : qual);
+  };
+  const enviarForm = () =>
+    rodar(async () => {
+      const corpo = painel === 'avulso' ? { kind: 'CUSTOM', name: nome2, price: valor2, quantity: 1 }
+        : painel === 'novoServico' ? { kind: 'NEW_SERVICE', name: nome2, price: valor2 }
+        : { kind: 'NEW_PRODUCT', name: nome2, price: valor2, stock: estoque2 };
+      setC(await chamar<Visao>(`/api/comandas/${c!.id}/items`, { method: 'POST', body: JSON.stringify(corpo) }));
+      setCatalogo(null);
       setPainel('');
     });
   const tirar = (id: string) => rodar(async () => setC(await chamar<Visao>(`/api/comandas/${c!.id}/items/${id}`, { method: 'DELETE' })));
@@ -293,19 +309,21 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
                     <div className={estilos.item} key={i.id}>
                       <div className={estilos.nome}>
                         <strong>{i.name}</strong>
-                        <small>{i.kind === 'PRODUCT' ? <><span className={estilos.tag}>Produto</span> {i.quantity} un</> : 'Serviço'}</small>
+                        <small>{i.kind === 'PRODUCT' ? <><span className={estilos.tag}>Produto</span> {i.quantity} un</> : i.custom ? 'Avulso' : 'Serviço'}</small>
                       </div>
                       <b>{reais(i.total)}</b>
                       <button type="button" className={estilos.tirar} aria-label={`Tirar ${i.name}`} disabled={ocupado} onClick={() => tirar(i.id)}>✕</button>
                     </div>
                   ))}
-                  <div className={`${estilos.grade} ${estilos.g2} ${estilos.mais}`}>
+                  <div className={`${estilos.grade} ${estilos.g3} ${estilos.mais}`}>
                     <button type="button" className={`${estilos.bt} ${painel === 'servico' ? estilos.ligado : ''}`} onClick={() => abrirLista('servico')}>+ Serviço</button>
                     <button type="button" className={`${estilos.bt} ${painel === 'produto' ? estilos.ligado : ''}`} onClick={() => abrirLista('produto')}>+ Produto</button>
+                    <button type="button" className={`${estilos.bt} ${painel === 'avulso' ? estilos.ligado : ''}`} onClick={() => abrirForm('avulso')}>+ Avulso</button>
                   </div>
                   {(painel === 'servico' || painel === 'produto') && (
                     <div className={estilos.lista}>
                       {!catalogo && <p className={estilos.aviso}>Carregando…</p>}
+                      {!colaborador && <button type="button" className={estilos.bt} disabled={ocupado} onClick={() => abrirForm(painel === 'servico' ? 'novoServico' : 'novoProduto')}><span>{painel === 'servico' ? '+ Novo serviço' : '+ Novo produto'}</span></button>}
                       {painel === 'servico' && catalogo?.services.map((s) => (
                         <button type="button" key={s.id} className={estilos.bt} disabled={ocupado} onClick={() => somar('SERVICE', s.id)}><span>{s.name}</span><span>{reais(s.price)}</span></button>
                       ))}
@@ -315,6 +333,21 @@ export function Comanda({ agendamento, venda }: { agendamento?: string; venda?: 
                         </button>
                       ))}
                       {painel === 'produto' && catalogo && !catalogo.products.length && <p className={estilos.aviso}>Nenhum produto à venda. Cadastre em Estoque, com preço de venda.</p>}
+                    </div>
+                  )}
+                  {(painel === 'avulso' || painel === 'novoServico' || painel === 'novoProduto') && (
+                    <div className={estilos.lista}>
+                      <p className={estilos.aviso}>
+                        {painel === 'avulso' ? 'Cobrança avulsa: não mexe no estoque nem gera comissão.'
+                          : painel === 'novoServico' ? 'O serviço fica salvo no cadastro e já entra nesta conta.'
+                          : 'O produto fica salvo no Estoque e já entra nesta conta.'}
+                      </p>
+                      <label className={estilos.campo}><span>{painel === 'avulso' ? 'O que é' : 'Nome'}</span><input value={nome2} maxLength={80} placeholder={painel === 'avulso' ? 'Ex.: diferença do corte' : 'Nome'} onChange={(e) => setNome2(e.target.value)} /></label>
+                      <label className={estilos.campo}><span>Valor (R$)</span><CampoDinheiro valor={valor2} aoMudar={setValor2} /></label>
+                      {painel === 'novoProduto' && (
+                        <label className={estilos.campo}><span>Quantos tem</span><input inputMode="numeric" value={estoque2} onChange={(e) => setEstoque2(Math.max(1, Math.min(9999, parseInt(e.target.value.replace(/\D/g, ''), 10) || 1)))} /></label>
+                      )}
+                      <button type="button" className={`${estilos.bt} ${estilos.primario}`} disabled={ocupado || !nome2.trim() || valor2 <= 0} onClick={enviarForm}>Adicionar à conta</button>
                     </div>
                   )}
                   <div className={estilos.totais}>

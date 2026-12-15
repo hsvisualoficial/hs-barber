@@ -189,9 +189,67 @@ class ComandaService {
 
   async addItem(
     businessId: string, id: string, viewer: Viewer,
-    data: { kind: 'SERVICE' | 'PRODUCT'; refId: string; quantity: number }
+    data:
+      | { kind: 'SERVICE' | 'PRODUCT'; refId: string; quantity: number }
+      | { kind: 'CUSTOM'; name: string; price: number; quantity: number }
+      | { kind: 'NEW_SERVICE'; name: string; price: number }
+      | { kind: 'NEW_PRODUCT'; name: string; price: number; stock: number }
   ) {
     await this.openOne(businessId, id, viewer);
+    if (data.kind === 'CUSTOM') {
+      // Item avulso: entra no total como serviço sem cadastro (sem estoque e sem comissão).
+      const name = data.name.trim();
+      if (!name) throw new AppError('Diga o que está sendo cobrado', 400);
+      await prisma.$transaction(async (tx) => {
+        await tx.comandaItem.create({
+          data: {
+            businessId, comandaId: id, kind: 'SERVICE', serviceId: null, name,
+            quantity: data.quantity, unitPrice: money(cents(data.price)), total: money(cents(data.price) * data.quantity),
+          },
+        });
+        await this.retotal(tx, businessId, id);
+      });
+      return this.view(businessId, id, viewer);
+    }
+    if (data.kind === 'NEW_SERVICE' || data.kind === 'NEW_PRODUCT') {
+      if (!viewer.owner) throw new AppError('Só o gestor cadastra na hora', 403);
+      const name = data.name.trim();
+      if (!name) throw new AppError('Diga o nome', 400);
+      await prisma.$transaction(async (tx) => {
+        if (data.kind === 'NEW_SERVICE') {
+          if (await tx.service.findFirst({ where: { businessId, name: { equals: name, mode: 'insensitive' } }, select: { id: true } })) {
+            throw new AppError('Já existe um serviço com este nome', 409);
+          }
+          const s = await tx.service.create({ data: { businessId, name, duration: 30, price: money(cents(data.price)), isActive: true } });
+          await tx.comandaItem.create({
+            data: { businessId, comandaId: id, kind: 'SERVICE', serviceId: s.id, name: s.name, quantity: 1, unitPrice: s.price, total: s.price },
+          });
+        } else {
+          const p = await tx.product.create({
+            data: {
+              businessId, name, category: 'RESALE', costPrice: 0, salePrice: money(cents(data.price)),
+              currentStock: data.stock, minStock: 0, unit: 'un',
+            },
+          });
+          if (data.stock > 0) {
+            await tx.stockMovement.create({
+              data: {
+                businessId, productId: p.id, type: 'PURCHASE', quantity: data.stock, previousStock: 0, newStock: data.stock,
+                userId: viewer.userId, notes: 'Cadastrado na hora da venda',
+              },
+            });
+          }
+          await tx.comandaItem.create({
+            data: { businessId, comandaId: id, kind: 'PRODUCT', productId: p.id, name: p.name, quantity: 1, unitPrice: p.salePrice!, total: p.salePrice! },
+          });
+        }
+        await this.retotal(tx, businessId, id);
+      }).catch((e) => {
+        if ((e as { code?: string }).code === 'P2002') throw new AppError('Já existe um item com esse nome', 409);
+        throw e;
+      });
+      return this.view(businessId, id, viewer);
+    }
     if (data.kind === 'SERVICE') {
       const s = await prisma.service.findFirst({ where: { id: data.refId, businessId, isActive: true } });
       if (!s) throw new AppError('Serviço não encontrado', 404);
@@ -268,7 +326,9 @@ class ComandaService {
     for (const i of items) {
       const gross = cents(i.total);
       const base = sub ? gross - Math.round((gross * discountCents) / sub) : gross;
-      if (i.kind === 'SERVICE') {
+      if (i.kind === 'SERVICE' && !i.serviceId) {
+        continue; // item avulso: não gera comissão e fica fora da base
+      } else if (i.kind === 'SERVICE') {
         const cfg = specific.find((c) => c.serviceId === i.serviceId) ?? defaults;
         svcBase += base;
         svcCom += cfg?.fixedAmount != null
@@ -313,7 +373,7 @@ class ComandaService {
       client: client && { id: client.id, name: c.customerName || walk?.walkInName || client.name, hasPhone: client.phone !== WALKIN_PHONE },
       professional: pro,
       items: c.items.map((i) => ({
-        id: i.id, kind: i.kind, name: i.name, quantity: i.quantity,
+        id: i.id, kind: i.kind, custom: i.kind === 'SERVICE' && !i.serviceId, name: i.name, quantity: i.quantity,
         unitPrice: Number(i.unitPrice), total: Number(i.total),
       })),
       subtotal: money(sub),
@@ -348,10 +408,10 @@ class ComandaService {
   }
 
   // ---------- lista ----------
-  async list(businessId: string, viewer: Viewer, status: 'OPEN' | 'PAID', day?: { from: Date; to: Date }) {
+  async list(businessId: string, viewer: Viewer, status: 'OPEN' | 'PAID' | 'ALL', day?: { from: Date; to: Date }) {
     const rows = await prisma.comanda.findMany({
       where: {
-        businessId, status,
+        businessId, ...(status === 'ALL' ? {} : { status }),
         ...(viewer.owner ? {} : { professionalId: viewer.userId }),
         ...(day ? (status === 'PAID' ? { paidAt: { gte: day.from, lt: day.to } } : { createdAt: { gte: day.from, lt: day.to } }) : {}),
       },

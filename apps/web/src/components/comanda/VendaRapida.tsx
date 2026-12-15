@@ -61,7 +61,7 @@ export function VendaRapida({ aoFechar, colaborador }: { aoFechar: () => void; c
   }
 
   return (
-    <Gaveta titulo="Venda rápida" erro={erro} ocupado={ocupado} aoFechar={aoFechar} aoSalvar={abrir} salvar="Abrir a conta">
+    <Gaveta titulo="Vender" erro={erro} ocupado={ocupado} aoFechar={aoFechar} aoSalvar={abrir} salvar="Abrir a conta">
       <p className={estilos.dica}>Para quem chegou sem horário marcado. Você escolhe o que vendeu e já recebe.</p>
       {cliente ? (
         <div className={estilos.escolhido}>
