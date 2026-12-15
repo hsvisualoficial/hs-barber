@@ -3,7 +3,7 @@ import { logger, prisma } from '../../config';
 import { serviceNames } from '../../common/services';
 import { appointmentScope } from '../../common/tenant';
 import { dateOf, timeOf } from '../agenda/agenda.time';
-import { bookingUrl } from '../booking/config';
+import { bookingUrl, FROM_LINK } from '../booking/config';
 import { connector, ConnectionState, SendError } from './connector';
 import { confirmUrl } from './link';
 import { LATE, plan } from './planner';
@@ -14,7 +14,7 @@ const PER_TICK = 20;
 const PAUSE = 3000;
 
 export async function textFor(
-  message: { businessId: string; clientId: string; appointmentId: string | null; kind: string },
+  message: { businessId: string; clientId: string; appointmentId: string | null; kind: string; dedupeKey?: string },
   template: Template
 ): Promise<{ text: string; phone: string; name: string } | { error: string }> {
   const { businessId } = message;
@@ -24,21 +24,23 @@ export async function textFor(
   ]);
   if (!business || !client) return { error: 'Cliente não encontrado' };
   const toOwner = message.kind === 'owner';
+  const toTeam = toOwner || message.kind === 'staff';
   if (toOwner && !business.alertPhone) return { error: 'Falta informar o número que recebe o aviso' };
-  if (!toOwner && client.blocked) return { error: 'Cliente bloqueado' };
+  if (!toTeam && client.blocked) return { error: 'Cliente bloqueado' };
 
   const values: Record<string, string> = {
-    // O dono precisa saber quem é: vai o nome inteiro.
-    nome: toOwner ? client.name.trim() : client.name.trim().split(/\s+/)[0],
+    // A equipe precisa saber quem é: vai o nome inteiro.
+    nome: toTeam ? client.name.trim() : client.name.trim().split(/\s+/)[0],
     empresa: business.name,
   };
   // Com o link ligado o cliente marca sozinho; desligado, a frase continua fazendo sentido.
   const booking = bookingUrl(business);
   values.agendar = booking ? `é só tocar aqui:\n\n${booking}` : 'é só chamar aqui.';
+  let staffPhone = '';
   if (message.appointmentId) {
     const a = await prisma.appointment.findFirst({
       where: { id: message.appointmentId, ...appointmentScope(businessId) },
-      include: { service: { select: { name: true } }, professional: { select: { name: true } } },
+      include: { service: { select: { name: true } }, professional: { select: { name: true, phone: true } } },
     });
     if (!a) return { error: 'O horário não existe mais' };
     if (a.startTime <= new Date()) return { error: 'O horário já passou' };
@@ -47,12 +49,21 @@ export async function textFor(
     values.hora = timeOf(a.startTime);
     values.servico = await serviceNames(businessId, a.service.name, a.extraServiceIds);
     values.profissional = a.professional.name.trim().split(/\s+/)[0];
+    if (toTeam) {
+      // A chave do aviso guarda o que o cliente fez; sem ela, vale a situação do horário.
+      const cancelled = message.dedupeKey?.endsWith(':cancel') || (!message.dedupeKey?.endsWith(':new') && a.status === 'CANCELLED');
+      values.situacao = cancelled ? 'Horário cancelado pelo cliente' : 'Novo horário pelo link';
+      const note = a.notes?.startsWith(`${FROM_LINK}: `) ? a.notes.slice(FROM_LINK.length + 2).trim() : '';
+      values.observacao = note ? `\n\n📝 ${note}` : '';
+      staffPhone = a.professional.phone;
+    }
     if (template.content.includes('{link}')) {
       values.link = confirmUrl(a.id, a.startTime);
       if (!values.link) return { error: 'O endereço do site não está configurado no servidor' };
     }
   }
-  const phone = toOwner ? business.alertPhone! : client.phone;
+  const phone = toOwner ? business.alertPhone! : message.kind === 'staff' ? staffPhone : client.phone;
+  if (!phone) return { error: 'O profissional está sem WhatsApp no cadastro da equipe' };
   return { text: render(template.content, values), phone, name: client.name };
 }
 

@@ -32,3 +32,6 @@ export function bookingUrl(business: { slug: string; status?: BusinessStatus; se
 }
 
 export const isClosed = (status: BusinessStatus) => CLOSED.includes(status);
+
+/** Começo da observação de todo horário marcado pelo próprio cliente. */
+export const FROM_LINK = 'Marcado pelo link';

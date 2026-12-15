@@ -9,14 +9,14 @@ import { WALKIN_PHONE } from '../../common/walkin';
 import { agendaService } from '../agenda/agenda.service';
 import { at, dateOf, timeOf, weekday } from '../agenda/agenda.time';
 import { confirmUrl } from '../messages/link';
-import { isClosed, linkConfig } from './config';
+import { notifyTeam } from '../messages/notify';
+import { FROM_LINK, isClosed, linkConfig } from './config';
 
 /** Horários futuros que um mesmo WhatsApp pode ter. */
 const PER_PHONE = 2;
 /** Trava contra quem tente lotar a agenda trocando de número. */
 const PER_HOUR = 30;
 const OPEN: AppointmentStatus[] = ['PENDING', 'CONFIRMED'];
-const FROM_LINK = 'Marcado pelo link';
 
 export interface BookingInput {
   services: string[];
@@ -213,6 +213,7 @@ export async function book(slug: string, input: BookingInput) {
       }
     }
     if (!id) throw taken;
+    await notifyTeam(businessId, id, 'new');
 
     const start = at(input.date, input.time);
     const link = confirmUrl(id, start);

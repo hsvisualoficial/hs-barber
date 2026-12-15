@@ -51,6 +51,8 @@ const EXEMPLO: Record<string, string> = {
   empresa: 'sua empresa',
   link: 'https://…/c/abc123',
   agendar: 'é só tocar aqui:\n\nhttps://…/agendar/sua-empresa',
+  situacao: 'Novo horário pelo link',
+  observacao: '\n\n📝 Quero degradê',
 };
 
 const rotuloTempo = (min: number) =>
@@ -61,8 +63,9 @@ function quando(m: Modelo) {
   if (m.kind === 'rescheduled') return 'Quando você muda o dia ou a hora';
   if (m.kind === 'cancelled') return 'Quando você cancela o horário';
   if (m.kind === 'owner') {
-    return m.phone ? `Para ${telefone(m.phone)}, quando o cliente cancela pelo link` : 'Quando o cliente cancela pelo link';
+    return m.phone ? `Para ${telefone(m.phone)}, quando marcam ou cancelam pelo link` : 'Quando marcam ou cancelam pelo link';
   }
+  if (m.kind === 'staff') return 'Para quem vai atender, quando marcam ou cancelam pelo link';
   if (m.kind === 'birthday') return 'No dia, às 9h';
   const antes = `${rotuloTempo(m.offsetMinutes ?? 0)} antes`;
   return m.kind === 'confirm' ? `${antes}, com link para confirmar ou cancelar` : `${antes} do horário`;
@@ -470,6 +473,9 @@ export default function WhatsApp() {
             <div className={estilos.variaveis}>
               {[
                 ...VARIAVEIS,
+                ...(['owner', 'staff'].includes(editando.kind)
+                  ? ([['situacao', 'Situação'], ['observacao', 'Observação']] as [string, string][])
+                  : []),
                 ...(['booking', 'confirm', 'reminder', 'rescheduled'].includes(editando.kind) ? [['link', 'Link'] as [string, string]] : []),
                 ...(editando.kind === 'cancelled' ? [['agendar', 'Link para marcar'] as [string, string]] : []),
               ]
@@ -480,13 +486,20 @@ export default function WhatsApp() {
                   </button>
                 ))}
             </div>
+            {editando.kind === 'staff' && <small>Vai para o WhatsApp de cada profissional, cadastrado em Equipe.</small>}
             {editando.kind === 'cancelled' && <small>Com o link de agendamento desligado, sai “é só chamar aqui.”</small>}
           </div>
           <div className={estilos.grupo}>
-            <span>{editando.kind === 'owner' ? 'Como você recebe' : 'Como o cliente recebe'}</span>
+            <span>
+              {editando.kind === 'owner' ? 'Como você recebe' : editando.kind === 'staff' ? 'Como o profissional recebe' : 'Como o cliente recebe'}
+            </span>
             <div className={estilos.conversa}>
               <div className={estilos.balao}>
-                {negrito(editando.content.replace(/\{(\w+)\}/g, (t, k) => EXEMPLO[k] ?? t))}
+                {negrito(
+                  editando.content.replace(/\{(\w+)\}/g, (t, k) =>
+                    k === 'nome' && ['owner', 'staff'].includes(editando.kind) ? 'Rafael Souza' : (EXEMPLO[k] ?? t)
+                  )
+                )}
               </div>
             </div>
           </div>

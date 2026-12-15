@@ -11,18 +11,15 @@ import { chamarComSessao } from '@/lib/sessao';
 import { MUDOU } from '@/components/estabelecimento/Estabelecimento';
 import estilos from './layout.module.css';
 
+// Lista de Espera, Fidelidade, Marketing e Automação voltam ao menu quando estiverem ligadas ao sistema.
 const navigation = [
   { name: 'Dashboard', href: '/dashboard' },
   { name: 'Agenda', href: '/agenda' },
   { name: 'Clientes', href: '/clientes' },
   { name: 'Equipe', href: '/equipe' },
   { name: 'Serviços', href: '/servicos' },
-  { name: 'Lista de Espera', href: '/lista-espera' },
-  { name: 'Fidelidade', href: '/fidelidade' },
   { name: 'Estoque', href: '/estoque' },
   { name: 'Financeiro', href: '/financeiro' },
-  { name: 'Marketing', href: '/marketing' },
-  { name: 'Automação', href: '/automacao' },
   { name: 'WhatsApp', href: '/whatsapp' },
   { name: 'Analíticos', href: '/analiticos' },
   { name: 'Notificações', href: '/notificacoes' },

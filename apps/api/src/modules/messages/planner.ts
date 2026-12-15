@@ -13,8 +13,8 @@ const HORIZON = 8 * 24 * 60 * MIN;
 /** Quanto uma mensagem pode atrasar e ainda fazer sentido. */
 export const LATE = 120 * MIN;
 
-/** Avisos de um horário que foi cancelado: só valem enquanto ele segue cancelado. */
-const AFTER_CANCEL: Kind[] = ['cancelled', 'owner'];
+/** Avisos à equipe: contam algo que aconteceu, qualquer que seja a situação depois. */
+const TEAM: Kind[] = ['owner', 'staff'];
 
 export const keyOf = (kind: Kind, appointmentId: string, start: Date) => `${kind}:${appointmentId}:${start.getTime()}`;
 
@@ -75,7 +75,9 @@ export async function plan(businessId: string, connectedAt: Date, now = new Date
     const a = current.find((c) => c.id === m.appointmentId);
     // Os avisos de mudança levam um número a mais no fim da chave.
     if (!a || !m.dedupeKey.startsWith(keyOf(kind, a.id, a.startTime))) return true;
-    if (AFTER_CANCEL.includes(kind)) return a.status !== 'CANCELLED';
+    if (TEAM.includes(kind)) return false;
+    // O aviso de cancelamento só vale enquanto o horário segue cancelado.
+    if (kind === 'cancelled') return a.status !== 'CANCELLED';
     if (!(open as readonly string[]).includes(a.status)) return true;
     return kind === 'confirm' && a.status !== 'PENDING';
   });

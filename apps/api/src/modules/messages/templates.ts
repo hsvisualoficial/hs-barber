@@ -1,7 +1,7 @@
 /** As mensagens automáticas, com o texto que já vem pronto. */
 import { prisma } from '../../config';
 
-export const KINDS = ['booking', 'confirm', 'reminder', 'rescheduled', 'cancelled', 'birthday', 'owner'] as const;
+export const KINDS = ['booking', 'confirm', 'reminder', 'rescheduled', 'cancelled', 'birthday', 'owner', 'staff'] as const;
 export type Kind = (typeof KINDS)[number];
 
 const DAY = 1440;
@@ -54,14 +54,20 @@ export const DEFAULTS: Record<Kind, { name: string; active: boolean; offset: num
     offsets: [],
     content: 'Parabéns, {nome}! 🎉\n\nHoje o dia é seu.\n\nUm abraço de toda a equipe da *{empresa}*.',
   },
-  // Vai para o número do estabelecimento, não para o cliente.
+  // Os dois abaixo vão para a equipe, não para o cliente.
   owner: {
     name: 'Aviso para você',
     active: false,
     offset: null,
     offsets: [],
-    content:
-      '⚠️ *Horário cancelado pelo cliente*\n\n👤 {nome}\n\n📅 {data} às *{hora}*\n\n✂️ {servico} com {profissional}',
+    content: '🔔 *{situacao}*\n\n👤 {nome}\n\n📅 {data} às *{hora}*\n\n✂️ {servico} com {profissional}{observacao}',
+  },
+  staff: {
+    name: 'Aviso ao profissional',
+    active: false,
+    offset: null,
+    offsets: [],
+    content: 'Olá, {profissional}!\n\n🔔 *{situacao}*\n\n👤 {nome}\n\n📅 {data} às *{hora}*\n\n✂️ {servico}{observacao}',
   },
 };
 
@@ -79,6 +85,7 @@ export interface Template {
 /** Textos prontos antigos: quem salvou sem mudar nada recebe o novo. */
 const OLD: Partial<Record<Kind, string>> = {
   cancelled: DEFAULTS.cancelled.content.replace('{agendar}', 'é só chamar aqui.'),
+  owner: '⚠️ *Horário cancelado pelo cliente*\n\n👤 {nome}\n\n📅 {data} às *{hora}*\n\n✂️ {servico} com {profissional}',
 };
 
 /** O que o estabelecimento salvou, completado com o padrão. */
@@ -105,5 +112,5 @@ export async function templatesOf(businessId: string): Promise<Record<Kind, Temp
 
 /** Troca {nome}, {hora}... pelo que vale para este cliente. O que não existir fica vazio. */
 export function render(content: string, values: Record<string, string>): string {
-  return content.replace(/\{(nome|hora|data|servico|profissional|empresa|link|agendar)\}/g, (_, k) => values[k] ?? '');
+  return content.replace(/\{(nome|hora|data|servico|profissional|empresa|link|agendar|situacao|observacao)\}/g, (_, k) => values[k] ?? '');
 }

@@ -1,5 +1,5 @@
 /**
- * Avisos que nascem de uma mudança: horário remarcado, cancelado, ou cancelado pelo cliente.
+ * Avisos que nascem de uma mudança: horário remarcado, cancelado, ou algo que o cliente fez pelo link.
  * Os outros saem da agenda como ela está (planner.ts); estes precisam saber que houve mudança.
  */
 import { logger, prisma } from '../../config';
@@ -8,10 +8,24 @@ import { WALKIN_PHONE } from '../../common/walkin';
 import { keyOf, LATE } from './planner';
 import { templatesOf } from './templates';
 
-export type Change = 'rescheduled' | 'cancelled' | 'owner';
+export type Change = 'rescheduled' | 'cancelled' | 'owner' | 'staff';
+/** O que o cliente fez, para o aviso que vai à equipe. */
+export type Event = 'new' | 'cancel';
+
+/** O cliente marcou ou cancelou pelo link: avisa o estabelecimento e quem vai atender. */
+export async function notifyTeam(businessId: string, appointmentId: string, event: Event): Promise<void> {
+  await notifyChange(businessId, appointmentId, 'owner', event);
+  await notifyChange(businessId, appointmentId, 'staff', event);
+}
 
 /** Nunca derruba a ação que gerou o aviso: se algo falhar, só registra. */
-export async function notifyChange(businessId: string, appointmentId: string, kind: Change, now = new Date()): Promise<void> {
+export async function notifyChange(
+  businessId: string,
+  appointmentId: string,
+  kind: Change,
+  event?: Event,
+  now = new Date()
+): Promise<void> {
   try {
     const business = await prisma.business.findUnique({
       where: { id: businessId },
@@ -33,7 +47,7 @@ export async function notifyChange(businessId: string, appointmentId: string, ki
 
     if (kind === 'owner') {
       if (!business.alertPhone) return;
-    } else {
+    } else if (kind !== 'staff') {
       if (a.walkInName || a.client.phone === WALKIN_PHONE || a.client.blocked) return;
       // Se o cliente ainda não recebeu nada e a reserva ainda vai sair, não há o que corrigir.
       const told = await prisma.outboxMessage.count({
@@ -51,7 +65,7 @@ export async function notifyChange(businessId: string, appointmentId: string, ki
         clientId: a.clientId,
         appointmentId: a.id,
         kind,
-        dedupeKey: `${keyOf(kind, a.id, a.startTime)}:${now.getTime()}`,
+        dedupeKey: `${keyOf(kind, a.id, a.startTime)}:${now.getTime()}${event ? `:${event}` : ''}`,
         scheduledFor: now,
       }],
       skipDuplicates: true,

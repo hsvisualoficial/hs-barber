@@ -8,7 +8,7 @@ import { dateOf, timeOf } from '../agenda/agenda.time';
 import { bookingUrl } from '../booking/config';
 import { connector } from './connector';
 import { idOfToken, tokenMatches } from './link';
-import { notifyChange } from './notify';
+import { notifyTeam } from './notify';
 import { plan } from './planner';
 import { remember, textFor } from './sender';
 import { DEFAULTS, KINDS, Kind, templatesOf, typeOf } from './templates';
@@ -248,7 +248,7 @@ publicRouter.post('/confirm/:token', handle(async (req) => {
         : { status: 'CANCELLED', cancellationReason: 'Cancelado pelo cliente no link' },
   });
   if (!count) throw new AppError('Este horário não pode mais ser alterado por aqui.', 409);
-  if (action === 'cancel') await notifyChange(a.businessId, a.id, 'owner');
+  if (action === 'cancel') await notifyTeam(a.businessId, a.id, 'cancel');
   return view(await linked(req.params.token));
 }));
 
