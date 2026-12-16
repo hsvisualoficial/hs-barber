@@ -7,6 +7,7 @@ import { chamar, Gaveta } from '../cadastro/comum';
 import { iniciais, linkWhatsApp } from '../clientes/Clientes';
 import base from '../clientes/Clientes.module.css';
 import { Calendario } from './Calendario';
+import { ResumoDinheiro } from './ResumoDinheiro';
 import estilos from './Dashboard.module.css';
 
 interface Totais {
@@ -317,6 +318,8 @@ export function Dashboard() {
               <small>{t.newThisWeek} nesta semana</small>
             </Link>
           </div>
+
+          <ResumoDinheiro />
 
           <div className={estilos.par}>
             <section className={estilos.cartao}>

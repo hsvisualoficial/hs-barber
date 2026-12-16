@@ -9,6 +9,7 @@ import { Aguarde } from '@/components/auth/Aguarde';
 import { useSessao } from '@/lib/useSessao';
 import { chamarComSessao } from '@/lib/sessao';
 import { MUDOU } from '@/components/estabelecimento/Estabelecimento';
+import { Sino } from '@/components/dashboard/Sino';
 import estilos from './layout.module.css';
 
 // Lista de Espera, Fidelidade, Marketing e Automação voltam ao menu quando estiverem ligadas ao sistema.
@@ -112,6 +113,7 @@ export default function DashboardLayout({
             // eslint-disable-next-line @next/next/no-img-element
             <img className={estilos.marca} src={marca.logo} alt={`Logo de ${nome}`} />
           )}
+          <Sino colaborador={colaborador} />
           <div className={estilos.quem}>
             <span className="truncate max-w-xs">{nome}</span>
             <button type="button" className={estilos.sair} onClick={sair}>Sair</button>
