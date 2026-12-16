@@ -28,6 +28,8 @@ const PERMITIDO: Array<[string, RegExp]> = [
   ['POST', /^\/api\/clients$/],
   ['GET', /^\/api\/analytics\/me$/],
   ['GET', /^\/api\/comandas(\/(forms|catalog))?$/],
+  ['GET', /^\/api\/comandas\/commissions$/],
+  ['GET', new RegExp(`^/api/comandas/commissions/${ID}$`)],
   ['GET', new RegExp(`^/api/comandas/${ID}$`)],
   ['POST', /^\/api\/comandas\/quick$/],
   ['POST', new RegExp(`^/api/comandas/open/${ID}$`)],

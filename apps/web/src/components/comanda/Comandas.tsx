@@ -8,6 +8,7 @@ import { usePapel } from '@/lib/papel';
 import type { Forma } from './Comanda';
 import { VendaRapida } from './VendaRapida';
 import type { VisaoCaixa } from './Caixa';
+import type { VisaoComissoes } from './Comissoes';
 import estilos from './Comanda.module.css';
 
 interface Linha { id: string; status?: string; appointmentId: string | null; quick?: boolean; client: string; summary: string; total: number; startTime: string; paidAt: string | null }
@@ -24,6 +25,7 @@ export function Comandas() {
   const [erro, setErro] = useState('');
   const [rapida, setRapida] = useState(false);
   const [caixa, setCaixa] = useState<VisaoCaixa | null>(null);
+  const [com, setCom] = useState<VisaoComissoes | null>(null);
 
   const carregar = useCallback(() => {
     setLinhas(null);
@@ -41,6 +43,10 @@ export function Comandas() {
     if (colaborador) return;
     chamar<VisaoCaixa>('/api/comandas/cash').then(setCaixa).catch(() => setCaixa(null));
   }, [colaborador]);
+
+  useEffect(() => {
+    chamar<VisaoComissoes>('/api/comandas/commissions').then(setCom).catch(() => setCom(null));
+  }, []);
 
   const guardar = async (acao: () => Promise<unknown>) => {
     setErro('');
@@ -62,6 +68,19 @@ export function Comandas() {
             <small>{caixa.closed ? 'Fechado' : caixa.opened ? 'Aberto' : 'Ainda não aberto'} · na gaveta R$ {dinheiroDe(caixa.cash.expected)}</small>
           </span>
           <b>{!caixa.opened && !caixa.closed ? 'Abrir' : 'Ver'}</b>
+        </Link>
+      )}
+      {com && (
+        <Link href="/comandas/comissoes" className={estilos.cartao} style={{ maxWidth: 640 }}>
+          <span className={estilos.nome}>
+            <strong>{colaborador ? 'Minha comissão' : 'Comissões'}</strong>
+            <small>
+              {com.total > 0
+                ? `${colaborador ? 'A receber' : 'A pagar'} R$ ${dinheiroDe(com.total)}${colaborador ? '' : ` · ${com.people.length} ${com.people.length === 1 ? 'profissional' : 'profissionais'}`}`
+                : colaborador ? 'Nada a receber agora' : 'Tudo em dia'}
+            </small>
+          </span>
+          <b>Ver</b>
         </Link>
       )}
       {rapida && <VendaRapida colaborador={colaborador} aoFechar={() => setRapida(false)} />}

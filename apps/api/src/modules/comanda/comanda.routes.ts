@@ -5,6 +5,7 @@ import { isStaff } from '../../common/staff';
 import { isDate } from '../agenda/agenda.time';
 import { comandaService, Viewer } from './comanda.service';
 import { caixaService } from './caixa.service';
+import { comissoesService } from './comissoes.service';
 
 const id = z.string().cuid();
 const preco = z.number().min(0.01).max(1_000_000);
@@ -61,6 +62,15 @@ router.put('/forms/:id', run(async (b, req) => { ownerOnly(req); return comandaS
 router.get('/catalog', run((b) => comandaService.catalog(b)));
 // Caixa do dia (só dono/gestor). Fica antes de "/:id" para não ser confundido com uma conta.
 const valor = z.number().min(0).max(1_000_000);
+// Comissões: o dono vê todos e paga; o colaborador só consulta a própria.
+router.get('/commissions', run((b, _req, v) => comissoesService.view(b, { userId: v.userId, owner: v.owner })));
+router.get('/commissions/:professionalId', run((b, req, v) => comissoesService.entries(b, id.parse(req.params.professionalId), { userId: v.userId, owner: v.owner })));
+router.post('/commissions/:professionalId/pay', run(async (b, req, v) => {
+  ownerOnly(req);
+  const { method } = z.object({ method: z.enum(['CASH', 'PIX', 'OTHER']) }).parse(req.body);
+  return comissoesService.pay(b, v.userId, id.parse(req.params.professionalId), method);
+}));
+router.post('/commissions/payouts/:id/undo', run(async (b, req) => { ownerOnly(req); return comissoesService.undo(b, id.parse(req.params.id)); }));
 router.get('/cash', run(async (b, req) => { ownerOnly(req); const d = req.query.date; return caixaService.view(b, typeof d === 'string' && isDate(d) ? d : undefined); }));
 router.post('/cash/open', run(async (b, req) => { ownerOnly(req); return caixaService.open(b, req.user!.userId, z.object({ opening: valor }).parse(req.body).opening); }, 201));
 router.post('/cash/move', run(async (b, req) => {

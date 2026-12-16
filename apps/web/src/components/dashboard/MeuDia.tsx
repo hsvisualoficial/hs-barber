@@ -32,7 +32,7 @@ export function MeuDia() {
     [
       'Minha comissão',
       n ? (n.commission === null ? '—' : dinheiro(n.commission)) : '–',
-      n?.commissionPercent == null ? 'ainda não definida' : `${String(n.commissionPercent).replace('.', ',')}% combinado`,
+      n?.commissionPercent == null ? 'toque para ver o que falta receber' : `${String(n.commissionPercent).replace('.', ',')}% · toque para ver`,
       estilos.verde,
     ],
     ['Atendimentos', n ? String(n.appointments) : '–', 'concluídos', estilos.amarelo],
@@ -64,13 +64,21 @@ export function MeuDia() {
       )}
 
       <div className={estilos.cartoes}>
-        {cartoes.map(([rotulo, valor, nota, cor]) => (
-          <div key={rotulo} className={cor}>
-            <span>{rotulo}</span>
-            <strong>{valor}</strong>
-            <span>{nota}</span>
-          </div>
-        ))}
+        {cartoes.map(([rotulo, valor, nota, cor]) => {
+          const conteudo = (
+            <>
+              <span>{rotulo}</span>
+              <strong>{valor}</strong>
+              <span>{nota}</span>
+            </>
+          );
+          // A comissão leva para a tela do que já foi pago e do que falta receber.
+          return rotulo === 'Minha comissão' ? (
+            <Link key={rotulo} href="/comandas/comissoes" className={cor}>{conteudo}</Link>
+          ) : (
+            <div key={rotulo} className={cor}>{conteudo}</div>
+          );
+        })}
       </div>
 
       <section className={estilos.quadro}>
