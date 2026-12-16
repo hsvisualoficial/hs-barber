@@ -71,7 +71,7 @@ export default function DashboardLayout({
   }, [dono]);
 
   // Caixa, comissões, contas a receber e formas de pagamento moram no Financeiro, mesmo com o endereço /comandas/…
-  const doFinanceiro = /^\/comandas\/(caixa|comissoes|receber|formas)(\/|$)/.test(pathname);
+  const doFinanceiro = /^\/comandas\/(caixa|comissoes|receber|pagar|fluxo|formas)(\/|$)/.test(pathname);
   const ativo = (href: string) => {
     if (href === '/comandas') return !doFinanceiro && (pathname === href || pathname.startsWith(href + '/'));
     if (href === '/financeiro') return doFinanceiro || pathname === href || pathname.startsWith(href + '/');

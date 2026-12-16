@@ -120,6 +120,7 @@ model Business {
   cashRegisters   CashRegister[]
   cashMovements   CashMovement[]
   receivables     Receivable[]
+  payables        Payable[]
   campaigns       Campaign[]
   clientRatings   ClientRating[]
 
@@ -915,6 +916,8 @@ model Receivable {
   dueDate     DateTime         @db.Date
   status      ReceivableStatus @default(OPEN)
   receivedAt  DateTime?
+  repeatMonthly Boolean        @default(false)
+  nextId      String?          // lançamento do mês seguinte criado ao dar baixa (repetição mensal)
   createdById String?
   createdAt   DateTime         @default(now())
 
@@ -922,6 +925,32 @@ model Receivable {
 
   @@index([businessId, status, dueDate])
   @@map("receivables")
+}
+
+enum PayableStatus {
+  OPEN
+  PAID
+}
+
+/// Contas a pagar: aluguel, fornecedores, contas fixas, com data para vencer.
+model Payable {
+  id          String        @id @default(cuid())
+  businessId  String
+  description String
+  payer       String?       // para quem vai pagar (fornecedor)
+  amount      Decimal       @db.Decimal(10, 2)
+  dueDate     DateTime      @db.Date
+  status      PayableStatus @default(OPEN)
+  paidAt      DateTime?
+  repeatMonthly Boolean     @default(false)
+  nextId      String?
+  createdById String?
+  createdAt   DateTime      @default(now())
+
+  business    Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status, dueDate])
+  @@map("payables")
 }
 
 model CashMovement {
