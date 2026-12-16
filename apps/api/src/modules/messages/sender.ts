@@ -6,7 +6,7 @@ import { dateOf, timeOf } from '../agenda/agenda.time';
 import { bookingUrl, FROM_LINK } from '../booking/config';
 import { connector, ConnectionState, SendError } from './connector';
 import { confirmUrl } from './link';
-import { LATE, plan, returnKey } from './planner';
+import { LATE, plan, returnKey, thanksKey } from './planner';
 import { Kind, render, Template, templatesOf } from './templates';
 
 const PER_TICK = 20;
@@ -59,6 +59,15 @@ export async function textFor(
       },
     });
     if (booked) return { error: 'O cliente já marcou um novo horário' };
+    const names = [...new Set(c.items.filter((i) => i.kind === 'SERVICE').map((i) => i.name.trim()))];
+    values.servico = names.length ? names.slice(0, 2).join(' e ') : 'atendimento';
+  } else if (message.kind === 'thanks') {
+    const [, comandaId, stamp] = (message.dedupeKey ?? '').split(':');
+    const c = await prisma.comanda.findFirst({
+      where: { id: comandaId, businessId, status: 'PAID', paidAt: { not: null } },
+      select: { id: true, paidAt: true, items: { select: { kind: true, name: true } } },
+    });
+    if (!c || thanksKey(c.id, c.paidAt!) !== `thanks:${comandaId}:${stamp}`) return { error: 'O pagamento foi desfeito' };
     const names = [...new Set(c.items.filter((i) => i.kind === 'SERVICE').map((i) => i.name.trim()))];
     values.servico = names.length ? names.slice(0, 2).join(' e ') : 'atendimento';
   } else if (message.appointmentId) {

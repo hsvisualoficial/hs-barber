@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import '../../test/tenant';
-import { dueFor, keyOf } from './planner';
+import { dueFor, keyOf, daytime } from './planner';
 import { render, DEFAULTS, KINDS, Template, Kind } from './templates';
 import { idOfToken, tokenFor, tokenMatches } from './link';
 import { staffMayCall } from '../../common/staff';
@@ -29,6 +29,24 @@ describe('Retorno do cliente (mensagem)', () => {
   it('não é aviso à equipe: não entra no planejamento de horários', () => {
     const due = dueFor(appointment(72), templates, hours(-100), now).map((d) => d.kind);
     expect(due).not.toContain('return');
+  });
+});
+
+describe('Aniversário e pós-atendimento', () => {
+  it('aniversário leva o link para marcar', () => {
+    expect(DEFAULTS.birthday.content).toContain('{agendar}');
+    const text = render(DEFAULTS.birthday.content, { nome: 'Rafael', empresa: 'Barbearia', agendar: 'é só chamar aqui.' });
+    expect(text).toContain('é só chamar aqui.');
+  });
+  it('pós-atendimento vem desligado, com 3 opções de espera e 3h como padrão', () => {
+    expect(DEFAULTS.thanks.active).toBe(false);
+    expect(DEFAULTS.thanks.offsets).toEqual([60, 180, 1440]);
+    expect(DEFAULTS.thanks.offset).toBe(180);
+  });
+  it('agradecimento não sai de madrugada nem à noite: vai para as 9h', () => {
+    expect(daytime(new Date('2035-03-10T15:00:00Z')).toISOString()).toBe('2035-03-10T15:00:00.000Z');
+    expect(daytime(new Date('2035-03-11T01:30:00Z')).toISOString()).toBe('2035-03-11T12:00:00.000Z');
+    expect(daytime(new Date('2035-03-10T08:00:00Z')).toISOString()).toBe('2035-03-10T12:00:00.000Z');
   });
 });
 

@@ -5,7 +5,7 @@
 import { prisma } from '../../config';
 import { appointmentScope } from '../../common/tenant';
 import { WALKIN_PHONE } from '../../common/walkin';
-import { at, dateOf } from '../agenda/agenda.time';
+import { at, dateOf, timeOf } from '../agenda/agenda.time';
 import { templatesOf, Template, Kind } from './templates';
 
 /** Hora do dia em que o aviso de retorno sai. */
@@ -43,6 +43,25 @@ export const LATE = 120 * MIN;
 
 /** Avisos à equipe: contam algo que aconteceu, qualquer que seja a situação depois. */
 const TEAM: Kind[] = ['owner', 'staff'];
+
+export const thanksKey = (comandaId: string, paidAt: Date) => `thanks:${comandaId}:${paidAt.getTime()}`;
+
+/** Agradecimento só vale enquanto a conta segue paga, com o mesmo pagamento. */
+export async function validThanks(businessId: string, comandaIds: string[]) {
+  return comandaIds.length
+    ? prisma.comanda.findMany({
+        where: { businessId, id: { in: comandaIds }, status: 'PAID', paidAt: { not: null } },
+        select: { id: true, clientId: true, paidAt: true },
+      })
+    : [];
+}
+
+/** Mensagem de agradecimento não sai de madrugada nem à noite: vai para as 9h seguintes. */
+export function daytime(d: Date): Date {
+  const hour = Number(timeOf(d).slice(0, 2));
+  if (hour >= 8 && hour < 20) return d;
+  return at(hour < 8 ? dateOf(d) : dateOf(new Date(d.getTime() + 24 * 60 * MIN)), '09:00');
+}
 
 export const keyOf = (kind: Kind, appointmentId: string, start: Date) => `${kind}:${appointmentId}:${start.getTime()}`;
 
@@ -98,8 +117,11 @@ export async function plan(businessId: string, connectedAt: Date, now = new Date
     : [];
   const returnIds = pending.filter((m) => m.kind === 'return').map((m) => m.dedupeKey.split(':')[1]);
   const stillReturns = new Set((await validReturns(businessId, returnIds)).map((c) => returnKey(c.id, c.returnAt!)));
+  const thanksIds = pending.filter((m) => m.kind === 'thanks').map((m) => m.dedupeKey.split(':')[1]);
+  const stillThanks = new Set((await validThanks(businessId, thanksIds)).map((c) => thanksKey(c.id, c.paidAt!)));
   const stale = pending.filter((m) => {
     if (m.kind === 'receipt') return false; // recibo já nasce pronto, com o texto
+    if (m.kind === 'thanks') return !templates.thanks.active || !stillThanks.has(m.dedupeKey);
     if (m.kind === 'return') return !templates.return.active || !stillReturns.has(m.dedupeKey);
     const kind = m.kind as Kind;
     if (!templates[kind]?.active) return true;
@@ -200,6 +222,30 @@ export async function plan(businessId: string, connectedAt: Date, now = new Date
         appointmentId: null as unknown as string,
         kind: 'return',
         dedupeKey: returnKey(c.id, c.returnAt!),
+        scheduledFor,
+      });
+    }
+  }
+
+  // 5. Pós-atendimento: algum tempo depois de pagar, dentro do horário de falar com cliente.
+  if (templates.thanks.active) {
+    const since = Math.max(connectedAt.getTime(), templates.thanks.activeSince?.getTime() ?? 0, now.getTime() - LATE);
+    const wait = (templates.thanks.offsetMinutes ?? 180) * MIN;
+    const recent = await prisma.comanda.findMany({
+      where: { businessId, status: 'PAID', paidAt: { gte: new Date(now.getTime() - 3 * 24 * 60 * MIN - wait) } },
+      select: { id: true },
+    });
+    for (const c of await validThanks(businessId, recent.map((r) => r.id))) {
+      const scheduledFor = daytime(new Date(c.paidAt!.getTime() + wait));
+      if (scheduledFor.getTime() < since || scheduledFor.getTime() > now.getTime() + 24 * 60 * MIN) continue;
+      const client = await prisma.client.findFirst({ where: { id: c.clientId, businessId }, select: { phone: true, blocked: true } });
+      if (!client || client.blocked || client.phone === WALKIN_PHONE) continue;
+      rows.push({
+        businessId,
+        clientId: c.clientId,
+        appointmentId: null as unknown as string,
+        kind: 'thanks',
+        dedupeKey: thanksKey(c.id, c.paidAt!),
         scheduledFor,
       });
     }

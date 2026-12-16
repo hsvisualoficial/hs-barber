@@ -1,7 +1,7 @@
 /** As mensagens automáticas, com o texto que já vem pronto. */
 import { prisma } from '../../config';
 
-export const KINDS = ['booking', 'confirm', 'reminder', 'rescheduled', 'cancelled', 'birthday', 'return', 'owner', 'staff'] as const;
+export const KINDS = ['booking', 'confirm', 'reminder', 'rescheduled', 'cancelled', 'birthday', 'return', 'thanks', 'owner', 'staff'] as const;
 export type Kind = (typeof KINDS)[number];
 
 const DAY = 1440;
@@ -52,7 +52,8 @@ export const DEFAULTS: Record<Kind, { name: string; active: boolean; offset: num
     active: false,
     offset: null,
     offsets: [],
-    content: 'Parabéns, {nome}! 🎉\n\nHoje o dia é seu.\n\nUm abraço de toda a equipe da *{empresa}*.',
+    content:
+      'Parabéns, {nome}! 🎉\n\nHoje o dia é seu.\n\nUm abraço de toda a equipe da *{empresa}*.\n\nQuer comemorar com um horário? Para marcar, {agendar}',
   },
   return: {
     name: 'Retorno do cliente',
@@ -61,6 +62,14 @@ export const DEFAULTS: Record<Kind, { name: string; active: boolean; offset: num
     offsets: [],
     content:
       'Olá, {nome}! 👋\n\nJá faz um tempinho desde seu último *{servico}*.\n\nQue tal garantir o próximo?\n\nPara marcar, {agendar}\n\n*{empresa}*',
+  },
+  thanks: {
+    name: 'Pós-atendimento',
+    active: false,
+    offset: 180,
+    offsets: [60, 180, DAY],
+    content:
+      'Obrigado pela visita, {nome}! 😊\n\nFoi um prazer atender você.\n\nSe gostou, conta para a gente: a sua opinião ajuda muito.\n\nPara o próximo horário, {agendar}\n\n*{empresa}*',
   },
   // Os dois abaixo vão para a equipe, não para o cliente.
   owner: {
@@ -92,6 +101,7 @@ export interface Template {
 
 /** Textos prontos antigos: quem salvou sem mudar nada recebe o novo. */
 const OLD: Partial<Record<Kind, string>> = {
+  birthday: 'Parabéns, {nome}! 🎉\n\nHoje o dia é seu.\n\nUm abraço de toda a equipe da *{empresa}*.',
   cancelled: DEFAULTS.cancelled.content.replace('{agendar}', 'é só chamar aqui.'),
   owner: '⚠️ *Horário cancelado pelo cliente*\n\n👤 {nome}\n\n📅 {data} às *{hora}*\n\n✂️ {servico} com {profissional}',
 };
