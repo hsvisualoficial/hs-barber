@@ -82,7 +82,7 @@ export function Caixa() {
   return (
     <div className={estilos.pagina}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <Link href="/comandas" className={estilos.voltar} aria-label="Voltar">‹</Link>
+        <Link href="/financeiro" className={estilos.voltar} aria-label="Voltar">‹</Link>
         <h1>Caixa de hoje</h1>
       </div>
       {erro && <p className={estilos.erro} role="alert">{erro}</p>}

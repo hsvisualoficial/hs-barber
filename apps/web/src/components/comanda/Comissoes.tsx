@@ -76,7 +76,7 @@ export function Comissoes() {
   return (
     <div className={estilos.pagina}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <Link href="/comandas" className={estilos.voltar} aria-label="Voltar">‹</Link>
+        <Link href={colaborador ? '/dashboard' : '/financeiro'} className={estilos.voltar} aria-label="Voltar">‹</Link>
         <h1>{titulo}</h1>
       </div>
       {erro && <p className={estilos.erro} role="alert">{erro}</p>}

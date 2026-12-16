@@ -15,12 +15,12 @@ import estilos from './layout.module.css';
 const navigation = [
   { name: 'Dashboard', href: '/dashboard' },
   { name: 'Agenda', href: '/agenda' },
+  { name: 'Pagamentos', href: '/comandas' },
   { name: 'Clientes', href: '/clientes' },
   { name: 'Equipe', href: '/equipe' },
   { name: 'Serviços', href: '/servicos' },
   { name: 'Estoque', href: '/estoque' },
   { name: 'Financeiro', href: '/financeiro' },
-  { name: 'Pagamentos', href: '/comandas' },
   { name: 'WhatsApp', href: '/whatsapp' },
   { name: 'Analíticos', href: '/analiticos' },
   { name: 'Notificações', href: '/notificacoes' },
@@ -30,8 +30,8 @@ const navigation = [
 const bottomBarItems = [
   { name: 'Início', href: '/dashboard' },
   { name: 'Agenda', href: '/agenda' },
+  { name: 'Pagamentos', href: '/comandas' },
   { name: 'Clientes', href: '/clientes' },
-  { name: 'Financeiro', href: '/financeiro' },
 ];
 
 // O colaborador tem só o que é dele, tudo na barra de baixo.
@@ -69,7 +69,13 @@ export default function DashboardLayout({
     return () => window.removeEventListener(MUDOU, mudou);
   }, [dono]);
 
-  const ativo = (href: string) => pathname === href || pathname.startsWith(href + '/');
+  // Caixa, comissões, contas a receber e formas de pagamento moram no Financeiro, mesmo com o endereço /comandas/…
+  const doFinanceiro = /^\/comandas\/(caixa|comissoes|receber|formas)(\/|$)/.test(pathname);
+  const ativo = (href: string) => {
+    if (href === '/comandas') return !doFinanceiro && (pathname === href || pathname.startsWith(href + '/'));
+    if (href === '/financeiro') return doFinanceiro || pathname === href || pathname.startsWith(href + '/');
+    return pathname === href || pathname.startsWith(href + '/');
+  };
   const colaborador = !!sessao && !dono;
   // O servidor já recusa; aqui é só para não mostrar uma tela vazia.
   // A tela de cobrança (/comandas/<horário>) também é do colaborador.
