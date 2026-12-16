@@ -6,6 +6,7 @@ import { isDate } from '../agenda/agenda.time';
 import { comandaService, Viewer } from './comanda.service';
 import { caixaService } from './caixa.service';
 import { comissoesService } from './comissoes.service';
+import { receberService } from './receber.service';
 
 const id = z.string().cuid();
 const preco = z.number().min(0.01).max(1_000_000);
@@ -71,6 +72,21 @@ router.post('/commissions/:professionalId/pay', run(async (b, req, v) => {
   return comissoesService.pay(b, v.userId, id.parse(req.params.professionalId), method);
 }));
 router.post('/commissions/payouts/:id/undo', run(async (b, req) => { ownerOnly(req); return comissoesService.undo(b, id.parse(req.params.id)); }));
+// Contas a receber (só dono/gestor).
+router.get('/receivables', run(async (b, req) => { ownerOnly(req); return receberService.view(b); }));
+router.post('/receivables', run(async (b, req) => {
+  ownerOnly(req);
+  const m = z.object({
+    description: z.string().trim().min(2, 'Diga do que se trata').max(60),
+    payer: z.string().trim().max(60).optional(),
+    amount: preco,
+    dueDate: z.string().refine(isDate, 'Data inválida'),
+  }).parse(req.body);
+  return receberService.create(b, req.user!.userId, m);
+}, 201));
+router.post('/receivables/:id/receive', run(async (b, req) => { ownerOnly(req); return receberService.receive(b, id.parse(req.params.id)); }));
+router.post('/receivables/:id/undo', run(async (b, req) => { ownerOnly(req); return receberService.undo(b, id.parse(req.params.id)); }));
+router.delete('/receivables/:id', run(async (b, req) => { ownerOnly(req); return receberService.remove(b, id.parse(req.params.id)); }));
 router.get('/cash', run(async (b, req) => { ownerOnly(req); const d = req.query.date; return caixaService.view(b, typeof d === 'string' && isDate(d) ? d : undefined); }));
 router.post('/cash/open', run(async (b, req) => { ownerOnly(req); return caixaService.open(b, req.user!.userId, z.object({ opening: valor }).parse(req.body).opening); }, 201));
 router.post('/cash/move', run(async (b, req) => {

@@ -9,6 +9,7 @@ import type { Forma } from './Comanda';
 import { VendaRapida } from './VendaRapida';
 import type { VisaoCaixa } from './Caixa';
 import type { VisaoComissoes } from './Comissoes';
+import type { VisaoReceber } from './Receber';
 import estilos from './Comanda.module.css';
 
 interface Linha { id: string; status?: string; appointmentId: string | null; quick?: boolean; client: string; summary: string; total: number; startTime: string; paidAt: string | null }
@@ -26,6 +27,7 @@ export function Comandas() {
   const [rapida, setRapida] = useState(false);
   const [caixa, setCaixa] = useState<VisaoCaixa | null>(null);
   const [com, setCom] = useState<VisaoComissoes | null>(null);
+  const [rec, setRec] = useState<VisaoReceber | null>(null);
 
   const carregar = useCallback(() => {
     setLinhas(null);
@@ -42,6 +44,7 @@ export function Comandas() {
   useEffect(() => {
     if (colaborador) return;
     chamar<VisaoCaixa>('/api/comandas/cash').then(setCaixa).catch(() => setCaixa(null));
+    chamar<VisaoReceber>('/api/comandas/receivables').then(setRec).catch(() => setRec(null));
   }, [colaborador]);
 
   useEffect(() => {
@@ -68,6 +71,19 @@ export function Comandas() {
             <small>{caixa.closed ? 'Fechado' : caixa.opened ? 'Aberto' : 'Ainda não aberto'} · na gaveta R$ {dinheiroDe(caixa.cash.expected)}</small>
           </span>
           <b>{!caixa.opened && !caixa.closed ? 'Abrir' : 'Ver'}</b>
+        </Link>
+      )}
+      {!colaborador && rec && (
+        <Link href="/comandas/receber" className={estilos.cartao} style={{ maxWidth: 640 }}>
+          <span className={estilos.nome}>
+            <strong>Contas a receber</strong>
+            <small>
+              {rec.total > 0
+                ? `A receber R$ ${dinheiroDe(rec.total)}${rec.late.length ? ` · ${rec.late.length} atrasado${rec.late.length === 1 ? '' : 's'}` : ''}`
+                : 'Nada a receber agora'}
+            </small>
+          </span>
+          <b>Ver</b>
         </Link>
       )}
       {com && (

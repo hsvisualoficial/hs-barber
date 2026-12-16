@@ -119,6 +119,7 @@ model Business {
   commissionConfigs CommissionConfig[]
   cashRegisters   CashRegister[]
   cashMovements   CashMovement[]
+  receivables     Receivable[]
   campaigns       Campaign[]
   clientRatings   ClientRating[]
 
@@ -899,6 +900,30 @@ enum CashMovementType {
 }
 
 /// Dinheiro que saiu (sangria) ou entrou (suprimento) da gaveta do caixa no dia.
+enum ReceivableStatus {
+  OPEN
+  RECEIVED
+}
+
+/// Contas a receber: valores de fora da comanda (parceria, aluguel de cadeira, convênio) com data para cair.
+model Receivable {
+  id          String           @id @default(cuid())
+  businessId  String
+  description String
+  payer       String?
+  amount      Decimal          @db.Decimal(10, 2)
+  dueDate     DateTime         @db.Date
+  status      ReceivableStatus @default(OPEN)
+  receivedAt  DateTime?
+  createdById String?
+  createdAt   DateTime         @default(now())
+
+  business    Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status, dueDate])
+  @@map("receivables")
+}
+
 model CashMovement {
   id         String           @id @default(cuid())
   businessId String
